@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sudosan-net",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // USER (Phase 3): replace with real KV namespace id (`wrangler kv namespace create SKYDATA`)
+  "kv_namespaces": [{ "binding": "SKYDATA", "id": "00000000000000000000000000000000" }]
+  // USER (Phase 1/2): uncomment once the R2 buckets exist
+  // "r2_buckets": [{ "binding": "SITEMEDIA", "bucket_name": "sitemedia" }],
+  // USER (production): routes for sudosan.net / www.sudosan.net
+  // "routes": [
+  //   { "pattern": "sudosan.net", "custom_domain": true },
+  //   { "pattern": "www.sudosan.net", "custom_domain": true }
+  // ],
+}

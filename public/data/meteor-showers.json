@@ -1,0 +1,803 @@
+{
+  "source": "International Meteor Organization, Meteor Shower Calendar 2026 and 2027 (IMO INFO(3-25), IMO INFO(3-26)), Table 5 working list + Table 6 radiant drift — https://www.imo.net/files/meteor-shower/cal2026.pdf, https://www.imo.net/files/meteor-shower/cal2027.pdf",
+  "generated": "2026-12-01",
+  "notes": [
+    "Hand-maintained. Update yearly from the new IMO calendar; `pnpm data:check` fails when no peak lies beyond today+180 days.",
+    "radiant: RA/Dec J2000 in degrees at the (2026) peak. drift: degrees per day in RA and Dec, from IMO Table 6 around the peak (absent = not tabulated).",
+    "peaks[].date: UTC instant when the Sun reaches solarLongitude (J2000 ecliptic), computed with astronomy-engine; agrees with IMO-stated maximum times to ~10 min.",
+    "zhr: IMO working-list ZHR (2027: PER 110+, QUA 80+, LEO 15+). velocity: V∞ km/s. r: population index.",
+    "active: IMO activity window, inclusive dates (start may fall in the previous calendar year)."
+  ],
+  "showers": [
+    {
+      "code": "QUA",
+      "name": {
+        "ja": "しぶんぎ座流星群",
+        "en": "Quadrantids"
+      },
+      "radiant": {
+        "ra": 230,
+        "dec": 49
+      },
+      "drift": {
+        "ra": 0.6,
+        "dec": -0.2
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-01-03T21:24:00Z",
+          "solarLongitude": 283.15
+        },
+        {
+          "year": 2027,
+          "date": "2027-01-04T03:34:00Z",
+          "solarLongitude": 283.15
+        }
+      ],
+      "zhr": 80,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2025-12-28",
+          "end": "2026-01-12"
+        },
+        {
+          "year": 2027,
+          "start": "2026-12-28",
+          "end": "2027-01-12"
+        }
+      ],
+      "velocity": 41,
+      "r": 2.1
+    },
+    {
+      "code": "ACE",
+      "name": {
+        "ja": "ケンタウルス座α流星群",
+        "en": "alpha Centaurids"
+      },
+      "radiant": {
+        "ra": 211,
+        "dec": -58
+      },
+      "drift": {
+        "ra": 1.3,
+        "dec": -0.3
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-02-08T12:56:00Z",
+          "solarLongitude": 319.4
+        },
+        {
+          "year": 2027,
+          "date": "2027-02-08T18:58:00Z",
+          "solarLongitude": 319.4
+        }
+      ],
+      "zhr": 6,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-01-31",
+          "end": "2026-02-20"
+        },
+        {
+          "year": 2027,
+          "start": "2027-01-31",
+          "end": "2027-02-20"
+        }
+      ],
+      "velocity": 58,
+      "r": 2
+    },
+    {
+      "code": "LYR",
+      "name": {
+        "ja": "4月こと座流星群",
+        "en": "April Lyrids"
+      },
+      "radiant": {
+        "ra": 271,
+        "dec": 34
+      },
+      "drift": {
+        "ra": 1.1,
+        "dec": 0
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-04-22T19:46:00Z",
+          "solarLongitude": 32.32
+        },
+        {
+          "year": 2027,
+          "date": "2027-04-23T01:49:00Z",
+          "solarLongitude": 32.32
+        }
+      ],
+      "zhr": 18,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-04-14",
+          "end": "2026-04-30"
+        },
+        {
+          "year": 2027,
+          "start": "2027-04-14",
+          "end": "2027-04-30"
+        }
+      ],
+      "velocity": 49,
+      "r": 2.1
+    },
+    {
+      "code": "ETA",
+      "name": {
+        "ja": "みずがめ座η流星群",
+        "en": "eta Aquariids"
+      },
+      "radiant": {
+        "ra": 338,
+        "dec": -1
+      },
+      "drift": {
+        "ra": 0.9,
+        "dec": 0.4
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-05-06T09:22:00Z",
+          "solarLongitude": 45.5
+        },
+        {
+          "year": 2027,
+          "date": "2027-05-06T15:20:00Z",
+          "solarLongitude": 45.5
+        }
+      ],
+      "zhr": 50,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-04-19",
+          "end": "2026-05-28"
+        },
+        {
+          "year": 2027,
+          "start": "2027-04-19",
+          "end": "2027-05-28"
+        }
+      ],
+      "velocity": 66,
+      "r": 2.4
+    },
+    {
+      "code": "GDR",
+      "name": {
+        "ja": "7月りゅう座γ流星群",
+        "en": "July gamma Draconids"
+      },
+      "radiant": {
+        "ra": 280,
+        "dec": 51
+      },
+      "drift": {
+        "ra": 1,
+        "dec": 0
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-07-28T13:31:00Z",
+          "solarLongitude": 125.13
+        },
+        {
+          "year": 2027,
+          "date": "2027-07-28T19:44:00Z",
+          "solarLongitude": 125.13
+        }
+      ],
+      "zhr": 5,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-07-25",
+          "end": "2026-07-31"
+        },
+        {
+          "year": 2027,
+          "start": "2027-07-25",
+          "end": "2027-07-31"
+        }
+      ],
+      "velocity": 27,
+      "r": 3
+    },
+    {
+      "code": "SDA",
+      "name": {
+        "ja": "みずがめ座δ南流星群",
+        "en": "Southern delta Aquariids"
+      },
+      "radiant": {
+        "ra": 340,
+        "dec": -16
+      },
+      "drift": {
+        "ra": 0.8,
+        "dec": 0.3
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-07-31T13:35:00Z",
+          "solarLongitude": 128
+        },
+        {
+          "year": 2027,
+          "date": "2027-07-31T19:46:00Z",
+          "solarLongitude": 128
+        }
+      ],
+      "zhr": 25,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-07-12",
+          "end": "2026-08-23"
+        },
+        {
+          "year": 2027,
+          "start": "2027-07-12",
+          "end": "2027-08-23"
+        }
+      ],
+      "velocity": 41,
+      "r": 2.5
+    },
+    {
+      "code": "CAP",
+      "name": {
+        "ja": "やぎ座α流星群",
+        "en": "alpha Capricornids"
+      },
+      "radiant": {
+        "ra": 307,
+        "dec": -10
+      },
+      "drift": {
+        "ra": 1,
+        "dec": 0.3
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-07-31T13:35:00Z",
+          "solarLongitude": 128
+        },
+        {
+          "year": 2027,
+          "date": "2027-07-31T19:46:00Z",
+          "solarLongitude": 128
+        }
+      ],
+      "zhr": 5,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-07-03",
+          "end": "2026-08-15"
+        },
+        {
+          "year": 2027,
+          "start": "2027-07-03",
+          "end": "2027-08-15"
+        }
+      ],
+      "velocity": 23,
+      "r": 2.5
+    },
+    {
+      "code": "PER",
+      "name": {
+        "ja": "ペルセウス座流星群",
+        "en": "Perseids"
+      },
+      "radiant": {
+        "ra": 48,
+        "dec": 58
+      },
+      "drift": {
+        "ra": 1.2,
+        "dec": 0.2
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-08-13T02:09:00Z",
+          "solarLongitude": 140
+        },
+        {
+          "year": 2027,
+          "date": "2027-08-13T08:19:00Z",
+          "solarLongitude": 140
+        }
+      ],
+      "zhr": 100,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-07-17",
+          "end": "2026-08-24"
+        },
+        {
+          "year": 2027,
+          "start": "2027-07-17",
+          "end": "2027-08-24"
+        }
+      ],
+      "velocity": 59,
+      "r": 2.2
+    },
+    {
+      "code": "AUR",
+      "name": {
+        "ja": "ぎょしゃ座流星群",
+        "en": "Aurigids"
+      },
+      "radiant": {
+        "ra": 91,
+        "dec": 39
+      },
+      "drift": {
+        "ra": 1,
+        "dec": 0
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-09-01T09:29:00Z",
+          "solarLongitude": 158.6
+        },
+        {
+          "year": 2027,
+          "date": "2027-09-01T15:39:00Z",
+          "solarLongitude": 158.6
+        }
+      ],
+      "zhr": 6,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-08-28",
+          "end": "2026-09-05"
+        },
+        {
+          "year": 2027,
+          "start": "2027-08-28",
+          "end": "2027-09-05"
+        }
+      ],
+      "velocity": 66,
+      "r": 2.5
+    },
+    {
+      "code": "SPE",
+      "name": {
+        "ja": "9月ペルセウス座ε流星群",
+        "en": "September epsilon Perseids"
+      },
+      "radiant": {
+        "ra": 48,
+        "dec": 40
+      },
+      "drift": {
+        "ra": 1,
+        "dec": 0
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-09-09T17:59:00Z",
+          "solarLongitude": 166.7
+        },
+        {
+          "year": 2027,
+          "date": "2027-09-10T00:08:00Z",
+          "solarLongitude": 166.7
+        }
+      ],
+      "zhr": 8,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-09-05",
+          "end": "2026-09-21"
+        },
+        {
+          "year": 2027,
+          "start": "2027-09-05",
+          "end": "2027-09-21"
+        }
+      ],
+      "velocity": 64,
+      "r": 2.5
+    },
+    {
+      "code": "OCT",
+      "name": {
+        "ja": "10月きりん座流星群",
+        "en": "October Camelopardalids"
+      },
+      "radiant": {
+        "ra": 164,
+        "dec": 79
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-10-06T04:47:00Z",
+          "solarLongitude": 192.58
+        },
+        {
+          "year": 2027,
+          "date": "2027-10-06T10:55:00Z",
+          "solarLongitude": 192.58
+        }
+      ],
+      "zhr": 5,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-10-05",
+          "end": "2026-10-06"
+        },
+        {
+          "year": 2027,
+          "start": "2027-10-05",
+          "end": "2027-10-06"
+        }
+      ],
+      "velocity": 47,
+      "r": 2.5
+    },
+    {
+      "code": "DRA",
+      "name": {
+        "ja": "10月りゅう座流星群",
+        "en": "Draconids"
+      },
+      "radiant": {
+        "ra": 262,
+        "dec": 54
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-10-09T01:22:00Z",
+          "solarLongitude": 195.4
+        },
+        {
+          "year": 2027,
+          "date": "2027-10-09T07:31:00Z",
+          "solarLongitude": 195.4
+        }
+      ],
+      "zhr": 5,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-10-06",
+          "end": "2026-10-10"
+        },
+        {
+          "year": 2027,
+          "start": "2027-10-06",
+          "end": "2027-10-10"
+        }
+      ],
+      "velocity": 20,
+      "r": 2.6
+    },
+    {
+      "code": "ORI",
+      "name": {
+        "ja": "オリオン座流星群",
+        "en": "Orionids"
+      },
+      "radiant": {
+        "ra": 95,
+        "dec": 16
+      },
+      "drift": {
+        "ra": 0.7,
+        "dec": 0.1
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-10-21T18:28:00Z",
+          "solarLongitude": 208
+        },
+        {
+          "year": 2027,
+          "date": "2027-10-22T00:45:00Z",
+          "solarLongitude": 208
+        }
+      ],
+      "zhr": 20,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-10-02",
+          "end": "2026-11-07"
+        },
+        {
+          "year": 2027,
+          "start": "2027-10-02",
+          "end": "2027-11-07"
+        }
+      ],
+      "velocity": 66,
+      "r": 2.5
+    },
+    {
+      "code": "STA",
+      "name": {
+        "ja": "おうし座南流星群",
+        "en": "Southern Taurids"
+      },
+      "radiant": {
+        "ra": 52,
+        "dec": 15
+      },
+      "drift": {
+        "ra": 0.8,
+        "dec": 0.2
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-11-05T19:03:00Z",
+          "solarLongitude": 223
+        },
+        {
+          "year": 2027,
+          "date": "2027-11-06T01:10:00Z",
+          "solarLongitude": 223
+        }
+      ],
+      "zhr": 7,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-09-20",
+          "end": "2026-11-20"
+        },
+        {
+          "year": 2027,
+          "start": "2027-09-20",
+          "end": "2027-11-20"
+        }
+      ],
+      "velocity": 27,
+      "r": 2.3
+    },
+    {
+      "code": "NTA",
+      "name": {
+        "ja": "おうし座北流星群",
+        "en": "Northern Taurids"
+      },
+      "radiant": {
+        "ra": 58,
+        "dec": 22
+      },
+      "drift": {
+        "ra": 0.9,
+        "dec": 0.15
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-11-12T18:17:00Z",
+          "solarLongitude": 230
+        },
+        {
+          "year": 2027,
+          "date": "2027-11-13T00:30:00Z",
+          "solarLongitude": 230
+        }
+      ],
+      "zhr": 5,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-10-20",
+          "end": "2026-12-10"
+        },
+        {
+          "year": 2027,
+          "start": "2027-10-20",
+          "end": "2027-12-10"
+        }
+      ],
+      "velocity": 29,
+      "r": 2.3
+    },
+    {
+      "code": "LEO",
+      "name": {
+        "ja": "しし座流星群",
+        "en": "Leonids"
+      },
+      "radiant": {
+        "ra": 152,
+        "dec": 22
+      },
+      "drift": {
+        "ra": 0.6,
+        "dec": -0.25
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-11-17T23:52:00Z",
+          "solarLongitude": 235.27
+        },
+        {
+          "year": 2027,
+          "date": "2027-11-18T06:08:00Z",
+          "solarLongitude": 235.27
+        }
+      ],
+      "zhr": 15,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-11-06",
+          "end": "2026-11-30"
+        },
+        {
+          "year": 2027,
+          "start": "2027-11-06",
+          "end": "2027-11-30"
+        }
+      ],
+      "velocity": 71,
+      "r": 2.5
+    },
+    {
+      "code": "HYD",
+      "name": {
+        "ja": "うみへび座σ流星群",
+        "en": "sigma Hydrids"
+      },
+      "radiant": {
+        "ra": 125,
+        "dec": 2
+      },
+      "drift": {
+        "ra": 0.8,
+        "dec": -0.2
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-12-09T11:05:00Z",
+          "solarLongitude": 257
+        },
+        {
+          "year": 2027,
+          "date": "2027-12-09T17:13:00Z",
+          "solarLongitude": 257
+        }
+      ],
+      "zhr": 7,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-12-03",
+          "end": "2026-12-20"
+        },
+        {
+          "year": 2027,
+          "start": "2027-12-03",
+          "end": "2027-12-20"
+        }
+      ],
+      "velocity": 58,
+      "r": 3
+    },
+    {
+      "code": "GEM",
+      "name": {
+        "ja": "ふたご座流星群",
+        "en": "Geminids"
+      },
+      "radiant": {
+        "ra": 112,
+        "dec": 33
+      },
+      "drift": {
+        "ra": 1,
+        "dec": 0
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-12-14T13:49:00Z",
+          "solarLongitude": 262.2
+        },
+        {
+          "year": 2027,
+          "date": "2027-12-14T20:02:00Z",
+          "solarLongitude": 262.2
+        }
+      ],
+      "zhr": 150,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-12-04",
+          "end": "2026-12-20"
+        },
+        {
+          "year": 2027,
+          "start": "2027-12-04",
+          "end": "2027-12-20"
+        }
+      ],
+      "velocity": 35,
+      "r": 2.6
+    },
+    {
+      "code": "URS",
+      "name": {
+        "ja": "こぐま座流星群",
+        "en": "Ursids"
+      },
+      "radiant": {
+        "ra": 217,
+        "dec": 76
+      },
+      "drift": {
+        "ra": 0,
+        "dec": -0.4
+      },
+      "peaks": [
+        {
+          "year": 2026,
+          "date": "2026-12-22T22:17:00Z",
+          "solarLongitude": 270.7
+        },
+        {
+          "year": 2027,
+          "date": "2027-12-23T04:30:00Z",
+          "solarLongitude": 270.7
+        }
+      ],
+      "zhr": 10,
+      "active": [
+        {
+          "year": 2026,
+          "start": "2026-12-17",
+          "end": "2026-12-26"
+        },
+        {
+          "year": 2027,
+          "start": "2027-12-17",
+          "end": "2027-12-26"
+        }
+      ],
+      "velocity": 33,
+      "r": 2.8
+    }
+  ]
+}

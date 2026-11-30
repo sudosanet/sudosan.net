@@ -1,0 +1,60 @@
+---
+import { getCollection } from "astro:content";
+import type { Lang } from "../i18n";
+import WorkCard from "./WorkCard.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a.order - b.order);
+---
+<section id="works" class="content wrap" aria-labelledby="works-title">
+  <h2 id="works-title" class="label">03 / WORKS — {works.length} OBJECTS TRACKED</h2>
+  <div class="grid">
+    {works.map((work) => <WorkCard lang={lang} work={work} />)}
+  </div>
+</section>
+
+<script>
+  // Autoplay demo loops only when allowed (SPEC §6.2): not under reduced-motion or Save-Data.
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    ?.saveData;
+  if (!reduce && !saveData) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) {
+          v.preload = "auto";
+          v.play().catch(() => {});
+        } else v.pause();
+      }
+    });
+    for (const v of document.querySelectorAll<HTMLVideoElement>("video[data-autoplay]")) io.observe(v);
+  }
+</script>
+
+<style>
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+  }
+  .label {
+    margin-bottom: 24px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 767px) {
+    .wrap {
+      padding: 24px 20px 64px;
+    }
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

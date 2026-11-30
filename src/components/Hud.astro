@@ -1,0 +1,124 @@
+---
+import { type Lang, t } from "../i18n";
+import type { ServerObserver } from "../lib/server-observer";
+import { formatHms, formatObs, formatUtc, lstHours } from "../lib/sidereal";
+
+interface Props {
+  lang: Lang;
+  observer: ServerObserver | null;
+}
+const { lang, observer } = Astro.props;
+const now = new Date();
+const obs = observer ?? { lat: 35.68, lon: 139.77, city: "Tokyo" };
+const other: Lang = lang === "ja" ? "en" : "ja";
+---
+<header class="hud content mono" data-hud>
+  <div class="hud-cell hud-obs">
+    <span class="hud-key">OBS</span>
+    <button
+      type="button"
+      class="hud-val hud-obs-btn"
+      data-obs
+      aria-haspopup="true"
+      aria-expanded="false"
+      aria-controls="obs-pop"
+      title={t(lang, "obs.approx")}
+    >{formatObs(obs.city ?? "Tokyo", obs.lat, obs.lon, true)}</button>
+    <div id="obs-pop" class="obs-pop panel" hidden>
+      <button type="button" class="btn" data-precise>{t(lang, "precise")}</button>
+    </div>
+  </div>
+  <div class="hud-cell">
+    <span class="hud-key">UTC</span>
+    <span class="hud-val"><time data-utc datetime={now.toISOString()}>{formatUtc(now)}</time>
+      <button type="button" class="hud-live" data-live hidden>{t(lang, "live")}</button></span>
+  </div>
+  <div class="hud-cell hud-lst">
+    <span class="hud-key">LST</span>
+    <span class="hud-val" data-lst data-lon={obs.lon}>{formatHms(lstHours(now, obs.lon))}</span>
+  </div>
+  <nav class="hud-nav" aria-label="Primary">
+    <a href="#about">ABOUT</a>
+    <a href="#works">WORKS</a>
+    <a href="#links">LINKS</a>
+    <a href={`/?lang=${other}`} hreflang={other} lang={other} data-lang-toggle={other} aria-label={t(lang, "lang.switch")}>{other.toUpperCase()}</a>
+  </nav>
+</header>
+
+<script id="obs" type="application/json" set:html={JSON.stringify(observer ?? null)} />
+
+<style>
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    padding: 24px 40px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .hud-cell {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+  }
+  .hud-obs-btn {
+    all: unset;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-obs-btn:hover {
+    color: var(--accent-hi);
+  }
+  .hud-obs-btn:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  .obs-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    padding: 8px;
+    z-index: 10;
+    background: rgba(2, 10, 10, 0.95);
+  }
+  .hud-live {
+    all: unset;
+    cursor: pointer;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 1px solid var(--line-strong);
+    color: var(--accent);
+  }
+  .hud-nav {
+    display: flex;
+    gap: 20px;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .hud-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 767px) {
+    .hud {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 12px 20px;
+      row-gap: 4px;
+    }
+    .hud-lst {
+      display: none;
+    }
+    .hud-nav {
+      grid-column: 1 / -1;
+      justify-content: space-between;
+    }
+  }
+</style>
+
+<script>
+  import { initHud } from "../lib/hud-client";
+  initHud();
+</script>

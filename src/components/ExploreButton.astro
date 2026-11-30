@@ -1,0 +1,10 @@
+---
+import { type Lang, t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+<!-- Hidden until the sky engine confirms a live renderer (explore mode needs it). -->
+<button type="button" class="btn btn-primary" data-explore hidden>{t(lang, "explore")}</button>

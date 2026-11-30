@@ -1,0 +1,56 @@
+---
+import { type Lang, t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+<section id="links" class="content wrap" aria-labelledby="links-title">
+  <div class="panel row mono">
+    <h2 id="links-title" class="label">04 / LINKS</h2>
+    <ul>
+      <li><a href="https://github.com/sudosanet" rel="me">github.com/sudosanet</a></li>
+      <li><a href="https://x.com/sudosan" rel="me">{t(lang, "links.x")}</a></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 40px 64px;
+  }
+  .row {
+    padding: 24px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 14px;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 767px) {
+    .wrap {
+      padding: 0 20px 48px;
+    }
+    ul {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+</style>

@@ -1,0 +1,54 @@
+# Pinned versions
+
+Checked with `npm view <pkg> version` on 2026-12-01. All versions are exact (no `^`).
+three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move between releases).
+
+## Runtime / toolchain
+
+| Tool | Version | Note |
+|---|---|---|
+| Node.js | 26.x (dev machine 26.10.0); CI uses 24 LTS | scripts run `.ts` directly (type stripping) |
+| pnpm | 12.6.0 | `packageManager` field |
+
+## Deviations from SPEC
+
+- **Astro 7.4.13 instead of Astro 6** (user decision, 2026-12-01). SPEC §1 says "Astro 6 + Vite 8", but
+  Astro 6.4.8 (last 6.x) bundles Vite 7; Vite 8 ships with Astro 7. Adapter `@astrojs/cloudflare` 14.x
+  requires Astro ^7.4.
+- **TypeScript 6.0.3**, not 7.x: `@astrojs/check` 0.9.12 peers `typescript ^5 || ^6`.
+- Content collection config lives at `src/content.config.ts` (Content Layer API; the legacy
+  `src/content/config.ts` location is gone in Astro 6+).
+
+## Dependencies
+
+| Package | Version |
+|---|---|
+| astro | 7.4.13 |
+| @astrojs/cloudflare | 14.4.9 |
+| three | 0.187.0 |
+| camera-controls | 3.1.2 |
+| astronomy-engine | 2.1.19 |
+| satellite.js | 7.2.0 |
+| gsap | 3.15.1 |
+| comlink | 4.4.2 |
+| @fontsource/jetbrains-mono | 5.3.0 |
+| @fontsource/noto-sans-jp | 5.3.1 |
+
+## Dev dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| tailwindcss / @tailwindcss/vite | 4.3.5 | styling |
+| @biomejs/biome | 2.6.9 | lint/format |
+| vitest | 5.1.2 | unit tests |
+| @playwright/test | 1.65.1 | e2e |
+| wrangler | 4.169.1 | Cloudflare tooling |
+| @astrojs/check | 0.9.12 | typecheck |
+| typescript | 6.0.3 | |
+| @types/three | 0.187.0 | |
+| sharp | 0.35.5 | build-time image encoding (fallback sky, OGP) |
+| fontkit / @types/fontkit | 2.0.4 / 2.0.9 | text → paths for OGP |
+| csv-parse | 7.0.3 | HYG CSV parsing |
+| tar | 7.5.23 | tzdata extraction |
+
+`zod` is used via `astro/zod` (zod 4, bundled with Astro) rather than as a direct dependency.

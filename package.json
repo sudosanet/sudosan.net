@@ -1,0 +1,56 @@
+{
+  "name": "sudosan-net",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "wrangler types && astro dev",
+    "build": "wrangler types && astro build",
+    "preview": "astro preview",
+    "check": "biome check . && astro check",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "e2e": "pnpm build && playwright test",
+    "data:stars": "node scripts/build-stars.ts",
+    "data:milkyway": "node scripts/build-milkyway.ts",
+    "data:tz": "node scripts/build-city-by-tz.ts",
+    "data:check": "node scripts/check-meteor-showers.ts",
+    "data:fallback": "node scripts/build-fallback.ts",
+    "data:og": "node scripts/build-og.ts",
+    "deploy": "astro build && wrangler deploy",
+    "deploy:cron": "wrangler deploy -c workers/data-cron/wrangler.jsonc",
+    "data:sources": "node scripts/gen-data-sources.ts"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "14.4.9",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/noto-sans-jp": "5.3.1",
+    "astro": "7.4.13",
+    "astronomy-engine": "2.1.19",
+    "camera-controls": "3.1.2",
+    "comlink": "4.4.2",
+    "gsap": "3.15.1",
+    "satellite.js": "7.2.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/fontkit": "2.0.9",
+    "@types/three": "0.187.0",
+    "csv-parse": "7.0.3",
+    "fontkit": "2.0.4",
+    "sharp": "0.35.5",
+    "tailwindcss": "4.3.5",
+    "tar": "7.5.23",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}

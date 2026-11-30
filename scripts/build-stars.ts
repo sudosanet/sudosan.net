@@ -1,0 +1,94 @@
+/**
+ * pnpm data:stars [--refresh]
+ * HYG Database v4.1 → public/data/stars.v1.bin + public/data/starnames.v1.json (SPEC §8).
+ * Source: https://github.com/astronexus/HYG-Database (CC BY-SA 4.0).
+ */
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { parse } from "csv-parse/sync";
+import {
+  encodeStars,
+  STARS_DEFAULT_BV,
+  type StarNameEntry,
+  type StarRecord,
+} from "../src/sky/data/stars-format.ts";
+import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+
+const HYG_URL =
+  "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv";
+const MAG_LIMIT = 6.5;
+const OUT_DIR = join(ROOT, "public", "data");
+
+type Row = Record<string, string>;
+
+const num = (s: string | undefined): number | undefined => {
+  if (s === undefined || s.trim() === "") return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
+};
+const str = (s: string | undefined): string | undefined => {
+  const t = s?.trim();
+  return t ? t : undefined;
+};
+const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
+
+const csv = await cachedDownload(HYG_URL, "hyg/hygdata_v41.csv", wantRefresh);
+const rows: Row[] = parse(csv, { columns: true, skip_empty_lines: true });
+
+interface Star extends StarRecord {
+  name: StarNameEntry;
+}
+
+const stars: Star[] = [];
+for (const r of rows) {
+  if (r.id === "0" || r.proper === "Sol") continue;
+  const mag = num(r.mag);
+  const raH = num(r.ra);
+  const decD = num(r.dec);
+  if (mag === undefined || raH === undefined || decD === undefined || mag > MAG_LIMIT) continue;
+  const ra = (raH * 15 * Math.PI) / 180; // HYG ra is in hours
+  const dec = (decD * Math.PI) / 180;
+  const name: StarNameEntry = {};
+  const proper = str(r.proper);
+  const bf = str(r.bf);
+  const hip = num(r.hip);
+  const spect = str(r.spect);
+  const dist = num(r.dist);
+  if (proper) name.proper = proper;
+  if (bf) name.bf = bf;
+  if (hip) name.hip = hip;
+  if (spect) name.spect = spect;
+  // HYG: dist ≥ 100000 means missing/dubious parallax.
+  if (dist !== undefined && dist > 0 && dist < 100000) {
+    name.pc = round(dist, 2);
+    name.ly = round(dist * 3.261564, 1);
+  }
+  stars.push({
+    x: Math.cos(dec) * Math.cos(ra),
+    y: Math.cos(dec) * Math.sin(ra),
+    z: Math.sin(dec),
+    mag,
+    bv: num(r.ci) ?? STARS_DEFAULT_BV,
+    pmRa: num(r.pmra) ?? 0, // μα·cosδ, mas/yr (Hipparcos convention)
+    pmDec: num(r.pmdec) ?? 0,
+    name,
+  });
+}
+stars.sort((a, b) => a.mag - b.mag);
+
+const bin = Buffer.from(encodeStars(stars));
+const names = JSON.stringify(stars.map((s) => s.name));
+
+await mkdir(OUT_DIR, { recursive: true });
+await writeFile(join(OUT_DIR, "stars.v1.bin"), bin);
+await writeFile(join(OUT_DIR, "starnames.v1.json"), names);
+
+const kb = (n: number) => `${(n / 1024).toFixed(1)} KiB`;
+console.log(`stars: ${stars.length} (mag ≤ ${MAG_LIMIT}), brightest ${stars[0]?.name.proper}`);
+console.log(
+  `stars.v1.bin       ${kb(bin.length)} raw, ${kb(gzipSync(bin, { level: 9 }).length)} gz`,
+);
+console.log(
+  `starnames.v1.json  ${kb(Buffer.byteLength(names))} raw, ${kb(gzipSync(names, { level: 9 }).length)} gz`,
+);

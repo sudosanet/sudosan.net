@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { formatHms, formatObs, gmstHours, lstHours } from "../../src/lib/sidereal";
+
+describe("sidereal", () => {
+  it("GMST at J2000.0 is 18.697374558 h", () => {
+    expect(gmstHours(new Date("2000-01-01T12:00:00Z"))).toBeCloseTo(18.697374558, 6);
+  });
+  it("USNO example: 1994-06-16 18:00 UT → GMST 11:39:05.08", () => {
+    const h = gmstHours(new Date("1994-06-16T18:00:00Z"));
+    expect(Math.abs(h * 3600 - (11 * 3600 + 39 * 60 + 5.08))).toBeLessThan(0.1);
+  });
+  it("LST wraps", () => {
+    const d = new Date("2026-12-01T00:00:00Z");
+    expect(lstHours(d, 180)).toBeGreaterThanOrEqual(0);
+    expect(lstHours(d, 180)).toBeLessThan(24);
+  });
+  it("formats", () => {
+    expect(formatHms(1.5)).toBe("01:30:00");
+    expect(formatObs("Saitama", 35.861, 139.645, true)).toBe("≈SAITAMA 35.86N 139.65E");
+    expect(formatObs("Lima", -12.05, -77.04, false)).toBe("LIMA 12.05S 77.04W");
+  });
+});
