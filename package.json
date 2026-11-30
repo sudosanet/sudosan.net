@@ -23,7 +23,8 @@
     "data:og": "node scripts/build-og.ts",
     "deploy": "astro build && wrangler deploy",
     "deploy:cron": "wrangler deploy -c workers/data-cron/wrangler.jsonc",
-    "data:sources": "node scripts/gen-data-sources.ts"
+    "data:sources": "node scripts/gen-data-sources.ts",
+    "data:moon": "node scripts/build-moon.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
@@ -40,6 +41,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@biomejs/biome": "2.6.9",
+    "@hscmap/healpix": "1.4.12",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/fontkit": "2.0.9",

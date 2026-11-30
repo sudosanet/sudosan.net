@@ -50,5 +50,13 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | fontkit / @types/fontkit | 2.0.4 / 2.0.9 | text → paths for OGP |
 | csv-parse | 7.0.3 | HYG CSV parsing |
 | tar | 7.5.23 | tzdata extraction |
+| @hscmap/healpix | 1.4.12 | HEALPix `ang2pix_nest` for the Milky Way pipeline (also candidate for Gaia HiPS, §5.7) |
+
+## External tools (build-time, via Docker)
+
+| Tool | Version | Use |
+|---|---|---|
+| KTX-Software (`ktx create`) | v4.4.2, official Linux release in `debian:bookworm-slim` | Milky Way KTX2 (UASTC + Zstd) |
+| Astropy / numpy / pyerfa | 8.0.3 / 2.5.5 / 2.0.1.5 in `python:3.12-slim` | astrometry reference fixtures only (not a runtime dep) |
 
 `zod` is used via `astro/zod` (zod 4, bundled with Astro) rather than as a direct dependency.

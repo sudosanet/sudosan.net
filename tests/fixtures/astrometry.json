@@ -1,0 +1,640 @@
+{
+  "provenance": {
+    "generator": "scripts/fixtures/gen_astrometry.py",
+    "generatedAt": "2026-11-30T22:43:25+00:00",
+    "python": "3.12.13",
+    "astropy": "8.0.3",
+    "numpy": "2.5.5",
+    "pyerfa": "2.0.1.5",
+    "ephemeris": "de440s (JPL, via jplephem) for Moon/Jupiter",
+    "starInputs": "public/data/stars.v1.bin float32 records (HYG v4, J2000, pm mas/yr), proper motion via SkyCoord.apply_space_motion (distance 1 Mpc dummy, rv 0)",
+    "time": "UTC; delta_ut1_utc forced to 0 (astronomy-engine treats UTC as UT1); IERS auto_download disabled",
+    "elevation": "0 m (WGS84 geodetic)",
+    "geometric": "AltAz pressure=0",
+    "refracted": "AltAz pressure=1010 hPa, temperature=10 C, RH=0, obswl=0.574 um (ERFA refco)",
+    "selection": "stars: first 10 named stars (mag<2.1 + Polaris, brightest first) with geometric alt >= 15.0 deg; Moon and Jupiter asserted >= 15.0 deg",
+    "units": "degrees; az from North through East"
+  },
+  "fixtures": [
+    {
+      "id": "saitama",
+      "lat": 35.86,
+      "lon": 139.65,
+      "utc": "2026-12-20T14:00:00Z",
+      "objects": [
+        {
+          "type": "star",
+          "name": "Sirius",
+          "hip": 32349,
+          "index": 0,
+          "altGeometric": 33.14182788460007,
+          "azGeometric": 153.7290143578077,
+          "alt": 33.166406019563745,
+          "az": 153.7290143578077
+        },
+        {
+          "type": "star",
+          "name": "Capella",
+          "hip": 24608,
+          "index": 5,
+          "altGeometric": 79.81419827480171,
+          "azGeometric": 3.3834140247330375,
+          "alt": 79.81709098411898,
+          "az": 3.383414024733038
+        },
+        {
+          "type": "star",
+          "name": "Rigel",
+          "hip": 24436,
+          "index": 6,
+          "altGeometric": 45.96934744909182,
+          "azGeometric": 179.79317655566618,
+          "alt": 45.98489194572284,
+          "az": 179.79317655566618
+        },
+        {
+          "type": "star",
+          "name": "Procyon",
+          "hip": 37279,
+          "index": 7,
+          "altGeometric": 44.6377776217781,
+          "azGeometric": 123.9129355509775,
+          "alt": 44.65405972582777,
+          "az": 123.9129355509775
+        },
+        {
+          "type": "star",
+          "name": "Betelgeuse",
+          "hip": 27989,
+          "index": 9,
+          "altGeometric": 60.01821672519505,
+          "azGeometric": 159.12426831341926,
+          "alt": 60.02750127150199,
+          "az": 159.12426831341926
+        },
+        {
+          "type": "star",
+          "name": "Aldebaran",
+          "hip": 21421,
+          "index": 13,
+          "altGeometric": 68.95397442444458,
+          "azGeometric": 205.97768042458284,
+          "alt": 68.96016843354865,
+          "az": 205.97768042458284
+        },
+        {
+          "type": "star",
+          "name": "Pollux",
+          "hip": 37826,
+          "index": 17,
+          "altGeometric": 57.06660365937363,
+          "azGeometric": 92.97046074726585,
+          "alt": 57.07702681121897,
+          "az": 92.97046074726585
+        },
+        {
+          "type": "star",
+          "name": "Regulus",
+          "hip": 49669,
+          "index": 22,
+          "altGeometric": 20.097700158874808,
+          "azGeometric": 89.71637188247351,
+          "alt": 20.141245763603234,
+          "az": 89.71637188247351
+        },
+        {
+          "type": "star",
+          "name": "Adhara",
+          "hip": 33579,
+          "index": 23,
+          "altGeometric": 20.633382304074452,
+          "azGeometric": 155.71751420646544,
+          "alt": 20.675722243425522,
+          "az": 155.71751420646544
+        },
+        {
+          "type": "star",
+          "name": "Castor",
+          "hip": 36850,
+          "index": 24,
+          "altGeometric": 60.592274601254815,
+          "azGeometric": 87.54811432820975,
+          "alt": 60.60134565981179,
+          "az": 87.54811432820975
+        },
+        {
+          "type": "body",
+          "name": "Moon",
+          "altGeometric": 48.68561545004498,
+          "azGeometric": 258.18150104668314,
+          "alt": 48.69975205846604,
+          "az": 258.18150104668314
+        },
+        {
+          "type": "body",
+          "name": "Jupiter",
+          "altGeometric": 23.38227580960832,
+          "azGeometric": 90.10298864739262,
+          "alt": 23.419236289900283,
+          "az": 90.10298864739262
+        }
+      ]
+    },
+    {
+      "id": "reykjavik",
+      "lat": 64.15,
+      "lon": -21.94,
+      "utc": "2027-01-15T23:00:00Z",
+      "objects": [
+        {
+          "type": "star",
+          "name": "Capella",
+          "hip": 24608,
+          "index": 5,
+          "altGeometric": 71.8581040457916,
+          "azGeometric": 176.75476569808242,
+          "alt": 71.86337878087942,
+          "az": 176.75476569808242
+        },
+        {
+          "type": "star",
+          "name": "Rigel",
+          "hip": 24436,
+          "index": 6,
+          "altGeometric": 17.676070986876784,
+          "azGeometric": 179.2326710906293,
+          "alt": 17.72590371998069,
+          "az": 179.2326710906293
+        },
+        {
+          "type": "star",
+          "name": "Procyon",
+          "hip": 37279,
+          "index": 7,
+          "altGeometric": 25.33047571211814,
+          "azGeometric": 138.5083694703295,
+          "alt": 25.364278363424127,
+          "az": 138.5083694703295
+        },
+        {
+          "type": "star",
+          "name": "Betelgeuse",
+          "hip": 27989,
+          "index": 9,
+          "altGeometric": 32.724392418899214,
+          "azGeometric": 167.07488781887446,
+          "alt": 32.7493634861741,
+          "az": 167.07488781887446
+        },
+        {
+          "type": "star",
+          "name": "Aldebaran",
+          "hip": 21421,
+          "index": 13,
+          "altGeometric": 42.02857005060996,
+          "azGeometric": 191.45373584483607,
+          "alt": 42.04640292974278,
+          "az": 191.45373584483607
+        },
+        {
+          "type": "star",
+          "name": "Pollux",
+          "hip": 37826,
+          "index": 17,
+          "altGeometric": 46.321672541763654,
+          "azGeometric": 127.19291469573251,
+          "alt": 46.337027371724325,
+          "az": 127.19291469573251
+        },
+        {
+          "type": "star",
+          "name": "Deneb",
+          "hip": 102098,
+          "index": 20,
+          "altGeometric": 26.966358324376557,
+          "azGeometric": 321.38953299974145,
+          "alt": 26.997832971658966,
+          "az": 321.38953299974145
+        },
+        {
+          "type": "star",
+          "name": "Regulus",
+          "hip": 49669,
+          "index": 22,
+          "altGeometric": 17.487563990213108,
+          "azGeometric": 99.04593799301726,
+          "alt": 17.537953380569693,
+          "az": 99.04593799301726
+        },
+        {
+          "type": "star",
+          "name": "Castor",
+          "hip": 36850,
+          "index": 24,
+          "altGeometric": 50.78842079073984,
+          "azGeometric": 128.0616036427115,
+          "alt": 50.80154531957403,
+          "az": 128.0616036427115
+        },
+        {
+          "type": "star",
+          "name": "Bellatrix",
+          "hip": 25336,
+          "index": 27,
+          "altGeometric": 32.17091957544399,
+          "azGeometric": 175.9778726349443,
+          "alt": 32.196425378666454,
+          "az": 175.9778726349443
+        },
+        {
+          "type": "body",
+          "name": "Moon",
+          "altGeometric": 27.241962165632025,
+          "azGeometric": 244.0673782860042,
+          "alt": 27.273069655238164,
+          "az": 244.0673782860042
+        },
+        {
+          "type": "body",
+          "name": "Jupiter",
+          "altGeometric": 21.455812940553496,
+          "azGeometric": 102.31185327730316,
+          "alt": 21.496410337130797,
+          "az": 102.31185327730316
+        }
+      ]
+    },
+    {
+      "id": "sydney",
+      "lat": -33.87,
+      "lon": 151.21,
+      "utc": "2027-03-16T10:00:00Z",
+      "objects": [
+        {
+          "type": "star",
+          "name": "Sirius",
+          "hip": 32349,
+          "index": 0,
+          "altGeometric": 69.0841907738068,
+          "azGeometric": 321.5915167948142,
+          "alt": 69.0903428357053,
+          "az": 321.5915167948142
+        },
+        {
+          "type": "star",
+          "name": "Canopus",
+          "hip": 30438,
+          "index": 1,
+          "altGeometric": 66.84481969380738,
+          "azGeometric": 209.8368529960264,
+          "alt": 66.85170376225817,
+          "az": 209.8368529960264
+        },
+        {
+          "type": "star",
+          "name": "Rigil Kentaurus",
+          "hip": 71683,
+          "index": 3,
+          "altGeometric": 22.338606552906334,
+          "azGeometric": 149.59083801173114,
+          "alt": 22.37746564927998,
+          "az": 149.59083801173114
+        },
+        {
+          "type": "star",
+          "name": "Rigel",
+          "hip": 24436,
+          "index": 6,
+          "altGeometric": 48.07067327947058,
+          "azGeometric": 299.4117114939724,
+          "alt": 48.08511810237094,
+          "az": 299.4117114939724
+        },
+        {
+          "type": "star",
+          "name": "Procyon",
+          "hip": 37279,
+          "index": 7,
+          "altGeometric": 50.976807721577195,
+          "azGeometric": 0.3215992077418267,
+          "alt": 50.989844549484985,
+          "az": 0.3215992077418267
+        },
+        {
+          "type": "star",
+          "name": "Achernar",
+          "hip": 7588,
+          "index": 8,
+          "altGeometric": 27.74400826674868,
+          "azGeometric": 217.85825174019388,
+          "alt": 27.77446391668338,
+          "az": 217.85825174019388
+        },
+        {
+          "type": "star",
+          "name": "Betelgeuse",
+          "hip": 27989,
+          "index": 9,
+          "altGeometric": 42.01290520173473,
+          "azGeometric": 324.4594741589842,
+          "alt": 42.030747853854855,
+          "az": 324.4594741589842
+        },
+        {
+          "type": "star",
+          "name": "Hadar",
+          "hip": 68702,
+          "index": 10,
+          "altGeometric": 26.041462393983185,
+          "azGeometric": 147.00805631085188,
+          "alt": 26.074220570960154,
+          "az": 147.00805631085188
+        },
+        {
+          "type": "star",
+          "name": "Acrux",
+          "hip": 60718,
+          "index": 12,
+          "altGeometric": 37.79076184191256,
+          "azGeometric": 147.19033245830542,
+          "alt": 37.811477279053186,
+          "az": 147.19033245830542
+        },
+        {
+          "type": "star",
+          "name": "Aldebaran",
+          "hip": 21421,
+          "index": 13,
+          "altGeometric": 23.44347743403239,
+          "azGeometric": 311.70513705960195,
+          "alt": 23.480331408723405,
+          "az": 311.70513705960195
+        },
+        {
+          "type": "body",
+          "name": "Moon",
+          "altGeometric": 25.579823133402336,
+          "azGeometric": 340.9339805935779,
+          "alt": 25.613253458269597,
+          "az": 340.9339805935779
+        },
+        {
+          "type": "body",
+          "name": "Jupiter",
+          "altGeometric": 33.96932897892788,
+          "azGeometric": 30.444058352865913,
+          "alt": 33.99315316096665,
+          "az": 30.444058352865913
+        }
+      ]
+    },
+    {
+      "id": "quito",
+      "lat": -0.18,
+      "lon": -78.47,
+      "utc": "2027-04-20T01:00:00Z",
+      "objects": [
+        {
+          "type": "star",
+          "name": "Sirius",
+          "hip": 32349,
+          "index": 0,
+          "altGeometric": 44.66688777503399,
+          "azGeometric": 246.27862910212357,
+          "alt": 44.68315338883127,
+          "az": 246.27862910212357
+        },
+        {
+          "type": "star",
+          "name": "Canopus",
+          "hip": 30438,
+          "index": 1,
+          "altGeometric": 23.923961992234236,
+          "azGeometric": 209.65468427384042,
+          "alt": 23.959997208107517,
+          "az": 209.6546842738404
+        },
+        {
+          "type": "star",
+          "name": "Arcturus",
+          "hip": 69673,
+          "index": 2,
+          "altGeometric": 18.985114191209757,
+          "azGeometric": 69.75534858188725,
+          "alt": 19.031364142770748,
+          "az": 69.75534858188725
+        },
+        {
+          "type": "star",
+          "name": "Capella",
+          "hip": 24608,
+          "index": 5,
+          "altGeometric": 17.089120061454576,
+          "azGeometric": 318.9266923020072,
+          "alt": 17.140723296894066,
+          "az": 318.9266923020072
+        },
+        {
+          "type": "star",
+          "name": "Rigel",
+          "hip": 24436,
+          "index": 6,
+          "altGeometric": 24.293034764984927,
+          "azGeometric": 261.10945083018015,
+          "alt": 24.328461270325924,
+          "az": 261.10945083018015
+        },
+        {
+          "type": "star",
+          "name": "Procyon",
+          "hip": 37279,
+          "index": 7,
+          "altGeometric": 60.30924226480199,
+          "azGeometric": 280.7676403673198,
+          "alt": 60.318418277759,
+          "az": 280.7676403673198
+        },
+        {
+          "type": "star",
+          "name": "Betelgeuse",
+          "hip": 27989,
+          "index": 9,
+          "altGeometric": 34.37187431726503,
+          "azGeometric": 279.11461599613784,
+          "alt": 34.39534316273487,
+          "az": 279.11461599613784
+        },
+        {
+          "type": "star",
+          "name": "Acrux",
+          "hip": 60718,
+          "index": 12,
+          "altGeometric": 19.511697966896804,
+          "azGeometric": 161.1400618631076,
+          "alt": 19.556632420302552,
+          "az": 161.1400618631076
+        },
+        {
+          "type": "star",
+          "name": "Spica",
+          "hip": 65474,
+          "index": 15,
+          "altGeometric": 32.093503047230236,
+          "azGeometric": 103.26544374882441,
+          "alt": 32.11908493659667,
+          "az": 103.26544374882441
+        },
+        {
+          "type": "star",
+          "name": "Pollux",
+          "hip": 37826,
+          "index": 17,
+          "altGeometric": 51.32448626913368,
+          "azGeometric": 318.95570003970585,
+          "alt": 51.337362451586166,
+          "az": 318.95570003970585
+        },
+        {
+          "type": "body",
+          "name": "Moon",
+          "altGeometric": 37.35212853747111,
+          "azGeometric": 104.33743672353883,
+          "alt": 37.37317316375216,
+          "az": 104.33743672353883
+        },
+        {
+          "type": "body",
+          "name": "Jupiter",
+          "altGeometric": 72.53370880181834,
+          "azGeometric": 345.20706748843776,
+          "alt": 72.53877419359925,
+          "az": 345.20706748843776
+        }
+      ]
+    },
+    {
+      "id": "tromso",
+      "lat": 69.65,
+      "lon": 18.96,
+      "utc": "2027-11-14T04:30:00Z",
+      "objects": [
+        {
+          "type": "star",
+          "name": "Arcturus",
+          "hip": 69673,
+          "index": 2,
+          "altGeometric": 23.110663684636865,
+          "azGeometric": 97.51423606045641,
+          "alt": 23.148103084881498,
+          "az": 97.51423606045641
+        },
+        {
+          "type": "star",
+          "name": "Vega",
+          "hip": 91262,
+          "index": 4,
+          "altGeometric": 22.34951927589987,
+          "azGeometric": 32.82863345326271,
+          "alt": 22.388357676920617,
+          "az": 32.82863345326271
+        },
+        {
+          "type": "star",
+          "name": "Capella",
+          "hip": 24608,
+          "index": 5,
+          "altGeometric": 52.759499389986814,
+          "azGeometric": 262.6882471978526,
+          "alt": 52.771728478224134,
+          "az": 262.6882471978526
+        },
+        {
+          "type": "star",
+          "name": "Procyon",
+          "hip": 37279,
+          "index": 7,
+          "altGeometric": 23.566510127177352,
+          "azGeometric": 206.58772234247525,
+          "alt": 23.603151532931147,
+          "az": 206.58772234247525
+        },
+        {
+          "type": "star",
+          "name": "Betelgeuse",
+          "hip": 27989,
+          "index": 9,
+          "altGeometric": 19.94023706814893,
+          "azGeometric": 234.30371448449247,
+          "alt": 19.98414844992924,
+          "az": 234.30371448449247
+        },
+        {
+          "type": "star",
+          "name": "Aldebaran",
+          "hip": 21421,
+          "index": 13,
+          "altGeometric": 22.371295206619685,
+          "azGeometric": 257.1100816434423,
+          "alt": 22.410092366417604,
+          "az": 257.1100816434423
+        },
+        {
+          "type": "star",
+          "name": "Pollux",
+          "hip": 37826,
+          "index": 17,
+          "altGeometric": 46.285587610490346,
+          "azGeometric": 209.63462520608167,
+          "alt": 46.30096176414259,
+          "az": 209.6346252060817
+        },
+        {
+          "type": "star",
+          "name": "Deneb",
+          "hip": 102098,
+          "index": 20,
+          "altGeometric": 25.22282551485409,
+          "azGeometric": 6.918000396730369,
+          "alt": 25.256790984260036,
+          "az": 6.918000396730369
+        },
+        {
+          "type": "star",
+          "name": "Regulus",
+          "hip": 49669,
+          "index": 22,
+          "altGeometric": 31.595875288418533,
+          "azGeometric": 165.08233219388427,
+          "alt": 31.621954082405743,
+          "az": 165.08233219388427
+        },
+        {
+          "type": "star",
+          "name": "Castor",
+          "hip": 36850,
+          "index": 24,
+          "altGeometric": 49.57610794454897,
+          "azGeometric": 214.22621466269672,
+          "alt": 49.589808306704256,
+          "az": 214.22621466269675
+        },
+        {
+          "type": "body",
+          "name": "Moon",
+          "altGeometric": 20.138861108656013,
+          "azGeometric": 279.4259967212273,
+          "alt": 20.18231197093076,
+          "az": 279.4259967212273
+        },
+        {
+          "type": "body",
+          "name": "Jupiter",
+          "altGeometric": 20.641153144828394,
+          "azGeometric": 143.4140497368135,
+          "alt": 20.683476020035997,
+          "az": 143.4140497368135
+        }
+      ]
+    }
+  ]
+}

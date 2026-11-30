@@ -3,6 +3,7 @@ import About from "../components/About.astro";
 import Hero from "../components/Hero.astro";
 import Hud from "../components/Hud.astro";
 import Links from "../components/Links.astro";
+import SkyBoot from "../components/SkyBoot.astro";
 import SkyFooter from "../components/SkyFooter.astro";
 import Works from "../components/Works.astro";
 import Base from "../layouts/Base.astro";
@@ -19,5 +20,6 @@ const { lang, serverObserver } = Astro.locals;
     <Works lang={lang} />
     <Links lang={lang} />
   </main>
-  <SkyFooter lang={lang} />
+  <SkyFooter lang={lang} observer={serverObserver} />
+  <SkyBoot />
 </Base>

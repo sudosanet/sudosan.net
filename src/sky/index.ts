@@ -1,0 +1,237 @@
+import { formatObs } from "../lib/sidereal";
+import { computeSkyFrame, computeStarTransform } from "./astro";
+import type { SkyFrame } from "./astro/types";
+import { markStatic, setRendererLabel } from "./capability";
+import { mountFooter } from "./footer";
+import { runIntro, typeInHud } from "./intro";
+import { createLayers } from "./layers";
+import type { FrameContext, Layer } from "./layers/types";
+import {
+  loadObserver,
+  type ResolvedObserver,
+  requestPreciseLocation,
+  resolveObserver,
+} from "./observer";
+import { downgrade, FrameMonitor, initialTier, isMobile, TIERS, type Tier } from "./quality";
+import { createSkyRenderer } from "./renderer";
+import { setupScrollDim } from "./scroll";
+import { createState } from "./state";
+import { SimClock } from "./time";
+
+const FRAME_REFRESH_MS = 1000;
+
+/** Entry point, dynamically imported by SkyBoot.astro. Never throws to the page. */
+export async function boot(): Promise<void> {
+  const canvas = document.getElementById("sky") as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let sky: Awaited<ReturnType<typeof createSkyRenderer>>;
+  try {
+    sky = await createSkyRenderer(canvas);
+  } catch (err) {
+    console.warn("[sky] renderer init failed", err);
+    markStatic();
+    return;
+  }
+  setRendererLabel(sky.backend === "webgpu" ? "WebGPU" : "WebGL2");
+
+  const dev = devOverrides();
+  // biome-ignore lint/suspicious/noExplicitAny: dev/verification hook (renderer.info)
+  if (dev.debug) (window as any).__sky = sky;
+  const observer = dev.observer ?? (await loadObserver());
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const clock = new SimClock();
+  if (dev.time) clock.jumpTo(dev.time);
+  const store = createState({
+    observer,
+    clock,
+    mode: "background",
+    tier:
+      dev.tier ??
+      initialTier({ backend: sky.backend, mobile: isMobile(), deviceMemory: nav.deviceMemory }),
+  });
+  announceObserver(observer);
+  sky.applyTier(TIERS[store.get().tier]);
+
+  const monitor = new FrameMonitor(() => {
+    if (dev.tier) return; // pinned by ?skytier=
+    const next = downgrade(store.get().tier);
+    if (next === store.get().tier) return;
+    store.set("tier", next);
+    sky.applyTier(TIERS[next]);
+  });
+
+  let layers: Layer[];
+  try {
+    layers = await createLayers(sky);
+  } catch (err) {
+    console.warn("[sky] layer init failed", err);
+    sky.dispose();
+    markStatic();
+    return;
+  }
+  for (const l of layers) sky.scene.add(l.object);
+
+  // Background camera: alt 35°, south (N hemisphere) / north (S hemisphere). FOV 70° / 80° portrait.
+  const aimCamera = () => {
+    const o = store.get().observer;
+    const az = o.lat >= 0 ? 180 : 0;
+    const alt = 35;
+    const a = (alt * Math.PI) / 180;
+    const z = (az * Math.PI) / 180;
+    sky.camera.position.set(0, 0, 0);
+    sky.camera.up.set(0, 1, 0);
+    sky.camera.lookAt(Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z));
+    sky.camera.fov = innerHeight > innerWidth ? 80 : 70;
+    sky.camera.updateProjectionMatrix();
+  };
+  sky.resize();
+  aimCamera();
+  addEventListener("resize", () => {
+    sky.resize();
+    if (store.get().mode === "background") aimCamera();
+  });
+
+  // Sim time ↔ HUD.
+  const announceTime = (c: SimClock) =>
+    document.dispatchEvent(
+      new CustomEvent("sky:time", { detail: { time: c.isLive ? null : c.now() } }),
+    );
+  store.get().clock.onChange((c) => {
+    announceTime(c);
+    frame = null; // force recompute
+  });
+  if (!store.get().clock.isLive) announceTime(store.get().clock);
+  document.querySelector("[data-live]")?.addEventListener("click", () => store.get().clock.live());
+
+  // Precise geolocation (user-initiated).
+  document.addEventListener("sky:request-precise", async () => {
+    try {
+      const p = await requestPreciseLocation();
+      const o = resolveObserver({
+        precise: p,
+        server: { ...store.get().observer, city: store.get().observer.city },
+      });
+      store.set("observer", o);
+      announceObserver(o);
+      aimCamera();
+      frame = null;
+    } catch (err) {
+      console.info("[sky] geolocation unavailable", err);
+    }
+  });
+
+  const intro = { exposure: reducedMotion ? 1 : 2 ** -4, progress: reducedMotion ? 1 : 0 };
+  typeInHud(reducedMotion);
+  void runIntro(intro, reducedMotion);
+  const isPastHero = setupScrollDim();
+  const footer = mountFooter();
+
+  let frame: SkyFrame | null = null;
+  let frameAt = 0;
+  let last = performance.now();
+  let lastRender = 0;
+  const t0 = last;
+  const ctx: FrameContext = {
+    camera: sky.camera,
+    time: 0,
+    dt: 0,
+    exposure: 1,
+    intro: 1,
+    tier: TIERS[store.get().tier],
+    reducedMotion,
+    mode: "background",
+    viewportHeight: canvas.clientHeight,
+    fovDeg: sky.camera.fov,
+    backend: sky.backend,
+  };
+
+  const step = (now: number) => {
+    const s = store.get();
+    // Throttles (SPEC §5.1): hidden → stop (rAF pauses itself); past hero → 10 fps;
+    // reduced motion in background → one frame per minute.
+    const minInterval = s.mode === "explore" ? 0 : reducedMotion ? 60_000 : isPastHero() ? 100 : 0;
+    const animating = intro.progress < 1;
+    if (!animating && now - lastRender < minInterval) return;
+    const dt = now - last;
+    last = now;
+    lastRender = now;
+    if (minInterval === 0) monitor.push(dt);
+
+    const date = s.clock.now();
+    if (!frame || date.getTime() - frameAt >= FRAME_REFRESH_MS || date.getTime() < frameAt) {
+      frame = computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 });
+      frameAt = date.getTime();
+      document.documentElement.classList.toggle("sky-day", frame.sun.altGeometric > -6);
+      footer.update(frame, s.observer, date);
+    } else {
+      // Per-frame star transform (cheap): keeps sidereal motion smooth between 1 Hz refreshes.
+      const st = computeStarTransform(date, {
+        lat: s.observer.lat,
+        lon: s.observer.lon,
+        elevation: 0,
+      });
+      frame = { ...frame, ...st };
+    }
+    ctx.time = (now - t0) / 1000;
+    ctx.dt = dt / 1000;
+    ctx.exposure = intro.exposure;
+    ctx.intro = intro.progress;
+    ctx.tier = TIERS[s.tier];
+    ctx.mode = s.mode;
+    ctx.viewportHeight = canvas.clientHeight;
+    ctx.fovDeg = sky.camera.fov;
+    for (const l of layers) l.update(frame, ctx);
+    sky.render();
+  };
+
+  sky.renderer.setAnimationLoop(step);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) sky.renderer.setAnimationLoop(null);
+    else {
+      last = performance.now();
+      monitor.reset();
+      sky.renderer.setAnimationLoop(step);
+    }
+  });
+}
+
+function announceObserver(o: ResolvedObserver): void {
+  document.dispatchEvent(
+    new CustomEvent("sky:observer", {
+      detail: {
+        lon: o.lon,
+        lat: o.lat,
+        label: formatObs(o.city, o.lat, o.lon, o.source !== "precise"),
+      },
+    }),
+  );
+}
+
+/**
+ * Dev/verification hook (scripts/dev/sky-shots.ts): `?skytime=<ISO>` jumps the SimClock to
+ * that instant before the first frame; `&obs=lat,lon` replaces the observer; `&skytier=high|mid|low`
+ * pins the quality tier (no auto-downgrade); `&skydebug` exposes `window.__sky`. Only reads the
+ * URL; nothing is stored. Harmless in production (equivalent to a time jump).
+ */
+type DevOverrides = { time?: Date; observer?: ResolvedObserver; debug?: boolean; tier?: Tier };
+
+function devOverrides(): DevOverrides {
+  const q = new URLSearchParams(location.search);
+  const out: DevOverrides = {
+    debug: q.has("skydebug"),
+  };
+  const t = q.get("skytime");
+  if (t) {
+    const d = new Date(t);
+    if (!Number.isNaN(d.getTime())) out.time = d;
+  }
+  const tier = q.get("skytier");
+  if (tier === "high" || tier === "mid" || tier === "low") out.tier = tier;
+  const o = q.get("obs")?.split(",").map(Number);
+  if (o && o.length === 2 && o.every(Number.isFinite) && Math.abs(o[0]) <= 90) {
+    out.observer = { lat: o[0], lon: o[1], city: "DEV", source: "default" };
+  }
+  return out;
+}

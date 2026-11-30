@@ -10,12 +10,15 @@ export function initHud(): void {
   const obsBtn = document.querySelector<HTMLButtonElement>("[data-obs]");
   const pop = document.getElementById("obs-pop");
 
-  let simTime: Date | null = null; // null → live
+  let offsetMs = 0; // sim − wall; 0 → live
+  const liveBtn = document.querySelector<HTMLButtonElement>("[data-live]");
   let lon = Number(lstEl?.dataset.lon ?? 139.77);
 
   document.addEventListener("sky:time", (e) => {
     const d = (e as CustomEvent<{ time: Date | null }>).detail;
-    simTime = d.time;
+    offsetMs = d.time ? d.time.getTime() - Date.now() : 0;
+    if (liveBtn) liveBtn.hidden = d.time === null;
+    tick();
   });
   document.addEventListener("sky:observer", (e) => {
     const d = (e as CustomEvent<{ lon: number; label: string }>).detail;
@@ -24,7 +27,7 @@ export function initHud(): void {
   });
 
   const tick = () => {
-    const now = simTime ?? new Date();
+    const now = new Date(Date.now() + offsetMs);
     if (utcEl) {
       utcEl.textContent = formatUtc(now);
       utcEl.dateTime = now.toISOString();

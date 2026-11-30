@@ -1,21 +1,44 @@
 ---
 import { credits } from "../data/credits";
 import { type Lang, t } from "../i18n";
+import { formatMoon, formatPlanets } from "../lib/footer-format";
+import type { ServerObserver } from "../lib/server-observer";
+import { moonSummary, planetsSummary } from "../sky/astro/summary";
 
 interface Props {
   lang: Lang;
+  observer: ServerObserver | null;
 }
-const { lang } = Astro.props;
+const { lang, observer } = Astro.props;
+// Server-side values so the footer is meaningful without JS; the sky engine keeps them live.
+const now = new Date();
+const obs = observer ?? { lat: 35.68, lon: 139.77, timezone: "Asia/Tokyo" };
+let planetsText = "—";
+let moonText = "—";
+try {
+  const p = planetsSummary(
+    now,
+    { lat: obs.lat, lon: obs.lon, elevation: 0 },
+    { timeZone: obs.timezone ?? "UTC" },
+  );
+  planetsText = formatPlanets(
+    p,
+    lang,
+    t(lang, "footer.planets.tonight"),
+    t(lang, "footer.planets.none"),
+  );
+  moonText = formatMoon(moonSummary(now), lang);
+} catch {}
 ---
 <footer class="content sky-footer mono">
   <div class="cols">
     <div>
       <span class="hud-key">PLANETS</span><br />
-      <span class="hud-val" data-planets>—</span>
+      <span class="hud-val" data-planets>{planetsText}</span>
     </div>
     <div>
       <span class="hud-key">MOON</span><br />
-      <span class="hud-val" data-moon>—</span>
+      <span class="hud-val" data-moon>{moonText}</span>
     </div>
     <div>
       <span class="hud-key">NEXT EVENT</span><br />

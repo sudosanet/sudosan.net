@@ -130,9 +130,9 @@
   display: block;
   background: var(--bg);
 }
-/* Static fallback (no GPU / no JS). */
+/* Static fallback: no GPU (.sky-static) or no JS (.no-js is removed by the boot script). */
 .sky-static #sky,
-html:not(.sky-live) #sky {
+.no-js #sky {
   background: var(--bg) url("/sky-fallback.webp") center / cover no-repeat;
 }
 #sky-dim {
@@ -161,4 +161,35 @@ html:not(.sky-live) #sky {
   .cursor {
     animation: none;
   }
+}
+
+/*
+ * Daytime legibility (SPEC §7 contrast): when the real sky is bright the engine sets html.sky-day.
+ * The sky gets a dark veil, panel opacity rises to 0.9 and free-standing text gets a panel backdrop,
+ * so every text colour stays ≥ 4.5:1 even over a white horizon.
+ */
+:root {
+  --day-veil: 0;
+}
+.sky-day {
+  --day-veil: 0.4;
+  --panel-alpha: 0.9;
+}
+#sky-dim {
+  opacity: max(var(--sky-dim), var(--day-veil));
+  transition: opacity 0.6s;
+}
+.sky-day .hud,
+.sky-day .sky-footer,
+.sky-day .hero-inner > *,
+.sky-day #works > .label {
+  background: var(--panel);
+}
+.sky-day .hero-inner > * {
+  width: fit-content;
+  padding: 4px 8px;
+  margin-left: -8px;
+}
+.sky-day .hero-inner > .actions {
+  padding: 8px;
 }

@@ -6,9 +6,9 @@ The same list is rendered on the page under `#credits`.
 | Data | Source | Licence | Notes |
 |---|---|---|---|
 | Bright stars | [HYG Database v4 (David Nash / astronexus)](https://github.com/astronexus/HYG-Database) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Derived file public/data/stars.v1.bin is shared under the same licence. |
-| Milky Way | [ESA/Gaia/DPAC](https://www.cosmos.esa.int/web/gaia) | [CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/) |  |
+| Milky Way | [ESA/Gaia/DPAC — Gaia DR3 density & colour HiPS maps by CDS, Strasbourg](https://www.cosmos.esa.int/web/gaia) | [Gaia data: CC BY-NC 3.0 IGO; HiPS maps (CNRS/Unistra): ODbL-1.0](https://creativecommons.org/licenses/by-nc/3.0/igo/) | This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement. Built from the CDS HiPS https://alasky.cds.unistra.fr/ancillary/GaiaDR3/density-map/ and …/color-Rp-G-Bp-flux-map/ (doi:10.5270/esa-qa4lep3); derived textures public/data/milkyway*.v1.* are shared under ODbL-1.0 / CC BY-NC 3.0 IGO. |
 | Deep-zoom stars (explore mode) | [Gaia DR3 HiPS catalogue via CDS, Strasbourg](https://cds.unistra.fr/) | CDS / ESA terms |  |
-| Moon texture | [NASA Scientific Visualization Studio — CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) | Public domain (NASA) |  |
+| Moon texture | [NASA's Scientific Visualization Studio — CGI Moon Kit (LROC WAC / LOLA)](https://svs.gsfc.nasa.gov/4720) | Public domain (NASA) |  |
 | Ephemerides | [Astronomy Engine (Don Cross)](https://github.com/cosinekitty/astronomy) | MIT |  |
 | Satellite orbits | [CelesTrak GP data (Dr. T.S. Kelso)](https://celestrak.org/) | CelesTrak terms of use |  |
 | Comet orbital elements | [IAU Minor Planet Center](https://www.minorplanetcenter.net/) | MPC terms of use |  |

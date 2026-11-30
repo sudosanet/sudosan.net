@@ -1,0 +1,27 @@
+---
+// Lazy sky boot (SPEC §5.1): dynamic import after requestIdleCallback or 1500 ms, whichever first.
+// Capability check happens BEFORE downloading three.js so no-GPU devices never fetch it.
+---
+<script>
+  import { hasGpu, markStatic } from "../sky/capability";
+
+  document.documentElement.classList.remove("no-js");
+
+  const start = () => {
+    if (!hasGpu()) return markStatic();
+    import("../sky/index")
+      .then((m) => m.boot())
+      .catch((err) => {
+        console.warn("[sky] boot failed", err);
+        markStatic();
+      });
+  };
+  let started = false;
+  const once = () => {
+    if (started) return;
+    started = true;
+    start();
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(once, { timeout: 1500 });
+  setTimeout(once, 1500);
+</script>

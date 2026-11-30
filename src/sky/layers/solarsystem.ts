@@ -1,0 +1,376 @@
+/**
+ * Sun, Moon and planets (SPEC §5.4). Positions are the already-refracted world directions
+ * from SkyFrame; brightness follows the HDR model documented in ./stars.ts.
+ *
+ *  - Sun: camera-facing quad, limb-darkened disc of the true angular diameter, clamped to
+ *    SUN_DISC (≈ white under AgX but small) + a compact aureole. Extinction reddens/dims it.
+ *  - Moon: camera-facing quad shaded per pixel as a sphere. The sphere normal is built in a
+ *    sky basis at the Moon (north = projected ecliptic pole ≈ lunar spin axis, west), so the
+ *    near side (selenographic 0°,0°) faces the observer and the map is oriented like the real
+ *    Moon (Mare Crisium toward the sky's west). Lighting uses SkyFrame.moon.sunDirFromMoon
+ *    with a Lommel–Seeliger law (flat full Moon), so phase and bright-limb angle follow the
+ *    geometry (consistent with astro/bodies.ts brightLimbAngle). Earthshine ∝ (1 − k) lights
+ *    the dark side faintly. A depth-only occluder hides stars/planets behind the disc.
+ *  - Planets: one instanced sprite (7) with the star PSF material and fixed colours.
+ */
+import {
+  atan,
+  cameraPosition,
+  dot,
+  float,
+  instancedDynamicBufferAttribute,
+  length,
+  max,
+  normalize,
+  positionWorld,
+  pow,
+  smoothstep,
+  sqrt,
+  texture,
+  uniform,
+  vec2,
+  vec4,
+} from "three/tsl";
+import type { Node, Texture } from "three/webgpu";
+import {
+  AdditiveBlending,
+  DataTexture,
+  DynamicDrawUsage,
+  Group,
+  InstancedBufferAttribute,
+  Matrix4,
+  Mesh,
+  MeshBasicNodeMaterial,
+  PlaneGeometry,
+  Sprite,
+  SRGBColorSpace,
+  Vector3,
+} from "three/webgpu";
+import { airmass } from "../astro/sky-brightness";
+import type { BodyId, SkyFrame } from "../astro/types";
+import {
+  createPointSourceMaterial,
+  createPointUniforms,
+  K_RGB,
+  pxPerRadian,
+  updatePointUniforms,
+} from "./psf";
+import type { FrameContext, Layer } from "./types";
+import { SKY_RADIUS } from "./types";
+
+type V3 = Node<"vec3">;
+
+const DEG = Math.PI / 180;
+/** Sun disc peak (scene-linear) at the zenith: white and saturated, but not a blob. */
+const SUN_DISC = 40;
+/** Aureole amplitude at the limb and angular scale. */
+const SUN_GLOW = 1.4;
+const SUN_GLOW_DEG = 0.35;
+/** Lit full-Moon highlands ≈ 1.5 (AgX ≈ 214), maria ≈ 0.7 (≈ 185): albedo stays readable. */
+const MOON_GAIN = 1.25;
+/** Mean linear albedo of moon.v1.webp (normalises the texture). */
+const MOON_TEX_MEAN = 0.5;
+/** Earthshine relative to MOON_GAIN at new moon. */
+const EARTHSHINE = 0.008;
+const OBLIQUITY = 23.4392911 * DEG;
+const MOON_DIST = SKY_RADIUS * 0.95;
+
+/** Fixed planet colours (sRGB-ish, converted to linear and luminance-normalised). */
+const PLANET_COLOR: Partial<Record<BodyId, [number, number, number]>> = {
+  Mercury: [1.0, 0.93, 0.86],
+  Venus: [1.0, 0.98, 0.9],
+  Mars: [1.0, 0.66, 0.48],
+  Jupiter: [1.0, 0.95, 0.86],
+  Saturn: [1.0, 0.92, 0.74],
+  Uranus: [0.78, 0.94, 1.0],
+  Neptune: [0.66, 0.8, 1.0],
+};
+
+const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/**
+ * Per-channel atmospheric transmission (relative to the zenith) for an extended source at
+ * apparent altitude altDeg. Luminance is softened (^0.3) because the eye/display adapts to a
+ * low, dimmed Sun or Moon; the hue (reddening) is kept.
+ */
+function bodyTint(altDeg: number, out: Vector3): Vector3 {
+  const dx = airmass(altDeg) - 1;
+  const r = 10 ** (-0.4 * K_RGB[0] * dx);
+  const g = 10 ** (-0.4 * K_RGB[1] * dx);
+  const b = 10 ** (-0.4 * K_RGB[2] * dx);
+  const lum = Math.max(0.2126 * r + 0.7152 * g + 0.0722 * b, 1e-6);
+  const k = lum ** 0.3 / lum;
+  return out.set(r * k, g * k, b * k);
+}
+
+function viewDir(): V3 {
+  return normalize(positionWorld.sub(cameraPosition));
+}
+
+function placeQuad(mesh: Mesh, dir: Vector3, dist: number, diameterRad: number): void {
+  mesh.position.copy(dir).multiplyScalar(dist);
+  const s = 2 * dist * Math.tan(Math.min(diameterRad, 2.5) / 2);
+  mesh.scale.set(s, s, 1);
+  mesh.lookAt(0, 0, 0);
+  mesh.updateMatrixWorld();
+}
+
+function createSun() {
+  const uDir = uniform(new Vector3(0, 1, 0));
+  const uRadius = uniform(0.0046);
+  const uPx = uniform(1 / 600); // radians per CSS px
+  const uTint = uniform(new Vector3(1, 1, 1));
+  const uGain = uniform(1);
+  const d = viewDir();
+  const theta = length(d.sub(uDir)); // chord ≈ angle for small separations
+  const x = theta.div(uRadius).clamp(0, 1);
+  const mu = sqrt(float(1).sub(x.mul(x)));
+  const limb = float(1).sub(float(1).sub(mu).mul(0.6)); // linear limb darkening, u = 0.6
+  const disc = float(1).sub(
+    smoothstep(uRadius.sub(uPx.mul(0.5)), uRadius.add(uPx.mul(0.5)), theta),
+  );
+  const q = theta.div(SUN_GLOW_DEG * DEG);
+  const glow = pow(q.mul(q).add(1), -1.5)
+    .mul(SUN_GLOW)
+    .add(pow(q.mul(q).mul(0.02).add(1), -1).mul(0.06));
+  const above = smoothstep(-0.0008, 0.0004, d.y);
+  const rgb = uTint.mul(disc.mul(limb).mul(SUN_DISC).add(glow)).mul(uGain).mul(above);
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: AdditiveBlending,
+  });
+  mat.colorNode = vec4(rgb, 1);
+  const mesh = new Mesh(new PlaneGeometry(1, 1), mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 20;
+  mesh.name = "sun";
+  const tmp = new Vector3();
+  return {
+    mesh,
+    update(frame: SkyFrame, ctx: FrameContext) {
+      const s = frame.sun;
+      tmp.set(s.dir[0], s.dir[1], s.dir[2]);
+      uDir.value.copy(tmp);
+      uRadius.value = (s.angularDiameter * DEG) / 2;
+      uPx.value = 1 / pxPerRadian(ctx);
+      bodyTint(s.alt, uTint.value);
+      uGain.value = ctx.exposure;
+      mesh.visible = s.alt > -2;
+      // Quad spans ±16° so the aureole fades out inside it.
+      placeQuad(mesh, tmp, SKY_RADIUS, 32 * DEG);
+    },
+    dispose() {
+      mesh.geometry.dispose();
+      mat.dispose();
+    },
+  };
+}
+
+function createMoon(mapPromise: Promise<Texture | null>) {
+  // Neutral 1×1 placeholder (mean albedo) until the map arrives; boot never waits on it.
+  const placeholder = new DataTexture(new Uint8Array([188, 188, 188, 255]), 1, 1);
+  placeholder.colorSpace = SRGBColorSpace;
+  placeholder.needsUpdate = true;
+  let map: Texture | null = null;
+  const uDir = uniform(new Vector3(0, 0, 1));
+  const uNorth = uniform(new Vector3(0, 1, 0));
+  const uWest = uniform(new Vector3(-1, 0, 0));
+  const uSun = uniform(new Vector3(1, 0, 0));
+  const uRadius = uniform(0.0045);
+  const uPx = uniform(1 / 600);
+  const uTint = uniform(new Vector3(1, 1, 1));
+  const uGain = uniform(1);
+  const uEarth = uniform(0);
+  const uGlow = uniform(0);
+
+  const d = viewDir();
+  const off = d.sub(uDir.mul(dot(d, uDir)));
+  const a = dot(off, uWest).div(uRadius);
+  const b = dot(off, uNorth).div(uRadius);
+  const r = length(vec2(a, b));
+  const r2 = r.mul(r).clamp(0, 1);
+  const c = sqrt(float(1).sub(r2));
+  const n = uWest.mul(a).add(uNorth.mul(b)).sub(uDir.mul(c)); // sphere normal (toward observer = −m)
+  const lat = dot(n, uNorth).clamp(-1, 1).asin();
+  const lon = atan(dot(n, uWest), c);
+  const tuv = vec2(lon.div(2 * Math.PI).add(0.5), lat.div(Math.PI).add(0.5));
+  const mapNode = texture(placeholder, tuv);
+  const albedo = (mapNode.rgb as unknown as V3).div(MOON_TEX_MEAN);
+  void mapPromise.then((t) => {
+    if (!t) return;
+    map = t;
+    mapNode.value = t;
+  });
+  const mu0 = max(dot(n, uSun), 0);
+  const ls = mu0.div(mu0.add(c).add(1e-4)).mul(2); // Lommel–Seeliger, 1 at full-moon centre
+  const lit = ls.mul(MOON_GAIN).add(uEarth.mul(MOON_GAIN));
+  const theta = r.mul(uRadius);
+  const cover = float(1).sub(
+    smoothstep(uRadius.sub(uPx.mul(0.5)), uRadius.add(uPx.mul(0.5)), theta),
+  );
+  const above = smoothstep(-0.0008, 0.0004, d.y);
+  // Aureole (forward scattering of moonlight in the air) — in front of the disc too.
+  const q = theta.div(0.45 * DEG);
+  const glow = pow(q.mul(q).add(1), -1.2).mul(uGlow);
+  const rgb = albedo.mul(lit).mul(cover).add(glow).mul(uTint).mul(uGain).mul(above);
+  // No depth test: coplanar with its occluder (would z-fight); nothing is in front of it.
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: AdditiveBlending,
+  });
+  mat.colorNode = vec4(rgb, 1);
+  const geo = new PlaneGeometry(1, 1);
+  const mesh = new Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 22;
+  mesh.name = "moon";
+
+  // Depth-only occluder (opaque queue → drawn before the additive stars/planets).
+  const occMat = new MeshBasicNodeMaterial({ colorWrite: false, depthWrite: true });
+  occMat.opacityNode = cover.mul(above);
+  occMat.alphaTest = 0.5;
+  const occluder = new Mesh(geo, occMat);
+  occluder.frustumCulled = false;
+  occluder.renderOrder = 1;
+  occluder.name = "moon-occluder";
+
+  const m = new Vector3();
+  const pole = new Vector3();
+  const sun = new Vector3();
+  const m4 = new Matrix4();
+  return {
+    mesh,
+    occluder,
+    update(frame: SkyFrame, ctx: FrameContext) {
+      const mo = frame.moon;
+      m.set(mo.dir[0], mo.dir[1], mo.dir[2]).normalize();
+      // Ecliptic north pole (EQJ) → world; projected on the sky at the Moon ≈ lunar north.
+      m4.fromArray(frame.eqjToHor);
+      pole.set(0, -Math.sin(OBLIQUITY), Math.cos(OBLIQUITY)).transformDirection(m4);
+      pole.addScaledVector(m, -pole.dot(m)).normalize();
+      uDir.value.copy(m);
+      uNorth.value.copy(pole);
+      uWest.value.crossVectors(m, pole).normalize();
+      sun.set(mo.sunDirFromMoon[0], mo.sunDirFromMoon[1], mo.sunDirFromMoon[2]);
+      uSun.value.copy(sun);
+      const radius = (mo.angularDiameter * DEG) / 2;
+      uRadius.value = radius;
+      uPx.value = 1 / pxPerRadian(ctx);
+      bodyTint(mo.alt, uTint.value);
+      uGain.value = ctx.exposure;
+      // Earthshine ∝ Earth's phase seen from the Moon ≈ 1 − k; stronger near new moon.
+      uEarth.value = EARTHSHINE * (1 - mo.illumination) ** 1.5;
+      uGlow.value = 0.22 * mo.illumination ** 2 * (0.25 + 0.75 * frame.darkness);
+      const vis = mo.alt > -2;
+      mesh.visible = vis;
+      occluder.visible = vis;
+      placeQuad(mesh, m, MOON_DIST, Math.max(radius * 2 * 12, 8 * DEG));
+      occluder.position.copy(mesh.position);
+      const s = 2 * MOON_DIST * Math.tan(radius * 1.05);
+      occluder.scale.set(s, s, 1);
+      occluder.quaternion.copy(mesh.quaternion);
+      occluder.updateMatrixWorld();
+    },
+    dispose() {
+      geo.dispose();
+      mat.dispose();
+      occMat.dispose();
+      map?.dispose();
+      placeholder.dispose();
+    },
+  };
+}
+
+function createPlanets(frameIds: readonly BodyId[]) {
+  const n = frameIds.length;
+  const a0 = new Float32Array(n * 4); // dir xyz, mag
+  const a1 = new Float32Array(n * 4); // colour rgb (unit luminance), seed
+  frameIds.forEach((id, i) => {
+    const c = (PLANET_COLOR[id] ?? [1, 1, 1]).map(srgbToLinear);
+    const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    a1[i * 4] = c[0] / lum;
+    a1[i * 4 + 1] = c[1] / lum;
+    a1[i * 4 + 2] = c[2] / lum;
+    a1[i * 4 + 3] = (i * 0.37 + 0.11) % 1;
+    a0[i * 4 + 1] = -1;
+    a0[i * 4 + 3] = 99;
+  });
+  const attr0 = new InstancedBufferAttribute(a0, 4);
+  attr0.setUsage(DynamicDrawUsage);
+  const n0 = instancedDynamicBufferAttribute(attr0, "vec4") as unknown as Node<"vec4">;
+  const n1 = instancedDynamicBufferAttribute(
+    new InstancedBufferAttribute(a1, 4),
+    "vec4",
+  ) as unknown as Node<"vec4">;
+  const pu = createPointUniforms();
+  const mat = createPointSourceMaterial(pu, {
+    dir: n0.xyz,
+    mag: n0.w,
+    color: n1.xyz,
+    seed: n1.w,
+    radius: SKY_RADIUS,
+  });
+  const sprite = new Sprite(mat);
+  sprite.count = n;
+  sprite.frustumCulled = false;
+  sprite.renderOrder = 21;
+  sprite.name = "planets";
+  let lastPlanets: SkyFrame["planets"] | null = null;
+  return {
+    sprite,
+    update(frame: SkyFrame, ctx: FrameContext) {
+      updatePointUniforms(pu, frame, ctx);
+      if (frame.planets === lastPlanets) return;
+      lastPlanets = frame.planets;
+      for (const p of frame.planets) {
+        const i = frameIds.indexOf(p.id);
+        if (i < 0) continue;
+        a0[i * 4] = p.dir[0];
+        a0[i * 4 + 1] = p.dir[1];
+        a0[i * 4 + 2] = p.dir[2];
+        a0[i * 4 + 3] = p.mag;
+      }
+      attr0.needsUpdate = true;
+    },
+    dispose() {
+      mat.dispose();
+    },
+  };
+}
+
+const PLANET_IDS: readonly BodyId[] = [
+  "Mercury",
+  "Venus",
+  "Mars",
+  "Jupiter",
+  "Saturn",
+  "Uranus",
+  "Neptune",
+];
+
+export function createSolarSystem(moonMap: Promise<Texture | null>): Layer {
+  const group = new Group();
+  group.name = "solarsystem";
+  const sun = createSun();
+  const moon = createMoon(moonMap);
+  const planets = createPlanets(PLANET_IDS);
+  group.add(moon.occluder, sun.mesh, planets.sprite, moon.mesh);
+  return {
+    name: "solarsystem",
+    object: group,
+    update(frame: SkyFrame, ctx: FrameContext) {
+      sun.update(frame, ctx);
+      moon.update(frame, ctx);
+      planets.update(frame, ctx);
+    },
+    dispose() {
+      sun.dispose();
+      moon.dispose();
+      planets.dispose();
+    },
+  };
+}
