@@ -1,6 +1,6 @@
 import type { Texture } from "three/webgpu";
+import type { CometsResponse } from "../../lib/feeds/types";
 import type { ConstellationFile } from "../data/constellations";
-import type { CometsResponse } from "../data/feeds";
 import { loadImageTexture } from "../data/image-texture";
 import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
 import { createAtmosphere } from "./atmosphere";

@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "node_modules", "workers/data-cron", ".cache"],
+  "exclude": ["dist", "node_modules", ".cache"],
   "compilerOptions": {
     "types": ["./worker-configuration.d.ts"]
   }

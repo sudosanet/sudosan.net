@@ -8,7 +8,7 @@ import {
   type SatGroup,
   type SatsBundle,
   type SatsResponse,
-} from "./data/feeds";
+} from "../lib/feeds/types";
 
 const cache = new Map<string, Promise<unknown>>();
 

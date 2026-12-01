@@ -1,15 +1,13 @@
 /**
- * KV record helpers shared by workers/data-cron and the site API routes. Pure: no I/O
- * beyond the injected KV getter.
+ * KV record helpers shared by the cron refresh (refresh.ts) and the site API routes. Pure: no
+ * I/O beyond the injected KV getter.
  */
-import { type CometsResponse, SAT_GROUPS, type SatGroup } from "../../sky/data/feeds.ts";
-
-export { mergeSatGroups } from "../../sky/data/feeds.ts";
+import { type CometsResponse, SAT_GROUPS, type SatGroup } from "./types.ts";
 
 export const satKey = (group: SatGroup) => `sats:${group}`;
 export const COMETS_KEY = "comets";
 
-/** KV metadata written alongside each value (lets cron/status read fetchedAt cheaply). */
+/** KV metadata written alongside each value (lets the cron read fetchedAt cheaply). */
 export interface FeedMeta {
   fetchedAt: string;
   count: number;
@@ -37,7 +35,7 @@ export function parseGroupsParam(param: string | null): SatGroup[] | null {
 
 /**
  * Cheap shape check of a stored `sats:{group}` text without parsing it: every writer
- * (data-cron, seed script) serialises the record with `group` first and `omm` last.
+ * (cron refresh, seed script) serialises the record with `group` first and `omm` last.
  */
 export function looksLikeSatRecord(text: string | null, group: SatGroup): text is string {
   return (
@@ -77,6 +75,9 @@ export async function readComets(get: KvGetText): Promise<string | null> {
 }
 
 export const SATS_CACHE_CONTROL = "public, max-age=3600";
+export const COMETS_CACHE_CONTROL = "public, max-age=3600";
+/** KV edge-cache TTL for the API reads (s): feeds change at most every 2 h. */
+export const KV_CACHE_TTL_S = 3600;
 
 export function jsonResponse(body: string, status: number, cacheControl: string): Response {
   return new Response(body, {

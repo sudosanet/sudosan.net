@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as Astronomy from "astronomy-engine";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CometElements } from "../../src/sky/data/feeds";
+import type { CometElements } from "../../src/lib/feeds/types";
 import namesJa from "../../src/sky/data/names-ja.json";
 import { decodeStars, type StarNameEntry } from "../../src/sky/data/stars-format";
 import { eventsCacheKey, roundCoord } from "../../src/sky/events/client";

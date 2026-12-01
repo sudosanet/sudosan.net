@@ -6,6 +6,7 @@
  * Explore mode (SPEC §5.6) also uses it for GEO/QZSS markers and the satellite info panel.
  */
 import { expose, transfer } from "comlink";
+import { mergeSatGroups, type Omm, type SatGroup, type SatsBundle } from "../../lib/feeds/types";
 import {
   belowHorizonHoldMs,
   type ObsInstant,
@@ -14,7 +15,6 @@ import {
   type SatInfo,
   satInfoFromOmm,
 } from "../astro/satellites";
-import { mergeSatGroups, type Omm, type SatGroup, type SatsBundle } from "../data/feeds";
 
 const RAD = Math.PI / 180;
 export const HIDDEN_MAG = 99;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { CometElements } from "../../src/lib/feeds/types";
 import { cometState, perifocalPosition } from "../../src/sky/astro/comets";
-import type { CometElements } from "../../src/sky/data/feeds";
 import fixture from "../fixtures/events/comets-horizons.json";
 
 const DEG = Math.PI / 180;

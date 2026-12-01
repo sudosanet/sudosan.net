@@ -1,6 +1,6 @@
 /**
  * CelesTrak GP (OMM JSON) fetch helpers + validation (SPEC §8 Satellites).
- * Pure: no I/O. Shared by workers/data-cron and scripts/dev/seed-kv.ts.
+ * Pure: no I/O. Shared by the cron refresh (refresh.ts) and scripts/dev/seed-kv.ts.
  *
  * VERIFY (2026-12, celestrak.org/NORAD/documentation/gp-data-formats.php):
  *   https://celestrak.org/NORAD/elements/gp.php?GROUP=<group>&FORMAT=json
@@ -8,7 +8,7 @@
  *   group more than once per update (HTTP 403) or that keep hitting 301/403/404.
  *   There is no dedicated `qzss` group; QZSS (Michibiki) is filtered from `gnss`.
  */
-import type { Omm, SatGroup } from "../../sky/data/feeds.ts";
+import type { Omm, SatGroup } from "./types.ts";
 
 export const USER_AGENT = "sudosan.net data-cron (+https://sudosan.net)";
 

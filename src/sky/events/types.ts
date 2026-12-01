@@ -1,9 +1,10 @@
 /**
  * Astronomical events contract (SPEC §5.8). Pure data, structured-cloneable (worker ⇄ main).
  */
+
+import type { CometsResponse, SatsResponse } from "../../lib/feeds/types";
 import type { Bilingual } from "../astro/summary";
 import type { Observer } from "../astro/types";
-import type { CometsResponse, SatsResponse } from "../data/feeds";
 
 export type EventKind =
   | "meteor"

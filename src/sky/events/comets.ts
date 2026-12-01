@@ -8,10 +8,10 @@
  * alt/az: the comet at `time`; mag: the estimate at `time`.
  */
 import * as Astronomy from "astronomy-engine";
+import type { CometsResponse } from "../../lib/feeds/types";
 import { toAeObserver } from "../astro/bodies";
 import { cometState } from "../astro/comets";
 import type { Observer } from "../astro/types";
-import type { CometsResponse } from "../data/feeds";
 import { DAY_MS, DEEP_DARK_SUN_ALT, eventId, fmtMag, HOUR_MS, NOT_VISIBLE, sunAlt } from "./geom";
 import type { SkyEvent } from "./types";
 

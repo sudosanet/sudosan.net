@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Omm, SatGroup } from "../../src/lib/feeds/types";
 import {
   bennettRefractionDeg,
   observeSat,
   obsInstant,
   satInfoFromOmm,
 } from "../../src/sky/astro/satellites";
-import type { Omm, SatGroup } from "../../src/sky/data/feeds";
 
 // ISS-like elements (shape of a CelesTrak OMM record); epoch close to the test instants.
 const iss: Omm & { group: SatGroup } = {

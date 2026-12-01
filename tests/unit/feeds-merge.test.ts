@@ -3,14 +3,18 @@ import { rawGroupRecordText } from "../../src/lib/feeds/celestrak.ts";
 import {
   isFresh,
   jsonResponse,
-  mergeSatGroups,
   parseGroupsParam,
   readComets,
   readSatsBundle,
   unavailableResponse,
 } from "../../src/lib/feeds/merge.ts";
-import type { Omm, SatGroupRecord, SatsBundle } from "../../src/sky/data/feeds.ts";
-import { SAT_GROUPS } from "../../src/sky/data/feeds.ts";
+import {
+  mergeSatGroups,
+  type Omm,
+  SAT_GROUPS,
+  type SatGroupRecord,
+  type SatsBundle,
+} from "../../src/lib/feeds/types.ts";
 
 const omm = (id: number, name = `SAT ${id}`): Omm => ({
   OBJECT_NAME: name,

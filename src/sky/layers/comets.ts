@@ -23,9 +23,9 @@ import {
   Sprite,
   Vector3,
 } from "three/webgpu";
+import type { CometElements, CometsResponse } from "../../lib/feeds/types";
 import { cometHelioEqj, cometState } from "../astro/comets";
 import type { SkyFrame } from "../astro/types";
-import type { CometElements, CometsResponse } from "../data/feeds";
 import { angleBetween } from "./pick-util";
 import {
   createPointSourceMaterial,

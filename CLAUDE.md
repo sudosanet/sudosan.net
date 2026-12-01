@@ -18,4 +18,4 @@ Personal site sudosan.net. The full, locked spec is `docs/SPEC.md` — read it b
 - `pnpm test` — vitest
 - `pnpm e2e` — playwright
 - `pnpm data:stars | data:milkyway | data:tz` — build-time data pipeline
-- `pnpm deploy` — wrangler deploy (site); `pnpm deploy:cron` — data-cron worker
+- `pnpm deploy:site` — build + wrangler deploy (one Worker: site + Cron Triggers). Not `pnpm deploy`: that is pnpm's built-in workspace command.

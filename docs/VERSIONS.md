@@ -109,6 +109,13 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   part exactly as over the sky beside it, so the dark side blends into the sky instead of
   reading as a black hemisphere.
 
+- **One Worker instead of two** (user decision 2026-12-02; SPEC §8 VERIFY): the Cron Triggers
+  (`0 */2 * * *` satellites, `17 3 * * *` comets) run in the site Worker's `scheduled` handler
+  (`src/worker.ts` → `src/lib/feeds/refresh.ts`). KV `SKYDATA` is declared without an id; wrangler
+  auto-provisions `sudosan-net-skydata` on the first deploy. Upstream fetches time out after 30 s
+  and retry once after 10 s on 5xx/429/network errors (never on 301/403/404, per CelesTrak's
+  guidance); a failed source keeps its last good value and the invocation is reported as failed.
+
 ## Dependencies
 
 | Package | Version |

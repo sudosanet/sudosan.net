@@ -17,7 +17,7 @@ import {
   shadowFraction,
   sunPos,
 } from "satellite.js";
-import type { Omm, SatGroup } from "../data/feeds";
+import type { Omm, SatGroup } from "../../lib/feeds/types";
 import { bennettRefractionDeg } from "./refraction";
 import type { Observer } from "./types";
 

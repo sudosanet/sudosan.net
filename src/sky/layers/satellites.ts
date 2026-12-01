@@ -19,8 +19,8 @@ import {
 } from "three/tsl";
 import type { Node } from "three/webgpu";
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, Sprite } from "three/webgpu";
+import type { SatGroup } from "../../lib/feeds/types";
 import type { SkyFrame } from "../astro/types";
-import type { SatGroup } from "../data/feeds";
 import { satsUrl } from "../feeds";
 import type { MarkerSample, SatDescription, SatIndex, Sgp4Api } from "../workers/sgp4.worker";
 import { angleBetween } from "./pick-util";

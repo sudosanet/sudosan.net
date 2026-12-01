@@ -9,7 +9,7 @@
  *   42-49 e, 52-59 ω, 62-69 Ω, 72-79 i (J2000, deg), 82-89 epoch yyyymmdd,
  *   92-95 H (f4.1), 97-100 K (f4.0), 103-158 designation and name, 160-168 reference.
  */
-import type { CometElements } from "../../sky/data/feeds.ts";
+import type { CometElements } from "./types.ts";
 
 export const MPC_COMETELS_URL = "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt";
 export const COMET_MIN_REFETCH_MS = 20 * 60 * 60 * 1000;

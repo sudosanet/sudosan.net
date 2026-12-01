@@ -1,5 +1,5 @@
 /**
- * Comet positions from MPC-style osculating elements (src/sky/data/feeds.ts CometElements).
+ * Comet positions from MPC-style osculating elements (src/lib/feeds/types.ts CometElements).
  *
  * astronomy-engine has no arbitrary-orbit propagator, so this file holds the only custom
  * orbital mechanics in the project (SPEC §9 "event search glue"): a two-body Kepler solve in
@@ -13,7 +13,7 @@
  * no nutation — the same quantity as JPL Horizons "astrometric RA/Dec (ICRF)".
  */
 import * as Astronomy from "astronomy-engine";
-import { type CometElements, cometMagnitude } from "../data/feeds";
+import { type CometElements, cometMagnitude } from "../../lib/feeds/types";
 import { toAeObserver } from "./bodies";
 import type { Observer } from "./types";
 

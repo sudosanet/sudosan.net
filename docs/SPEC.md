@@ -147,6 +147,8 @@ Package manager: `pnpm`. Node: current LTS (`VERIFY`).
 
 `VERIFY`: whether Astro 6 + `@astrojs/cloudflare` lets the site Worker also export a `scheduled` handler. If yes, you MAY merge `workers/data-cron` into the site Worker; otherwise keep it separate. Both bind the same KV namespace `SKYDATA`.
 
+> **Resolved 2026-12-02 (user decision): merged.** `@astrojs/cloudflare` 14 exports `handle`, so the site Worker entry `src/worker.ts` serves Astro (`fetch`) and runs the Cron Triggers (`scheduled` → `src/lib/feeds/refresh.ts`). `workers/data-cron` no longer exists; wherever this spec says `data-cron`, read “the site Worker's cron”. See docs/VERSIONS.md.
+
 ---
 
 ## 4. Page structure (single page `/`)

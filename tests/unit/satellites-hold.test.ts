@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Omm, SatGroup } from "../../src/lib/feeds/types";
 import {
   belowHorizonHoldMs,
   observeSat,
@@ -6,7 +7,6 @@ import {
   type SatInfo,
   satInfoFromOmm,
 } from "../../src/sky/astro/satellites";
-import type { Omm, SatGroup } from "../../src/sky/data/feeds";
 
 const omm = (
   over: Partial<Omm> & Pick<Omm, "MEAN_MOTION" | "ECCENTRICITY" | "INCLINATION">,

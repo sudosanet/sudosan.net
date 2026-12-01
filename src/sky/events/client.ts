@@ -7,8 +7,8 @@
  * coordinates are never stored.
  */
 import { wrap } from "comlink";
+import type { CometsResponse, SatsResponse } from "../../lib/feeds/types";
 import type { Observer } from "../astro/types";
-import type { CometsResponse, SatsResponse } from "../data/feeds";
 import { decodeStars, type StarNameEntry } from "../data/stars-format";
 import type { EventsWorkerApi } from "../workers/events.worker";
 import { brightStarsFromCatalog } from "./stars";

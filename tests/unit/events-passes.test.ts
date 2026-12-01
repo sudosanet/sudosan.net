@@ -1,7 +1,7 @@
 import * as Astronomy from "astronomy-engine";
 import { describe, expect, it } from "vitest";
+import type { SatsResponse } from "../../src/lib/feeds/types";
 import { observeSat, obsInstant, satInfoFromOmm } from "../../src/sky/astro/satellites";
-import type { SatsResponse } from "../../src/sky/data/feeds";
 import { findSatPasses } from "../../src/sky/events/passes";
 import fx from "../fixtures/events/stations-omm.json";
 

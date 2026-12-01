@@ -1,6 +1,6 @@
 /**
  * Local dev: fill the LOCAL wrangler KV `SKYDATA` with real CelesTrak + MPC data,
- * using the same parsers as workers/data-cron.
+ * using the same parsers as the cron refresh (src/lib/feeds/refresh.ts).
  *
  *   pnpm data:seed [--refresh] [--persist-to <dir>]
  *
@@ -12,8 +12,7 @@
  * within 2 h (their usage policy), even with --refresh.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -27,29 +26,22 @@ import {
 } from "../../src/lib/feeds/celestrak.ts";
 import { COMETS_KEY, type FeedMeta, satKey } from "../../src/lib/feeds/merge.ts";
 import { MPC_COMETELS_URL, parseCometEls } from "../../src/lib/feeds/mpc.ts";
-import type { CometsResponse, SatGroupRecord } from "../../src/sky/data/feeds.ts";
-import { SAT_GROUPS } from "../../src/sky/data/feeds.ts";
-import { CACHE_DIR, ROOT, wantRefresh } from "../lib/cache.ts";
+import type { CometsResponse, SatGroupRecord } from "../../src/lib/feeds/types.ts";
+import { SAT_GROUPS } from "../../src/lib/feeds/types.ts";
+import { cachedAt, cachedDownload, ROOT, wantRefresh } from "../lib/cache.ts";
 
-const FEEDS_DIR = join(CACHE_DIR, "feeds");
 const persistIdx = process.argv.indexOf("--persist-to");
 const persistTo = persistIdx > 0 ? process.argv[persistIdx + 1] : undefined;
 
-/** Download `url` to the cache unless a copy younger than `minAgeMs` exists. */
-async function download(url: string, name: string, minAgeMs: number, refresh: boolean) {
-  const path = join(FEEDS_DIR, name);
-  if (existsSync(path)) {
-    const age = Date.now() - statSync(path).mtimeMs;
-    if (age < minAgeMs || !refresh)
-      return { text: await readFile(path, "utf8"), mtime: statSync(path).mtime };
-  }
-  await mkdir(FEEDS_DIR, { recursive: true });
-  console.log(`download ${url}`);
-  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-  if (res.status !== 200) throw new Error(`GET ${url} → HTTP ${res.status}`);
-  const text = await res.text();
-  await writeFile(path, text);
-  return { text, mtime: new Date() };
+/** Download `url` to .cache/data/feeds/ unless a copy younger than `minRefetchMs` exists. */
+async function download(url: string, name: string, minRefetchMs: number, refresh: boolean) {
+  const file = `feeds/${name}`;
+  const buf = await cachedDownload(url, file, {
+    refresh,
+    minRefetchMs,
+    headers: { "User-Agent": USER_AGENT },
+  });
+  return { text: buf.toString("utf8"), mtime: cachedAt(file) };
 }
 
 const tmp = await mkdtemp(join(tmpdir(), "sudosan-seed-"));
@@ -86,7 +78,7 @@ try {
       );
       const fetchedAt = mtime.toISOString();
       if (RAW_GROUPS.includes(group)) {
-        // Same verbatim path as workers/data-cron (no full parse).
+        // Same verbatim path as the cron refresh (no full parse).
         const raw = rawGroupRecordText(text, group, fetchedAt);
         await put(satKey(group), raw.text, { fetchedAt, count: raw.count });
       } else {
@@ -97,7 +89,7 @@ try {
     } catch (err) {
       failed = true;
       console.error(`sats:${group}: ${(err as Error).message}`);
-      if (/HTTP (301|403|404)/.test((err as Error).message)) break; // don't hammer CelesTrak
+      if (/→ (301|403|404)\b/.test((err as Error).message)) break; // don't hammer CelesTrak
     }
   }
   try {

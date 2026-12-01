@@ -6,7 +6,7 @@ import {
   parseCometLine,
   perihelionIso,
 } from "../../src/lib/feeds/mpc.ts";
-import { cometMagnitude } from "../../src/sky/data/feeds.ts";
+import { cometMagnitude } from "../../src/lib/feeds/types.ts";
 
 const text = readFileSync(new URL("../fixtures/feeds/CometEls.txt", import.meta.url), "utf8");
 const lines = text.split("\n").filter(Boolean);

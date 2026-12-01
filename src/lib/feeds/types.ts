@@ -1,7 +1,8 @@
 /**
  * Contract for runtime data feeds (SPEC §8, §10):
- *   workers/data-cron  →  KV `SKYDATA`  →  site `/api/sats.json`, `/api/comets.json`  →  sky engine.
- * Pure types + tiny helpers; imported by the site, the data-cron worker and the sky workers.
+ *   cron (src/worker.ts `scheduled`)  →  KV `SKYDATA`  →  `/api/sats.json`, `/api/comets.json`
+ *   →  sky engine.
+ * Pure types + tiny helpers; imported by the site Worker, the sky engine and its web workers.
  */
 
 /** CelesTrak GP groups we mirror (`VERIFY`ed group names, 2026-12). */

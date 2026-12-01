@@ -15,11 +15,11 @@
  *   points agree within 1 s for ISS 12-01/12-03/12-10 and CSS 12-01/12-02.
  */
 import * as Astronomy from "astronomy-engine";
+import type { SatsResponse } from "../../lib/feeds/types";
 import { toAeObserver } from "../astro/bodies";
 import { observeSat, obsInstant, type SatInfo, satInfoFromOmm } from "../astro/satellites";
 import { compassPoint } from "../astro/summary";
 import type { Observer } from "../astro/types";
-import type { SatsResponse } from "../data/feeds";
 import { bisect, DARK_SUN_ALT, DAY_MS, eventId, fmtMag, sunAlt } from "./geom";
 import type { SkyEvent } from "./types";
 

@@ -6,11 +6,11 @@
  */
 import * as Astronomy from "astronomy-engine";
 import { type Lang, type StringKey, t } from "../../i18n";
+import type { CometsResponse } from "../../lib/feeds/types";
 import { toAeObserver } from "../astro/bodies";
 import { cometState } from "../astro/comets";
 import { compassPoint, MOON_PHASES, moonPhaseIndex, PLANET_NAMES } from "../astro/summary";
 import type { Observer, SkyFrame } from "../astro/types";
-import type { CometsResponse } from "../data/feeds";
 import type { DecodedStars, StarNameEntry } from "../data/stars-format";
 import { bayerLabel } from "../events/stars";
 import type { DsoEntry } from "../layers/deep-sky";
