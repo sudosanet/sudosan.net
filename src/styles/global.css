@@ -138,6 +138,70 @@
 .no-js #sky {
   background: var(--bg) url("/sky-fallback.webp") center / cover no-repeat;
 }
+/*
+ * Satellite tracking tags (src/sky/sat-tags.ts): corner-bracket box around each drawn
+ * satellite + its designation in the cyber face. Between the canvas and #sky-dim.
+ */
+#sky-tags {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --st-c: rgba(125, 230, 200, 0.9);
+}
+#sky-tags .st {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--st-size, 16px);
+  height: var(--st-size, 16px);
+  will-change: transform;
+}
+#sky-tags .st-box {
+  position: absolute;
+  inset: 0;
+  --l: 5px;
+  background:
+    linear-gradient(var(--st-c), var(--st-c)) top left / var(--l) 1px no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) top left / 1px var(--l) no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) top right / var(--l) 1px no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) top right / 1px var(--l) no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) bottom left / var(--l) 1px no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) bottom left / 1px var(--l) no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) bottom right / var(--l) 1px no-repeat,
+    linear-gradient(var(--st-c), var(--st-c)) bottom right / 1px var(--l) no-repeat;
+  filter: drop-shadow(0 0 2px rgba(80, 255, 200, 0.45));
+}
+#sky-tags .st-name {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: -7px;
+  padding-left: 6px;
+  border-left: 1px solid var(--st-c);
+  font-family: var(--font-cyber);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--st-c);
+  text-shadow:
+    0 0 3px #000,
+    0 0 6px rgba(80, 255, 200, 0.35);
+}
+#sky-tags .st-anon .st-name {
+  display: none;
+}
+#sky-tags .st-name::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 10px;
+  border-top: 1px solid var(--st-c);
+  margin-right: 1px;
+}
 #sky-dim {
   position: fixed;
   inset: 0;

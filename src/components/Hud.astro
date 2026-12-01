@@ -1,7 +1,7 @@
 ---
 import { type Lang, t } from "../i18n";
 import type { ServerObserver } from "../lib/server-observer";
-import { formatHms, formatObs, formatUtc, lstHours } from "../lib/sidereal";
+import { formatHms, formatLocal, formatObs, formatUtc, lstHours } from "../lib/sidereal";
 
 interface Props {
   lang: Lang;
@@ -10,6 +10,7 @@ interface Props {
 const { lang, observer } = Astro.props;
 const now = new Date();
 const obs = observer ?? { lat: 35.68, lon: 139.77, city: "Tokyo" };
+const tz = observer?.timezone ?? "Asia/Tokyo";
 const other: Lang = lang === "ja" ? "en" : "ja";
 ---
 <header class="hud content mono" data-hud>
@@ -33,7 +34,11 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     <span class="hud-val"><time data-utc datetime={now.toISOString()}>{formatUtc(now)}</time>
       <button type="button" class="hud-live" data-live hidden>{t(lang, "live")}</button></span>
   </div>
-  <div class="hud-cell hud-lst">
+  <div class="hud-cell hud-local">
+    <span class="hud-key">LOCAL</span>
+    <span class="hud-val" data-local data-tz={tz}>{formatLocal(now, tz)}</span>
+  </div>
+  <div class="hud-cell hud-lst" title={t(lang, "lst.title")}>
     <span class="hud-key">LST</span>
     <span class="hud-val" data-lst data-lon={obs.lon}>{formatHms(lstHours(now, obs.lon))}</span>
   </div>
@@ -53,7 +58,7 @@ const other: Lang = lang === "ja" ? "en" : "ja";
 <style>
   .hud {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
     gap: 16px;
     padding: 24px 40px;
     font-size: 12px;

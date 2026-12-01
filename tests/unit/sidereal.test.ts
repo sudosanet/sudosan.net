@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatHms, formatObs, gmstHours, lstHours } from "../../src/lib/sidereal";
+import { formatHms, formatLocal, formatObs, gmstHours, lstHours } from "../../src/lib/sidereal";
 
 describe("sidereal", () => {
   it("GMST at J2000.0 is 18.697374558 h", () => {
@@ -18,5 +18,12 @@ describe("sidereal", () => {
     expect(formatHms(1.5)).toBe("01:30:00");
     expect(formatObs("Saitama", 35.861, 139.645)).toBe("SAITAMA 35.86N 139.65E");
     expect(formatObs("Lima", -12.05, -77.04)).toBe("LIMA 12.05S 77.04W");
+  });
+  it("formats local time with its UTC offset", () => {
+    const d = new Date("2026-12-01T06:04:05Z");
+    expect(formatLocal(d, "Asia/Tokyo")).toBe("15:04:05 UTC+9");
+    expect(formatLocal(d, "Asia/Kolkata")).toBe("11:34:05 UTC+5:30");
+    expect(formatLocal(d, "UTC")).toBe("06:04:05 UTC");
+    expect(formatLocal(d, "Not/AZone")).toBe("06:04:05 UTC");
   });
 });

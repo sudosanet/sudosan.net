@@ -35,3 +35,31 @@ export function formatObs(city: string, lat: number, lon: number): string {
   const ew = `${Math.abs(lon).toFixed(2)}${lon >= 0 ? "E" : "W"}`;
   return `${city.toUpperCase()} ${ns} ${ew}`;
 }
+
+/**
+ * Local wall-clock time in `timeZone` with its UTC offset, e.g. "15:04:05 UTC+9".
+ * Falls back to UTC for an unknown zone.
+ */
+export function formatLocal(date: Date, timeZone: string): string {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "longOffset",
+    }).formatToParts(date);
+  } catch {
+    return `${formatUtc(date).slice(11)} UTC`;
+  }
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const m = /GMT([+-])(\d{2}):?(\d{2})?/.exec(get("timeZoneName"));
+  let off = "UTC";
+  if (m && !(Number(m[2]) === 0 && (m[3] ?? "00") === "00")) {
+    const h = String(Number(m[2]));
+    off = `UTC${m[1]}${h}${m[3] && m[3] !== "00" ? `:${m[3]}` : ""}`;
+  }
+  return `${get("hour")}:${get("minute")}:${get("second")} ${off}`;
+}

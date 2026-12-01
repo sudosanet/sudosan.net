@@ -71,5 +71,6 @@ export const en: Strings = {
   "panel.color": "BP−RP",
   "panel.helio": "Distance from Sun",
   "airless.note": "Daytime: showing the sky as it would look without an atmosphere",
+  "lst.title": "Local sidereal time: the right ascension now crossing the meridian",
   "obs.approx": "approximate location",
 };

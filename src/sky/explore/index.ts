@@ -391,8 +391,7 @@ export function createExplore(d: ExploreDeps) {
         fovOut.textContent = `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
       const seen = new Set<string>();
       placed.length = 0;
-      for (const s of d.satellites.labels())
-        place(`s${s.norad}`, s.dir, s.name, "xl-sat", { ctx }, seen);
+      // Drawn satellites are tagged by sky/sat-tags.ts in every mode.
       for (const m of d.satellites.markers()) {
         place(`m${m.norad}`, horDir(m.alt, m.az), markerName(m.name), "xl-marker", { ctx }, seen);
       }

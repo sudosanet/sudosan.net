@@ -51,7 +51,7 @@ export interface SatLabel {
 }
 
 export interface SatellitesLayer extends Layer {
-  /** Named, currently drawn satellites worth labelling in explore mode. */
+  /** Every currently drawn (sunlit, bright enough) satellite, Starlink included. */
   labels(): SatLabel[];
   /** Latest GEO/QZSS marker positions (explore mode only). */
   markers(): MarkerSample[];
@@ -62,8 +62,6 @@ export interface SatellitesLayer extends Layer {
 
 /** Explore-only marker groups (SPEC §1: Himawari + QZSS only in explore mode). */
 const MARKER_GROUPS: readonly SatGroup[] = ["geo", "gnss"];
-/** Labels: stations always; other groups only when bright. */
-const LABEL_MAG = 2.5;
 
 export function createSatellites(src: SatelliteSource): SatellitesLayer {
   const group = new Group();
@@ -244,11 +242,8 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       const out: SatLabel[] = [];
       if (!sprite?.visible) return out;
       for (let i = 0; i < n; i++) {
-        const g = index.group[i];
-        if (g === "starlink") continue;
         const c = current(i);
         if (!c || c.mag > lim) continue;
-        if (g !== "stations" && c.mag > LABEL_MAG) continue;
         out.push({ norad: index.norad[i], name: index.name[i], dir: c.dir, mag: c.mag });
       }
       return out;

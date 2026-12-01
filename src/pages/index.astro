@@ -13,6 +13,7 @@ const { lang, serverObserver } = Astro.locals;
 ---
 <Base lang={lang}>
   <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="sky-tags" aria-hidden="true"></div>
   <div id="sky-dim" aria-hidden="true"></div>
   <Hud lang={lang} observer={serverObserver} />
   <main id="main">

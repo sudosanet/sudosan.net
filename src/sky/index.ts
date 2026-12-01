@@ -22,6 +22,7 @@ import {
 } from "./observer";
 import { downgrade, FrameMonitor, initialTier, isMobile, TIERS, type Tier } from "./quality";
 import { createSkyRenderer } from "./renderer";
+import { createSatTags } from "./sat-tags";
 import { setupScrollDim } from "./scroll";
 import { createState } from "./state";
 import { SimClock } from "./time";
@@ -153,6 +154,8 @@ export async function boot(): Promise<void> {
     }
   });
   const exploreBtn = document.querySelector<HTMLButtonElement>("[data-explore]");
+  const tagsRoot = document.getElementById("sky-tags");
+  const satTags = tagsRoot ? createSatTags(tagsRoot) : null;
   if (exploreBtn) {
     exploreBtn.hidden = false;
     exploreBtn.addEventListener("click", () => explore.enter({ trigger: exploreBtn }));
@@ -295,6 +298,7 @@ export async function boot(): Promise<void> {
     for (const l of layers) l.update(frame, ctx);
     sky.render();
     explore.frame(frame, ctx);
+    satTags?.update(sl.satellites.labels(), ctx, canvas);
   };
 
   sky.renderer.setAnimationLoop(step);

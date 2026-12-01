@@ -1,4 +1,4 @@
-import { formatHms, formatUtc, lstHours } from "./sidereal";
+import { formatHms, formatLocal, formatUtc, lstHours } from "./sidereal";
 
 /**
  * Tiny pre-sky HUD controller (keeps initial JS small; SPEC §11 ≤30 KB gz).
@@ -7,6 +7,10 @@ import { formatHms, formatUtc, lstHours } from "./sidereal";
 export function initHud(): void {
   const utcEl = document.querySelector<HTMLTimeElement>("[data-utc]");
   const lstEl = document.querySelector<HTMLElement>("[data-lst]");
+  const localEl = document.querySelector<HTMLElement>("[data-local]");
+  // The visitor's own clock zone (the server guess is only for the no-JS render).
+  const tz =
+    Intl.DateTimeFormat().resolvedOptions().timeZone ?? localEl?.dataset.tz ?? "Asia/Tokyo";
   const obsBtn = document.querySelector<HTMLButtonElement>("[data-obs]");
   const pop = document.getElementById("obs-pop");
 
@@ -33,6 +37,7 @@ export function initHud(): void {
       utcEl.dateTime = now.toISOString();
     }
     if (lstEl) lstEl.textContent = formatHms(lstHours(now, lon));
+    if (localEl) localEl.textContent = formatLocal(now, tz);
   };
   tick();
   // Align to whole seconds.
