@@ -72,6 +72,9 @@ const bars = Array.from({ length: 14 }, (_, i) => i);
     <circle class="led" cx="216" cy="177" r="3" />
     <text class="chip-t" x="224" y="181">ON-DEVICE AI</text>
   </g>
+  <g class="loader" aria-hidden="true">
+    <text class="loader-t" x="84" y="100" text-anchor="middle">LOADING MODEL…</text>
+  </g>
 </svg>
 
 <style>
@@ -144,10 +147,31 @@ const bars = Array.from({ length: 14 }, (_, i) => i);
     fill: var(--text-hi);
   }
   /* Bob to the beat (≈ 120 bpm) for the first 60 % of the loop, then settle while replying. */
-  /* The live 3D mascot replaces the line-art one once it is running (vrm-cover.ts). */
-  :global(.vrm-ready) .mascot {
-    opacity: 0;
-    transition: opacity 0.6s;
+  /* With JS the live 3D model (vrm-cover.ts) takes this place: the SVG art is hidden from the
+     start (no flash of it before the model is up) and only returns if 3D is off or fails
+     (.vrm-off), e.g. under reduced motion. Until ready, a small loader shows instead. */
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .mascot {
+    visibility: hidden;
+  }
+  .loader {
+    visibility: hidden;
+  }
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .loader {
+    visibility: visible;
+  }
+  .loader-t {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    fill: var(--accent);
+    animation: loader 1s steps(1) infinite;
+  }
+  @keyframes loader {
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .mascot {
+      visibility: visible;
+    }
   }
   .bob {
     transform-box: fill-box;

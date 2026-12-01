@@ -1,5 +1,6 @@
 /**
- * Footer NEXT EVENT (SPEC §5.8): the next visible event first, then "more" with 5 others.
+ * Footer NEXT EVENT (SPEC §5.8; compact since 2026-12-01): only the next visible event — name
+ * and local time.
  * Each entry is a real <button>; clicking jumps the sim clock to the event time and opens
  * explore mode facing the event with its label (SPEC §5.8). Also announces `sky:event`.
  */
@@ -46,15 +47,13 @@ export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => 
     const name = document.createElement("span");
     name.className = e.visible ? "ev-name" : "ev-name ev-hidden";
     name.textContent = e.name[lang];
-    b.appendChild(time);
-    b.appendChild(document.createTextNode(" "));
+    const go = document.createElement("span");
+    go.className = "ev-go";
+    go.setAttribute("aria-hidden", "true");
+    go.textContent = "→";
     b.appendChild(name);
-    if (e.detail) {
-      const d = document.createElement("span");
-      d.className = "ev-detail";
-      d.textContent = ` ${e.detail[lang]}`;
-      b.appendChild(d);
-    }
+    b.appendChild(time);
+    b.appendChild(go);
     b.addEventListener("click", () => {
       onJump(e, b);
       document.dispatchEvent(new CustomEvent("sky:event", { detail: e }));
@@ -65,27 +64,13 @@ export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => 
   return {
     render(events: SkyEvent[] | null) {
       if (!host) return;
-      const { next, more } = pickEvents(events ?? [], new Date());
+      const { next } = pickEvents(events ?? [], new Date());
       host.replaceChildren();
       if (!next) {
         host.textContent = t(lang, "footer.events.none");
         return;
       }
       host.appendChild(button(next));
-      if (more.length === 0) return;
-      const det = document.createElement("details");
-      det.className = "ev-more";
-      const sum = document.createElement("summary");
-      sum.textContent = t(lang, "footer.more");
-      const list = document.createElement("ol");
-      for (const e of more) {
-        const li = document.createElement("li");
-        li.appendChild(button(e));
-        list.appendChild(li);
-      }
-      det.appendChild(sum);
-      det.appendChild(list);
-      host.appendChild(det);
     },
     fail() {
       if (host) host.textContent = "—";

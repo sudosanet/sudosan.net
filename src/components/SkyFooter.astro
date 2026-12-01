@@ -1,7 +1,7 @@
 ---
-import { credits } from "../data/credits";
+import { credits, software } from "../data/credits";
 import { type Lang, t } from "../i18n";
-import { formatMoon, formatPlanets } from "../lib/footer-format";
+import { formatMoon, moonPath, planetChips } from "../lib/footer-format";
 import type { ServerObserver } from "../lib/server-observer";
 import { moonSummary, planetsSummary } from "../sky/astro/summary";
 
@@ -13,47 +13,75 @@ const { lang, observer } = Astro.props;
 // Server-side values so the footer is meaningful without JS; the sky engine keeps them live.
 const now = new Date();
 const obs = observer ?? { lat: 35.68, lon: 139.77, timezone: "Asia/Tokyo" };
-let planetsText = "—";
+let chips: { name: string; where: string }[] = [];
+let tonight = false;
 let moonText = "—";
+let moonD = moonPath(90, 9);
 try {
   const p = planetsSummary(
     now,
     { lat: obs.lat, lon: obs.lon, elevation: 0 },
     { timeZone: obs.timezone ?? "UTC" },
   );
-  planetsText = formatPlanets(
-    p,
-    lang,
-    t(lang, "footer.planets.tonight"),
-    t(lang, "footer.planets.none"),
-  );
-  moonText = formatMoon(moonSummary(now), lang);
+  chips = planetChips(p, lang);
+  tonight = p.mode === "tonight";
+  const m = moonSummary(now);
+  moonText = formatMoon(m, lang);
+  moonD = moonPath(m.phase, 9);
 } catch {}
+const year = now.getFullYear();
 ---
 <footer class="content sky-footer mono">
-  <div class="cols">
-    <div>
-      <span class="hud-key">PLANETS</span><br />
-      <span class="hud-val" data-planets>{planetsText}</span>
-    </div>
-    <div>
-      <span class="hud-key">MOON</span><br />
-      <span class="hud-val" data-moon>{moonText}</span>
-    </div>
-    <div>
-      <span class="hud-key">NEXT EVENT</span><br />
-      <div class="hud-val" data-next-event aria-live="polite">—</div>
-    </div>
-    <div class="right">
-      RENDERER <span class="hud-val" data-renderer>STATIC</span><span class="hud-val tier" data-tier></span><br />
-      © sudosan<br />
-      <details id="credits" class="credits">
-        <summary>{t(lang, "footer.credits")}</summary>
+  <div class="deck">
+    <section class="tile">
+      <p class="k">PLANETS <span class="k-sub" data-planets-mode hidden={!tonight}>{t(lang, "footer.planets.tonight")}</span></p>
+      <ul class="chips" data-planets>
+        {
+          chips.length === 0
+            ? t(lang, "footer.planets.none")
+            : chips.map((c) => (
+                <li class="chip">
+                  <span class="chip-n">{c.name}</span>
+                  <span class="chip-w">{c.where}</span>
+                </li>
+              ))
+        }
+      </ul>
+    </section>
+    <section class="tile">
+      <p class="k">MOON</p>
+      <p class="moon">
+        <svg class="moon-ico" viewBox="-11 -11 22 22" aria-hidden="true">
+          <circle class="moon-dark" r="9"></circle>
+          <path class="moon-lit" data-moon-lit d={moonD}></path>
+        </svg>
+        <span data-moon>{moonText}</span>
+      </p>
+    </section>
+    <section class="tile">
+      <p class="k">NEXT EVENT</p>
+      <div class="event" data-next-event aria-live="polite">—</div>
+    </section>
+  </div>
+  <div class="bar">
+    <span>© {year} sudosan</span>
+    <span class="renderer">
+      RENDERER <span class="hud-val" data-renderer>STATIC</span><span class="hud-val tier" data-tier></span>
+    </span>
+    <details id="credits" class="credits">
+      <summary>{t(lang, "footer.credits")}</summary>
         <div class="credits-pop panel">
           <p class="hud-key">{t(lang, "credits.title")}</p>
+          <p class="sub hud-key">{t(lang, "credits.data")}</p>
           <ul>
+            <li>
+              {t(lang, "credit.tsukuyomi")}{" "}
+              <a href="https://tyc.rei-yumesaki.net/material/avatar/3d-a/">{t(lang, "credit.tsukuyomiTerms")}</a>
+            </li>
             {
-              credits.map((c) => (
+              credits
+                .filter((c) => !c.docsOnly)
+                .map((c) => (
                 <li>
                   <span class="hud-key">{c.data}</span> — <a href={c.url}>{c.source}</a> ·{" "}
                   {c.licenceUrl ? <a href={c.licenceUrl}>{c.licence}</a> : c.licence}
@@ -62,9 +90,18 @@ try {
               ))
             }
           </ul>
+          <p class="sub hud-key">{t(lang, "credits.software")}</p>
+          <ul class="sw">
+            {
+              software.map((sw) => (
+                <li>
+                  <a href={sw.url}>{sw.name}</a> · {sw.licence}
+                </li>
+              ))
+            }
+          </ul>
         </div>
       </details>
-    </div>
   </div>
 </footer>
 
@@ -93,29 +130,151 @@ try {
 
 <style>
   .sky-footer {
-    border-top: 1px solid var(--line-soft);
-    padding: 24px 40px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 8px 40px 40px;
     font-size: 12px;
     color: var(--muted);
-    line-height: 1.9;
   }
-  .cols {
+  /* Three readouts on one instrument strip; 1 px gaps become the separators. */
+  .deck {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: 1.5fr 1fr 1.5fr;
+    gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
   }
-  .right {
-    text-align: right;
+  .tile {
+    background: rgba(2, 10, 10, 0.82);
+    padding: 16px 20px 18px;
+    min-width: 0;
+  }
+  .k {
+    margin: 0 0 12px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .k::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+  .k-sub {
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+  .chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--text-2);
+  }
+  .chips :global(.chip) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    background: rgba(127, 227, 196, 0.04);
+  }
+  .chips :global(.chip-n) {
+    color: var(--text-hi);
+  }
+  .chips :global(.chip-w) {
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .moon {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-hi);
+  }
+  .moon-ico {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  .moon-dark {
+    fill: rgba(127, 227, 196, 0.08);
+    stroke: var(--line);
+    stroke-width: 0.8;
+  }
+  .moon-lit {
+    fill: #eafff8;
+  }
+  /* NEXT EVENT: one row — name, time, arrow — the whole row jumps the sky (events-ui.ts). */
+  .event {
+    color: var(--text-2);
+  }
+  .event :global(.ev-btn) {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    cursor: pointer;
+    min-height: 24px;
+  }
+  .event :global(.ev-name) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-hi);
+  }
+  .event :global(.ev-hidden) {
+    color: var(--muted);
+  }
+  .event :global(.ev-time) {
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .event :global(.ev-go) {
+    color: var(--accent);
+    transition: transform 0.2s;
+  }
+  .event :global(.ev-btn:hover .ev-go) {
+    transform: translateX(3px);
+  }
+  .event :global(.ev-btn:hover .ev-name) {
+    color: var(--accent-hi);
+  }
+  .event :global(.ev-btn:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 2px 0;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .renderer :global(.hud-val) {
+    color: var(--text);
   }
   .tier:not(:empty)::before {
     content: " · ";
     color: var(--muted);
   }
-  /* One "Data credits" toggle; the list opens as a panel above it so the footer stays short.
-     <details> keeps it working without JS. */
+  /* One "licences" toggle; the list opens as a panel above it (still a <details>, no JS needed). */
   .credits {
     position: relative;
-    display: inline-block;
   }
   .credits summary {
     cursor: pointer;
@@ -137,14 +296,14 @@ try {
   .credits-pop {
     position: absolute;
     right: 0;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 10px);
     z-index: 5;
     width: min(560px, calc(100vw - 40px));
     max-height: 60vh;
     overflow: auto;
     padding: 12px 14px;
     border: 1px solid var(--line);
-    background: rgba(2, 10, 10, 0.97); /* opaque: content behind must not show through */
+    background: rgba(2, 10, 10, 0.97);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
     text-align: left;
     font-size: 11px;
@@ -152,6 +311,10 @@ try {
   }
   .credits-pop p {
     margin: 0 0 6px;
+  }
+  .credits-pop .sub {
+    margin: 10px 0 4px;
+    color: var(--accent);
   }
   .credits-pop ul {
     list-style: none;
@@ -162,48 +325,19 @@ try {
   .note {
     color: var(--muted);
   }
-  /* NEXT EVENT entries are created by src/sky/events-ui.ts (hence :global). */
-  .sky-footer :global(.ev-btn) {
-    all: unset;
-    cursor: pointer;
-    display: inline;
-    color: var(--text);
-    min-height: 24px;
-  }
-  .sky-footer :global(.ev-btn:hover .ev-name) {
-    color: var(--accent-hi);
-    text-decoration: underline;
-  }
-  .sky-footer :global(.ev-btn:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .sky-footer :global(.ev-time) {
-    color: var(--accent);
-  }
-  .sky-footer :global(.ev-hidden),
-  .sky-footer :global(.ev-detail) {
-    color: var(--muted);
-  }
-  .sky-footer :global(.ev-more summary) {
-    cursor: pointer;
-    color: var(--accent);
-    min-height: 24px;
-  }
-  .sky-footer :global(.ev-more ol) {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 0;
-  }
   @media (max-width: 767px) {
     .sky-footer {
-      padding: 24px 20px 40px;
+      padding: 8px 20px 32px;
     }
-    .cols {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .deck {
+      grid-template-columns: 1fr;
     }
-    .right {
-      text-align: left;
+    .bar {
+      flex-wrap: wrap;
+    }
+    .renderer {
+      order: 3;
+      width: 100%;
     }
     .credits-pop {
       right: auto;

@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import { type Lang, t } from "../i18n";
+import type { Lang } from "../i18n";
 import WorkCard from "./WorkCard.astro";
 
 interface Props {
@@ -14,10 +14,6 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
   <div class="grid">
     {works.map((work) => <WorkCard lang={lang} work={work} />)}
   </div>
-  <p class="mono credit">
-    {t(lang, "works.credit")}
-    <a href="https://tyc.rei-yumesaki.net/material/avatar/3d-a/">{t(lang, "works.creditTerms")}</a>
-  </p>
 </section>
 
 <script>
@@ -45,35 +41,79 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
     });
     for (const c of document.querySelectorAll(".cover")) co.observe(c);
   }
-  // Live 3D mascot layers (RingoMate, pic2meas): loaded on first sight, rendered only while on
-  // screen. Skipped under reduced motion / Save-Data or without WebGL2; the SVG stays otherwise.
+  // Live 3D mascot layers (RingoMate, pic2meas). The model loads ahead of the cards (700 px), but
+  // only once the page has settled (load + idle), so it never competes with the sky's boot; if the
+  // cards are already on screen it starts at once. Rendered only while on screen. Skipped under
+  // reduced motion / Save-Data or without WebGL2/WebGPU, and on any failure: the wrap then gets
+  // .vrm-off and the SVG art comes back.
   const wraps = [...document.querySelectorAll<HTMLElement>(".cover-wrap[data-vrm]")];
   const gl2 = (() => {
     try {
-      return !!document.createElement("canvas").getContext("webgl2") || "gpu" in navigator;
+      return "gpu" in navigator || !!document.createElement("canvas").getContext("webgl2");
     } catch {
       return false;
     }
   })();
-  if (wraps.length && !reduce && !saveData && gl2) {
+  if (wraps.length && (reduce || saveData || !gl2)) {
+    for (const w of wraps) w.classList.add("vrm-off");
+  } else if (wraps.length) {
     const live = new Map<Element, { setVisible(on: boolean): void } | "loading">();
-    const vo = new IntersectionObserver(
+    const near = new Set<Element>();
+    const onScreen = new Set<Element>();
+    let settled = false;
+    const start = (el: Element) => {
+      // Not while the sky viewer covers the page (its content is hidden then).
+      if (document.documentElement.classList.contains("sky-explore")) return;
+      if (live.has(el) || !(onScreen.has(el) || (settled && near.has(el)))) return;
+      live.set(el, "loading");
+      import("../covers/vrm-cover")
+        .then((m) => m.startCover(el as HTMLElement))
+        .then((c) => {
+          live.set(el, c);
+          c.setVisible(onScreen.has(el));
+        })
+        .catch((err) => {
+          console.info("[covers] 3D layer unavailable", err);
+          el.classList.add("vrm-off");
+        });
+    };
+    const ahead = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          const cur = live.get(e.target);
-          if (cur && cur !== "loading") cur.setVisible(e.isIntersecting);
-          else if (!cur && e.isIntersecting) {
-            live.set(e.target, "loading");
-            import("../covers/vrm-cover")
-              .then((m) => m.startCover(e.target as HTMLElement))
-              .then((c) => live.set(e.target, c))
-              .catch((err) => console.info("[covers] 3D layer unavailable", err));
-          }
+          if (e.isIntersecting) near.add(e.target);
+          else near.delete(e.target);
+          start(e.target);
         }
       },
-      { rootMargin: "200px" },
+      { rootMargin: "700px 0px" },
     );
-    for (const w of wraps) vo.observe(w);
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) onScreen.add(e.target);
+        else onScreen.delete(e.target);
+        const c = live.get(e.target);
+        if (c && c !== "loading") c.setVisible(e.isIntersecting);
+        else start(e.target);
+      }
+    });
+    for (const w of wraps) {
+      ahead.observe(w);
+      seen.observe(w);
+    }
+    // Leaving explore mode: pick up any cover that was deferred.
+    new MutationObserver(() => {
+      if (!document.documentElement.classList.contains("sky-explore")) for (const w of wraps) start(w);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const settle = () => {
+      settled = true;
+      for (const w of wraps) start(w);
+    };
+    const idle = () =>
+      "requestIdleCallback" in window
+        ? requestIdleCallback(settle, { timeout: 4000 })
+        : setTimeout(settle, 1500);
+    if (document.readyState === "complete") setTimeout(idle, 2500);
+    else addEventListener("load", () => setTimeout(idle, 2500), { once: true });
   }
 </script>
 
@@ -85,11 +125,6 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
   }
   .label {
     margin-bottom: 24px;
-  }
-  .credit {
-    margin: 14px 0 0;
-    font-size: 10.5px;
-    color: var(--muted);
   }
   .grid {
     display: grid;

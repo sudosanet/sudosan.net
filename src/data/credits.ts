@@ -6,6 +6,8 @@ export interface Credit {
   licence: string;
   licenceUrl?: string;
   note?: string;
+  /** Shown on the page in its own wording instead (SkyFooter.astro): docs only. */
+  docsOnly?: boolean;
 }
 
 export const credits: Credit[] = [
@@ -57,6 +59,7 @@ export const credits: Credit[] = [
   },
   {
     data: "Character (work covers)",
+    docsOnly: true,
     source: "Tsukuyomi-chan つくよみちゃん (© Rei Yumesaki) — つくよみちゃん公式3Dモデル タイプA",
     url: "https://tyc.rei-yumesaki.net/",
     licence: "つくよみちゃんキャラクターライセンス / 3D model terms",
@@ -82,5 +85,44 @@ export const credits: Credit[] = [
     source: "IANA tz database (zone1970.tab)",
     url: "https://www.iana.org/time-zones",
     licence: "Public domain",
+  },
+];
+
+/** Open-source software shipped to the browser (exact versions: docs/VERSIONS.md). */
+export interface SoftwareCredit {
+  name: string;
+  licence: string;
+  url: string;
+}
+
+export const software: SoftwareCredit[] = [
+  { name: "three.js", licence: "MIT", url: "https://github.com/mrdoob/three.js" },
+  { name: "@pixiv/three-vrm", licence: "MIT", url: "https://github.com/pixiv/three-vrm" },
+  { name: "Astro", licence: "MIT", url: "https://github.com/withastro/astro" },
+  { name: "Astronomy Engine", licence: "MIT", url: "https://github.com/cosinekitty/astronomy" },
+  { name: "satellite.js", licence: "MIT", url: "https://github.com/shashwatak/satellite-js" },
+  { name: "camera-controls", licence: "MIT", url: "https://github.com/yomotsu/camera-controls" },
+  { name: "Comlink", licence: "Apache-2.0", url: "https://github.com/GoogleChromeLabs/comlink" },
+  { name: "@hscmap/healpix", licence: "MIT", url: "https://github.com/michitaro/healpix" },
+  {
+    name: "GSAP",
+    licence: 'Standard "no charge" license',
+    url: "https://gsap.com/standard-license",
+  },
+  {
+    name: "RingoMate mascot motion (ringomate-site poses.ts)",
+    licence: "Apache-2.0",
+    url: "https://github.com/sudosanet/ringomate-site",
+  },
+  { name: "JetBrains Mono", licence: "OFL-1.1", url: "https://github.com/JetBrains/JetBrainsMono" },
+  {
+    name: "Noto Sans JP",
+    licence: "OFL-1.1",
+    url: "https://fonts.google.com/noto/specimen/Noto+Sans+JP",
+  },
+  {
+    name: "Share Tech Mono",
+    licence: "OFL-1.1",
+    url: "https://fonts.google.com/specimen/Share+Tech+Mono",
   },
 ];

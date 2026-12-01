@@ -67,6 +67,9 @@ const { label } = Astro.props;
   <rect class="chip" x="236" y="160" width="76" height="18" />
   <circle class="led" cx="246" cy="169" r="3" />
   <text class="chip-t" x="254" y="173">IN-BROWSER</text>
+  <g class="loader" aria-hidden="true">
+    <text class="loader-t" x="124" y="100" text-anchor="middle">LOADING MODEL…</text>
+  </g>
 </svg>
 
 <style>
@@ -78,13 +81,39 @@ const { label } = Astro.props;
     fill: none;
     stroke: rgba(127, 227, 196, 0.06);
   }
-  /* With the live 3D model (vrm-cover.ts) the box and its overlay give way to the model's own. */
-  :global(.vrm-ready) .box,
-  :global(.vrm-ready) .scanline,
-  :global(.vrm-ready) .detect,
-  :global(.vrm-ready) .dims,
-  :global(.vrm-ready) .readout {
+  /* With JS the live 3D model (vrm-cover.ts) takes this place: the SVG art is hidden from the
+     start (no flash of it before the model is up) and only returns if 3D is off or fails
+     (.vrm-off), e.g. under reduced motion. Until ready, a small loader shows instead. */
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .box,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .scanline,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .detect,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .dims,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off)) .readout {
     visibility: hidden;
+  }
+  .loader {
+    visibility: hidden;
+  }
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .loader {
+    visibility: visible;
+  }
+  .loader-t {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    fill: var(--accent);
+    animation: loader 1s steps(1) infinite;
+  }
+  @keyframes loader {
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .box,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .scanline,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .detect,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .dims,
+  :global(:root:not(.no-js) .cover-wrap[data-vrm]:not(.vrm-off):not(.vrm-ready)) .readout {
+      visibility: visible;
+    }
   }
   .photo {
     fill: rgba(127, 227, 196, 0.03);

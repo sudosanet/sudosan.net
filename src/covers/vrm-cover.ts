@@ -10,8 +10,8 @@
  *                          skeleton (height, shoulder width, arm and leg length) — the model's
  *                          proportions, not an official character profile.
  *
- * Loaded lazily (dynamic import) when a cover first scrolls into view; one small renderer per
- * cover, rendering only while visible. Motion adapted from sudosanet/ringomate-site
+ * Loaded lazily (dynamic import) as the works section approaches; one shared renderer and one
+ * model download for both covers, rendering (≈ 30 fps) only the covers on screen. Motion adapted from sudosanet/ringomate-site
  * (src/scripts/poses.ts, Apache-2.0, same author). three-vrm 3.5.5 is patched for three r187
  * (patches/@pixiv__three-vrm@3.5.5.patch, as in ringomate-site).
  */
@@ -26,7 +26,7 @@ import { MToonNodeMaterial } from "@pixiv/three-vrm/nodes";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as THREE from "three/webgpu";
 
-const MODEL = "/models/tsukuyomi.vrm";
+const MODEL = "/models/tsukuyomi.vrm.gz"; // pre-gzipped by scripts/fetch-tsukuyomi.ts
 const LOOP_MS = 8000;
 const BPM = 142;
 const S = Math.sin;
@@ -176,29 +176,77 @@ export interface CoverController {
   setVisible(on: boolean): void;
 }
 
+// ---- shared engine: one renderer and one model download for every cover ---------------------------
+// Each cover keeps its own scene, camera and VRM instance; the shared renderer draws them in turn
+// into an offscreen canvas that is copied onto the cover's visible 2D canvas (≈ 30 fps, only for
+// covers on screen). Halves GPU setup and shader compilation compared with one renderer each.
+interface Engine {
+  renderer: THREE.WebGPURenderer;
+  model: Promise<ArrayBuffer>;
+  covers: Set<{ tick: (t: number, dt: number) => void; visible: () => boolean }>;
+}
+let enginePromise: Promise<Engine> | null = null;
+
+function engine(): Promise<Engine> {
+  enginePromise ??= (async () => {
+    // Start the download first: it overlaps with the renderer setup.
+    const model = fetch(MODEL).then(async (r) => {
+      if (!r.ok || !r.body) throw new Error(`model HTTP ${r.status}`);
+      const buf = await r.arrayBuffer();
+      const b = new Uint8Array(buf, 0, 2);
+      // Inflate unless something upstream already did (Content-Encoding: gzip).
+      if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+      const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream).arrayBuffer();
+    });
+    const canvas = document.createElement("canvas");
+    const renderer = new THREE.WebGPURenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      forceWebGL: !("gpu" in navigator),
+      powerPreference: "low-power",
+    });
+    await renderer.init();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.NoToneMapping;
+    const e: Engine = { renderer, model, covers: new Set() };
+    const clock = new THREE.Timer();
+    let skip = false;
+    renderer.setAnimationLoop(() => {
+      skip = !skip;
+      // ≈ 30 fps is plenty for a card; nothing while hidden or under the sky viewer.
+      if (skip || document.hidden || document.documentElement.classList.contains("sky-explore"))
+        return;
+      clock.update();
+      const dt = Math.min(clock.getDelta(), 1 / 15);
+      const t = clock.getElapsed();
+      for (const c of e.covers) if (c.visible()) c.tick(t, dt);
+    });
+    return e;
+  })();
+  return enginePromise;
+}
+
+/** Warm up (renderer + model download) before any cover is on screen. */
+export function preload(): void {
+  void engine().catch(() => {});
+}
+
 /**
  * Start the live layer for a `.cover-wrap[data-vrm]` element. Resolves once the first frame is
- * drawn (the wrap then gets `.vrm-ready`, which hides the SVG parts it replaces). Throws if the
- * model or renderer is unavailable — the caller leaves the SVG cover as it is.
+ * drawn (the wrap then gets `.vrm-ready`). Throws if the model or renderer is unavailable — the
+ * caller then marks the wrap `.vrm-off` and the SVG art comes back.
  */
 export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   const mode = wrap.dataset.vrm === "measure" ? "measure" : "dance";
-  const canvas = wrap.querySelector<HTMLCanvasElement>("canvas.cover-3d");
-  const overlay = wrap.querySelector<HTMLCanvasElement>("canvas.cover-hud");
+  const out = wrap.querySelector<HTMLCanvasElement>("canvas.cover-3d");
   const svg = wrap.querySelector<SVGSVGElement>("svg.cover");
-  if (!canvas || !svg) throw new Error("cover: missing canvas");
-
-  const renderer = new THREE.WebGPURenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    forceWebGL: !("gpu" in navigator),
-    powerPreference: "low-power",
-  });
-  await renderer.init();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.NoToneMapping;
+  const ctx = out?.getContext("2d") ?? null;
+  if (!out || !svg || !ctx) throw new Error("cover: missing canvas");
+  const eng = await engine();
+  const { renderer } = eng;
 
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe7df, 2.0));
@@ -219,7 +267,7 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
         }),
       }),
   );
-  const gltf = await loader.loadAsync(MODEL);
+  const gltf = await loader.parseAsync((await eng.model).slice(0), "/models/");
   const vrm: VRM = gltf.userData.vrm;
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
@@ -241,7 +289,6 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   const hipsY = hips.position.y;
   const hipsX = hips.position.x;
 
-  // Settle into the measuring pose once to take the model's own measurements (metres).
   const q = new THREE.Quaternion();
   const eu = new THREE.Euler();
   const applyPose = (p: Pose, k: number) => {
@@ -251,19 +298,15 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
     }
   };
   vrm.scene.updateMatrixWorld(true);
-  const headTop = (() => {
-    const box = new THREE.Box3().setFromObject(vrm.scene);
-    return box.max.y;
-  })();
+  const headTop = new THREE.Box3().setFromObject(vrm.scene).max.y;
   const wp = (n: VRMHumanBoneName) =>
     (raw(n) as THREE.Object3D).getWorldPosition(new THREE.Vector3());
-  const height = (raw("head") as THREE.Object3D).getWorldPosition(new THREE.Vector3()).y + 0.12;
+  const height = wp("head").y + 0.12;
+  // Settle into the measuring pose once to take the model's own measurements (metres).
   const measures = (() => {
     applyPose(stand(0), 1);
     vrm.update(0);
     vrm.scene.updateMatrixWorld(true);
-    const lS = wp("leftUpperArm");
-    const rS = wp("rightUpperArm");
     const arm =
       wp("rightUpperArm").distanceTo(wp("rightLowerArm")) +
       wp("rightLowerArm").distanceTo(wp("rightHand"));
@@ -271,46 +314,52 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       wp("rightUpperLeg").distanceTo(wp("rightLowerLeg")) +
       wp("rightLowerLeg").distanceTo(wp("rightFoot")) +
       wp("rightFoot").y;
-    return { height: headTop, shoulder: lS.distanceTo(rS), arm, leg };
+    return {
+      height: headTop,
+      shoulder: wp("leftUpperArm").distanceTo(wp("rightUpperArm")),
+      arm,
+      leg,
+    };
   })();
 
-  // Framing: whole body, placed where the SVG layout leaves room for her.
+  // Framing: the whole body (with room for raised hands and hops) inside the area the SVG layout
+  // leaves for her — below the RingoMate menu bar, inside the pic2meas photo frame.
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
   const centreX = mode === "dance" ? 0.27 : 0.39; // fraction of the cover width
-  const fit = mode === "dance" ? 1.2 : 1.6; // vertical room around the body
-  const lookY = mode === "dance" ? height * 0.6 : height * 0.5;
+  const fit = mode === "dance" ? 1.55 : 1.6; // vertical room around the body
+  const lookY = height * 0.52;
+  let W = 0;
+  let H = 0;
   const frame = () => {
-    const r = canvas.getBoundingClientRect();
+    const r = out.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
+    W = r.width;
+    H = r.height;
+    const dpr = Math.min(devicePixelRatio, 1.75);
+    out.width = Math.round(W * dpr);
+    out.height = Math.round(H * dpr);
+    camera.aspect = W / H;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const dist = (height * fit) / (2 * tan);
-    camera.position.set(0, lookY + 0.05, dist);
+    camera.position.set(0, lookY + 0.05, (height * fit) / (2 * tan));
     camera.lookAt(0, lookY, 0);
-    // Shift the view so the body centre lands at `centreX` of the width.
+    // Shift the view so the body lands at `centreX` of the width (and a little low).
     camera.setViewOffset(
-      r.width,
-      r.height,
-      (0.5 - centreX) * r.width,
-      mode === "dance" ? 0.04 * r.height : -0.035 * r.height,
-      r.width,
-      r.height,
+      W,
+      H,
+      (0.5 - centreX) * W,
+      mode === "dance" ? -0.03 * H : -0.035 * H,
+      W,
+      H,
     );
     camera.updateProjectionMatrix();
-    if (overlay) {
-      const dpr = Math.min(devicePixelRatio, 2);
-      overlay.width = Math.round(r.width * dpr);
-      overlay.height = Math.round(r.height * dpr);
-    }
   };
-  new ResizeObserver(frame).observe(canvas);
+  new ResizeObserver(frame).observe(out);
   frame();
 
   // Loop phase from the SVG cover's own CSS animations, so canvas and SVG stay in step.
   const anim = svg.getAnimations({ subtree: true }).find((a) => {
-    const t = a.effect?.getComputedTiming().duration;
-    return typeof t === "number" && Math.abs(t - LOOP_MS) < 1;
+    const d = a.effect?.getComputedTiming().duration;
+    return typeof d === "number" && Math.abs(d - LOOP_MS) < 1;
   });
   const t0 = performance.now();
   const phaseMs = () => {
@@ -320,18 +369,14 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   };
 
   const em = vrm.expressionManager;
-  const clock = new THREE.Timer();
   let nextBlink = 1.5;
-  const ctx2 = overlay?.getContext("2d") ?? null;
-
-  const tick = () => {
-    clock.update();
-    const dt = Math.min(clock.getDelta(), 1 / 20);
-    const t = clock.getElapsed();
+  let visible = true;
+  const draw = (t: number, dt: number) => {
+    if (!W || !H) return;
     const ph = phaseMs() / LOOP_MS; // 0..1 through the 8 s loop
     let pose: Pose;
     if (mode === "dance") {
-      // Bubble is up from 60 % to 94 % of the loop (RingoMateCover.astro): talk then.
+      // The bubble is up from 60 % to 94 % of the loop (RingoMateCover.astro): talk then.
       pose = ph > 0.58 && ph < 0.94 ? talk(t) : dance(t, ((t * BPM) / 60) % 1);
     } else pose = stand(t);
     const k = 1 - Math.exp(-dt * 10);
@@ -349,29 +394,27 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       em.setValue("aa", talking ? Math.max(0, Math.sin(t * 17)) * 0.6 : 0);
     }
     vrm.update(dt);
+    const size = renderer.getSize(new THREE.Vector2());
+    if (size.x !== W || size.y !== H) renderer.setSize(W, H, false);
     renderer.render(scene, camera);
-    if (mode === "measure" && ctx2 && overlay) drawMeasure(ctx2, overlay, ph);
+    ctx.clearRect(0, 0, out.width, out.height);
+    ctx.drawImage(renderer.domElement, 0, 0, out.width, out.height);
+    if (mode === "measure") drawMeasure(ctx, out, ph);
   };
 
-  // ---- measuring overlay (2D canvas over the model) ---------------------------------------------
+  // ---- measuring overlay (drawn on the cover canvas over the model) -----------------------------
   const proj = (v: THREE.Vector3) => {
     const p = v.clone().project(camera);
-    const w = overlay?.width ?? 0;
-    const h = overlay?.height ?? 0;
-    return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h] as const;
+    return [((p.x + 1) / 2) * out.width, ((1 - p.y) / 2) * out.height] as const;
   };
   const cyan = "#7fe3c4";
   const hi = "#b8f5e2";
   const fontStack = `"Share Tech Mono", "JetBrains Mono", ui-monospace, monospace`;
   const seg = (a: number, b: number, ph: number) => Math.min(1, Math.max(0, (ph - a) / (b - a)));
   function drawMeasure(c: CanvasRenderingContext2D, el: HTMLCanvasElement, ph: number) {
-    const W = el.width;
-    const H = el.height;
-    const s = W / 320; // SVG user unit → px
-    c.clearRect(0, 0, W, H);
-    const fade = ph > 0.96 ? 1 - (ph - 0.96) / 0.04 : 1;
-    c.globalAlpha = fade;
-    // Bounding box of the body in screen space.
+    const s = el.width / 320; // SVG user unit → px
+    c.save();
+    c.globalAlpha = ph > 0.96 ? 1 - (ph - 0.96) / 0.04 : 1;
     const top = proj(new THREE.Vector3(0, measures.height, 0));
     const foot = proj(new THREE.Vector3(0, 0, 0));
     const lS = proj(wp("leftUpperArm"));
@@ -410,7 +453,7 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       c.stroke();
       c.fillStyle = cyan;
       c.font = `${7.5 * s}px ${fontStack}`;
-      c.fillText("PERSON 0.98", x0, y0 - 4 * s);
+      c.fillText("PERSON 0.98", x0 + 13 * s, y0 + 8 * s);
     }
     // 3) dimension lines draw in turn (36–64 %)
     const line = (a: readonly [number, number], b: readonly [number, number], f: number) => {
@@ -421,11 +464,10 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       c.moveTo(a[0], a[1]);
       c.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
       c.stroke();
-      // end ticks
+      const nx = -(b[1] - a[1]);
+      const ny = b[0] - a[0];
+      const n = Math.hypot(nx, ny) || 1;
       for (const p of f >= 1 ? [a, b] : [a]) {
-        const nx = -(b[1] - a[1]);
-        const ny = b[0] - a[0];
-        const n = Math.hypot(nx, ny) || 1;
         c.beginPath();
         c.moveTo(p[0] - (nx / n) * 3 * s, p[1] - (ny / n) * 3 * s);
         c.lineTo(p[0] + (nx / n) * 3 * s, p[1] + (ny / n) * 3 * s);
@@ -457,19 +499,16 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       c.font = `${10.5 * s}px ${fontStack}`;
       c.fillText(v, 256 * s, y);
     });
-    c.globalAlpha = 1;
+    c.restore();
   }
 
-  let visible = true;
-  const run = () => renderer.setAnimationLoop(visible && !document.hidden ? tick : null);
-  document.addEventListener("visibilitychange", run);
-  tick();
+  const entry = { tick: draw, visible: () => visible };
+  draw(0, 1 / 30);
+  eng.covers.add(entry);
   wrap.classList.add("vrm-ready");
-  run();
   return {
     setVisible(on) {
       visible = on;
-      run();
     },
   };
 }

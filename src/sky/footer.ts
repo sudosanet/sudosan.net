@@ -1,5 +1,5 @@
 import { type Lang, t } from "../i18n";
-import { formatMoon, formatPlanets } from "../lib/footer-format";
+import { formatMoon, moonPath, planetChips } from "../lib/footer-format";
 import { moonSummary, planetsSummary } from "./astro";
 import type { SkyFrame } from "./astro/types";
 import type { ResolvedObserver } from "./observer";
@@ -10,6 +10,7 @@ const REFRESH_MS = 60_000;
 export function mountFooter() {
   const planetsEl = document.querySelector<HTMLElement>("[data-planets]");
   const moonEl = document.querySelector<HTMLElement>("[data-moon]");
+  const moonLit = document.querySelector<SVGPathElement>("[data-moon-lit]");
   const lang: Lang = document.documentElement.lang === "ja" ? "ja" : "en";
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
   let lastAt = 0;
@@ -26,14 +27,32 @@ export function mountFooter() {
           { lat: obs.lat, lon: obs.lon, elevation: 0 },
           { timeZone: tz },
         );
-        if (planetsEl)
-          planetsEl.textContent = formatPlanets(
-            p,
-            lang,
-            t(lang, "footer.planets.tonight"),
-            t(lang, "footer.planets.none"),
-          );
-        if (moonEl) moonEl.textContent = formatMoon(moonSummary(date), lang);
+        if (planetsEl) {
+          const chips = planetChips(p, lang);
+          planetsEl.dataset.mode = p.mode;
+          if (chips.length === 0) planetsEl.textContent = t(lang, "footer.planets.none");
+          else
+            planetsEl.replaceChildren(
+              ...chips.map((c) => {
+                const li = document.createElement("li");
+                li.className = "chip";
+                const n = document.createElement("span");
+                n.className = "chip-n";
+                n.textContent = c.name;
+                const w = document.createElement("span");
+                w.className = "chip-w";
+                w.textContent = c.where;
+                li.appendChild(n);
+                li.appendChild(w);
+                return li;
+              }),
+            );
+          const tonight = document.querySelector<HTMLElement>("[data-planets-mode]");
+          if (tonight) tonight.hidden = p.mode !== "tonight";
+        }
+        const m = moonSummary(date);
+        if (moonEl) moonEl.textContent = formatMoon(m, lang);
+        moonLit?.setAttribute("d", moonPath(m.phase, 9));
       };
       // "tonight" sampling costs ~15 ms; keep it off the render frame.
       if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1000 });
