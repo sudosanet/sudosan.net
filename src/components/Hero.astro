@@ -8,8 +8,6 @@ interface Props {
 const { lang } = Astro.props;
 ---
 <section class="hero content" aria-labelledby="hero-title">
-  <div class="guide guide-v" aria-hidden="true"></div>
-  <div class="guide guide-h" aria-hidden="true"></div>
   <div class="hero-inner">
     <p class="mono whoami">&gt; whoami</p>
     <h1 id="hero-title" class="mono">sudosan<span class="cursor" aria-hidden="true">_</span></h1>
@@ -27,24 +25,6 @@ const { lang } = Astro.props;
     position: relative;
     min-height: 900px;
     box-sizing: border-box;
-  }
-  .guide {
-    position: absolute;
-    pointer-events: none;
-  }
-  .guide-v {
-    left: 50%;
-    top: 0;
-    width: 1px;
-    height: 100%;
-    background: rgba(127, 227, 196, 0.12);
-  }
-  .guide-h {
-    left: 0;
-    top: 50%;
-    width: 100%;
-    height: 1px;
-    background: rgba(127, 227, 196, 0.08);
   }
   .hero-inner {
     position: relative;
