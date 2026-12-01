@@ -68,6 +68,15 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   (`scripts/build-avatar.ts`, `--soft` before every `pnpm build`; self-hosted, so visitors never
   request GitHub).
 
+- **Work covers with the RingoMate mascot** (user decision 2026-12-01): the RingoMate and
+  pic2meas covers render Tsukuyomi-chan (つくよみちゃん公式3Dモデル タイプA, © Rei Yumesaki) with
+  three-vrm over their SVG art (`src/covers/vrm-cover.ts`): she dances and talks for RingoMate,
+  and is measured from her own skeleton for pic2meas (height, shoulder, arm, leg — neutral
+  measurements only). The model is fetched at build time from the RingoMate site
+  (`scripts/fetch-tsukuyomi.ts`) and never committed (its terms restrict redistributing the data);
+  credit and terms link under the works grid and in the data credits. CSP `connect-src` gains
+  `blob:` (GLTFLoader's embedded textures).
+
 ## Dependencies
 
 | Package | Version |
@@ -83,6 +92,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | @fontsource/jetbrains-mono | 5.3.0 |
 | @fontsource/noto-sans-jp | 5.3.1 |
 | @fontsource/share-tech-mono | 5.3.0 |
+| @pixiv/three-vrm | 3.5.5 (patched for three r187: `patches/@pixiv__three-vrm@3.5.5.patch`, pixiv/three-vrm#1890 and #1909, as in ringomate-site; drop once a release includes them) |
 | @hscmap/healpix | 1.4.12 (runtime: Gaia HiPS tile selection `query_disc_inclusive_nest`/`pix2vec_nest`, §5.7; also `ang2pix_nest` in the Milky Way pipeline) |
 
 ## Dev dependencies

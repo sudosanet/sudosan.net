@@ -10,3 +10,6 @@ playwright-report/
 .DS_Store
 /backup/
 .cache/
+
+# Tsukuyomi-chan model: fetched at build time (scripts/fetch-tsukuyomi.ts), never committed.
+/public/models/

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "wrangler types && astro dev",
-    "build": "node scripts/build-avatar.ts --soft && wrangler types && astro build",
+    "build": "node scripts/build-avatar.ts --soft && node scripts/fetch-tsukuyomi.ts --soft && wrangler types && astro build",
     "preview": "astro preview",
     "check": "biome check . && astro check && tsc -p workers/data-cron",
     "format": "biome check --write .",
@@ -27,6 +27,7 @@
     "data:moon": "node scripts/build-moon.ts",
     "data:constellations": "node scripts/build-constellations.ts",
     "data:avatar": "node scripts/build-avatar.ts",
+    "data:tsukuyomi": "node scripts/fetch-tsukuyomi.ts",
     "data:seed": "node scripts/dev/seed-kv.ts"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "@fontsource/noto-sans-jp": "5.3.1",
     "@fontsource/share-tech-mono": "5.3.0",
     "@hscmap/healpix": "1.4.12",
+    "@pixiv/three-vrm": "3.5.5",
     "astro": "7.4.13",
     "astronomy-engine": "2.1.19",
     "camera-controls": "3.1.2",

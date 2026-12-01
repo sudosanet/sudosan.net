@@ -31,6 +31,9 @@ export const en: Strings = {
   "explore.region": "Sky viewer",
   "explore.time": "Time (±12 h)",
   "cover.label": "{name}: animated illustration of what it does",
+  "works.credit":
+    "Covers feature the free character Tsukuyomi-chan (© Rei Yumesaki) · 3D model: つくよみちゃん公式3Dモデル タイプA ·",
+  "works.creditTerms": "terms",
   "explore.layers": "Display settings",
   "explore.const": "CONSTELLATIONS",
   "explore.const.hold": "Seconds each constellation stays visible",

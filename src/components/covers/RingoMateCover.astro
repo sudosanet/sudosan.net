@@ -144,6 +144,11 @@ const bars = Array.from({ length: 14 }, (_, i) => i);
     fill: var(--text-hi);
   }
   /* Bob to the beat (≈ 120 bpm) for the first 60 % of the loop, then settle while replying. */
+  /* The live 3D mascot replaces the line-art one once it is running (vrm-cover.ts). */
+  :global(.vrm-ready) .mascot {
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
   .bob {
     transform-box: fill-box;
     transform-origin: 50% 100%;

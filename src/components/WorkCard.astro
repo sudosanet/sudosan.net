@@ -33,11 +33,18 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
         <source src={work.video.mp4} type="video/mp4" />
       </video>
     ) : work.cover === "ringomate" ? (
-      <RingoMateCover label={coverLabel} />
+      <div class="cover-wrap" data-vrm="dance">
+        <RingoMateCover label={coverLabel} />
+        <canvas class="cover-3d" aria-hidden="true"></canvas>
+      </div>
     ) : work.cover === "web-scouter" ? (
       <WebScouterCover label={coverLabel} />
     ) : work.cover === "pic2meas" ? (
-      <Pic2measCover label={coverLabel} />
+      <div class="cover-wrap" data-vrm="measure">
+        <Pic2measCover label={coverLabel} />
+        <canvas class="cover-3d" aria-hidden="true"></canvas>
+        <canvas class="cover-hud" aria-hidden="true"></canvas>
+      </div>
     ) : (
       <div class="media media-ph mono" role="img" aria-label={`${name} — demo`}>
         {t(lang, "demo.placeholder")}
@@ -76,6 +83,26 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
     aspect-ratio: 16 / 10;
     border-bottom: 1px solid var(--line-soft);
     object-fit: cover;
+  }
+  /* Live 3D layer (src/covers/vrm-cover.ts) over the SVG cover; shown once ready. */
+  .cover-wrap {
+    position: relative;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .cover-wrap :global(.cover) {
+    border-bottom: 0;
+  }
+  .cover-wrap canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+  .cover-wrap:global(.vrm-ready) canvas {
+    opacity: 1;
   }
   .media-ph {
     display: flex;

@@ -12,6 +12,7 @@ The same list is rendered on the page under `#credits`.
 | Ephemerides | [Astronomy Engine (Don Cross)](https://github.com/cosinekitty/astronomy) | MIT |  |
 | Satellite orbits | [CelesTrak GP data (Dr. T.S. Kelso)](https://celestrak.org/) | CelesTrak terms of use |  |
 | Comet orbital elements | [IAU Minor Planet Center](https://www.minorplanetcenter.net/) | MPC terms of use |  |
+| Character (work covers) | [Tsukuyomi-chan つくよみちゃん (© Rei Yumesaki) — つくよみちゃん公式3Dモデル タイプA](https://tyc.rei-yumesaki.net/) | [つくよみちゃんキャラクターライセンス / 3D model terms](https://tyc.rei-yumesaki.net/material/avatar/3d-a/) | フリー素材キャラクター「つくよみちゃん」（© Rei Yumesaki）を使用しています。3D Character by Rei Yumesaki. Shown as RingoMate's mascot; the model is not offered for download here. |
 | Constellation figures & names | [d3-celestial (Olaf Frohn)](https://github.com/ofrohn/d3-celestial) | [BSD-3-Clause](https://github.com/ofrohn/d3-celestial/blob/master/LICENSE) | Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v1.json under the BSD 3-Clause licence. |
 | Meteor showers | [International Meteor Organization — Meteor Shower Calendar](https://www.imo.net/) | Cited with attribution |  |
 | Time zone coordinates | [IANA tz database (zone1970.tab)](https://www.iana.org/time-zones) | Public domain |  |

@@ -56,6 +56,14 @@ export const credits: Credit[] = [
     licence: "MPC terms of use",
   },
   {
+    data: "Character (work covers)",
+    source: "Tsukuyomi-chan つくよみちゃん (© Rei Yumesaki) — つくよみちゃん公式3Dモデル タイプA",
+    url: "https://tyc.rei-yumesaki.net/",
+    licence: "つくよみちゃんキャラクターライセンス / 3D model terms",
+    licenceUrl: "https://tyc.rei-yumesaki.net/material/avatar/3d-a/",
+    note: "フリー素材キャラクター「つくよみちゃん」（© Rei Yumesaki）を使用しています。3D Character by Rei Yumesaki. Shown as RingoMate's mascot; the model is not offered for download here.",
+  },
+  {
     data: "Constellation figures & names",
     source: "d3-celestial (Olaf Frohn)",
     url: "https://github.com/ofrohn/d3-celestial",

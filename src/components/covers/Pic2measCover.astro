@@ -78,6 +78,14 @@ const { label } = Astro.props;
     fill: none;
     stroke: rgba(127, 227, 196, 0.06);
   }
+  /* With the live 3D model (vrm-cover.ts) the box and its overlay give way to the model's own. */
+  :global(.vrm-ready) .box,
+  :global(.vrm-ready) .scanline,
+  :global(.vrm-ready) .detect,
+  :global(.vrm-ready) .dims,
+  :global(.vrm-ready) .readout {
+    visibility: hidden;
+  }
   .photo {
     fill: rgba(127, 227, 196, 0.03);
     stroke: var(--line);

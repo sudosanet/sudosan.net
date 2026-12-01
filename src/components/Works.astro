@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import type { Lang } from "../i18n";
+import { type Lang, t } from "../i18n";
 import WorkCard from "./WorkCard.astro";
 
 interface Props {
@@ -14,6 +14,10 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
   <div class="grid">
     {works.map((work) => <WorkCard lang={lang} work={work} />)}
   </div>
+  <p class="mono credit">
+    {t(lang, "works.credit")}
+    <a href="https://tyc.rei-yumesaki.net/material/avatar/3d-a/">{t(lang, "works.creditTerms")}</a>
+  </p>
 </section>
 
 <script>
@@ -41,6 +45,36 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
     });
     for (const c of document.querySelectorAll(".cover")) co.observe(c);
   }
+  // Live 3D mascot layers (RingoMate, pic2meas): loaded on first sight, rendered only while on
+  // screen. Skipped under reduced motion / Save-Data or without WebGL2; the SVG stays otherwise.
+  const wraps = [...document.querySelectorAll<HTMLElement>(".cover-wrap[data-vrm]")];
+  const gl2 = (() => {
+    try {
+      return !!document.createElement("canvas").getContext("webgl2") || "gpu" in navigator;
+    } catch {
+      return false;
+    }
+  })();
+  if (wraps.length && !reduce && !saveData && gl2) {
+    const live = new Map<Element, { setVisible(on: boolean): void } | "loading">();
+    const vo = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const cur = live.get(e.target);
+          if (cur && cur !== "loading") cur.setVisible(e.isIntersecting);
+          else if (!cur && e.isIntersecting) {
+            live.set(e.target, "loading");
+            import("../covers/vrm-cover")
+              .then((m) => m.startCover(e.target as HTMLElement))
+              .then((c) => live.set(e.target, c))
+              .catch((err) => console.info("[covers] 3D layer unavailable", err));
+          }
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    for (const w of wraps) vo.observe(w);
+  }
 </script>
 
 <style>
@@ -51,6 +85,11 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
   }
   .label {
     margin-bottom: 24px;
+  }
+  .credit {
+    margin: 14px 0 0;
+    font-size: 10.5px;
+    color: var(--muted);
   }
   .grid {
     display: grid;

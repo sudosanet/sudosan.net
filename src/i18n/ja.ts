@@ -29,6 +29,9 @@ export const ja = {
   "explore.region": "星空ビューア",
   "explore.time": "時刻 (±12時間)",
   "cover.label": "{name}：機能を表すアニメーション図解",
+  "works.credit":
+    "カバーにはフリー素材キャラクター「つくよみちゃん」（© Rei Yumesaki）を使用しています · 3Dモデル：つくよみちゃん公式3Dモデル タイプA ·",
+  "works.creditTerms": "利用規約",
   "explore.layers": "表示設定",
   "explore.const": "星座",
   "explore.const.hold": "星座1つを表示しておく秒数",
