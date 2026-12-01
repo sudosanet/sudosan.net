@@ -1,7 +1,8 @@
 import type { Strings } from "./index";
 
 export const en: Strings = {
-  tagline: "Freelance engineer, building on-device things for fun.",
+  tagline: "Freelance engineer // compute where you are.",
+  "meta.description": "Freelance engineer, building on-device things for fun.",
   "about.body":
     "A freelance engineer based in Saitama, Japan. I build tools and toys that run entirely inside your browser or Mac. I love music.",
   "about.loc": "Saitama, JP",

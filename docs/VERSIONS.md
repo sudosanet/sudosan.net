@@ -61,6 +61,13 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   extinction/distance dimming and persistent trains for meteors brighter than −1
   (`src/sky/layers/meteors.ts`). Dev hook `?skymeteors=N` multiplies the rates.
 
+- **Tagline** (user decision 2026-12-01), replacing the SPEC §6.1 copy on the page: English in
+  both languages, "Freelance engineer // compute where you are.", typed once as terminal output
+  (CSS only). The previous descriptive sentences remain as the meta/OG description.
+- **Avatar**: `public/icon.png` is the GitHub avatar of `sudosanet`, fetched at build time
+  (`scripts/build-avatar.ts`, `--soft` before every `pnpm build`; self-hosted, so visitors never
+  request GitHub).
+
 ## Dependencies
 
 | Package | Version |

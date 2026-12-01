@@ -31,10 +31,18 @@ describe("dictionaries", () => {
   it("have identical keys", () => {
     expect(Object.keys(dict.en).sort()).toEqual(Object.keys(dict.ja).sort());
   });
-  it("match locked copy (SPEC §1/§6.1)", () => {
-    expect(dict.ja.tagline).toBe(
+  it("tagline is the English terminal line in both languages (user decision 2026-12-01)", () => {
+    expect(dict.ja.tagline).toBe("Freelance engineer // compute where you are.");
+    expect(dict.en.tagline).toBe(dict.ja.tagline);
+    // Hero.astro types it with a fixed `--n: 44` (CSP forbids inline styles).
+    expect(dict.en.tagline).toHaveLength(44);
+  });
+  it("meta description keeps the descriptive copy (SPEC §6.1)", () => {
+    expect(dict.ja["meta.description"]).toBe(
       "フリーランスのエンジニア。趣味でオンデバイスなものを作っています。",
     );
-    expect(dict.en.tagline).toBe("Freelance engineer, building on-device things for fun.");
+    expect(dict.en["meta.description"]).toBe(
+      "Freelance engineer, building on-device things for fun.",
+    );
   });
 });

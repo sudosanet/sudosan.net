@@ -8,7 +8,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const title = "sudosan";
-const description = t(lang, "tagline");
+const description = t(lang, "meta.description");
 const ogImage = new URL("/og.png", Astro.site).href;
 const cfBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN as string | undefined;
 ---

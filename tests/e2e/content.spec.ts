@@ -6,9 +6,7 @@ test.describe("content without JS", () => {
   test("renders every section", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toContainText("sudosan");
-    await expect(
-      page.getByText("フリーランスのエンジニア。趣味でオンデバイスなものを作っています。"),
-    ).toBeVisible();
+    await expect(page.locator(".tagline")).toContainText("compute where you are.");
     await expect(page.getByRole("heading", { name: "01 / ABOUT" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "02 / SKILLS" })).toBeVisible();
     await expect(
@@ -34,9 +32,9 @@ test.describe("content without JS", () => {
     await page.goto("/");
     await page.locator("[data-lang-toggle]").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(
-      page.getByText("Freelance engineer, building on-device things for fun.").first(),
-    ).toBeVisible();
+    await expect(page.locator(".tagline")).toContainText(
+      "Freelance engineer // compute where you are.",
+    );
   });
 });
 

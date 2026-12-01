@@ -1,5 +1,6 @@
 export const ja = {
-  tagline: "フリーランスのエンジニア。趣味でオンデバイスなものを作っています。",
+  tagline: "Freelance engineer // compute where you are.",
+  "meta.description": "フリーランスのエンジニア。趣味でオンデバイスなものを作っています。",
   "about.body":
     "埼玉県在住のフリーランスのエンジニアです。ブラウザやMacの中だけで完結する道具や遊びを作っています。好きなものは音楽。",
   "about.loc": "埼玉県",
