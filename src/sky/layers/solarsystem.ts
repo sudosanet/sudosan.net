@@ -42,6 +42,8 @@ import {
   DynamicDrawUsage,
   Group,
   InstancedBufferAttribute,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
@@ -226,6 +228,13 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   // Neutral 1×1 placeholder (mean albedo) until the map arrives; boot never waits on it.
   const placeholder = new DataTexture(new Uint8Array([188, 188, 188, 255]), 1, 1);
   placeholder.colorSpace = SRGBColorSpace;
+  // The map's filters: they are part of the shader cache key, and the shader is built with
+  // whichever texture is attached at the Moon's first draw. With the placeholder's default
+  // (nearest, no mipmaps) the Moon was sampled unfiltered or mipmapped depending on whether the
+  // map had loaded by then — grainy on a first visit, smooth on a cached one. Always mipmapped
+  // now (user choice 2026-12-02). A 1×1 texture samples to the same value under any filter.
+  placeholder.minFilter = LinearMipmapLinearFilter;
+  placeholder.magFilter = LinearFilter;
   placeholder.needsUpdate = true;
   let map: Texture | null = null;
   const uDir = uniform(new Vector3(0, 0, 1));
