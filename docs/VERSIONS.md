@@ -140,10 +140,10 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | @astrojs/check | 0.9.12 | typecheck |
 | typescript | 6.0.3 | |
 | @types/three | 0.187.0 | |
-| sharp | 0.35.5 | build-time image encoding (fallback sky, OGP) |
-| fontkit / @types/fontkit | 2.0.4 / 2.0.9 | text → paths for OGP |
+| sharp | 0.35.6 | build-time image encoding (fallback sky, OGP) |
+| fontkit / @types/fontkit | 3.0.0 / 2.0.9 | text → paths for OGP (fontkit 3 ships no types; the 2.x typings still match the `create`/`Font`/`Glyph` API used; output byte-identical to 2.0.4) |
 | csv-parse | 7.0.3 | HYG CSV parsing |
-| tar | 7.5.23 | tzdata extraction |
+| tar | 8.0.4 | tzdata extraction |
 
 ## External tools (build-time, via Docker)
 
