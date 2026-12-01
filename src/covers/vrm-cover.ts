@@ -25,6 +25,7 @@ import {
 import { MToonNodeMaterial } from "@pixiv/three-vrm/nodes";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as THREE from "three/webgpu";
+import { precompile } from "../lib/precompile";
 
 const MODEL = "/models/tsukuyomi.vrm.gz"; // pre-gzipped by scripts/fetch-tsukuyomi.ts
 const LOOP_MS = 8000;
@@ -503,6 +504,8 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   }
 
   const entry = { tick: draw, visible: () => visible };
+  // Shaders in slices before the first draw (the SVG art stays up until .vrm-ready, as before).
+  await precompile(renderer, scene, camera);
   draw(0, 1 / 30);
   eng.covers.add(entry);
   wrap.classList.add("vrm-ready");

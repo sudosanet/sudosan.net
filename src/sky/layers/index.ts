@@ -1,7 +1,7 @@
 import type { Texture } from "three/webgpu";
-import { SRGBColorSpace, TextureLoader } from "three/webgpu";
 import type { ConstellationFile } from "../data/constellations";
 import type { CometsResponse } from "../data/feeds";
+import { loadImageTexture } from "../data/image-texture";
 import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
@@ -59,8 +59,7 @@ async function loadStars() {
 /** Moon map is optional: on failure the Moon is drawn as a uniform-albedo sphere. */
 async function loadMoon(): Promise<Texture | null> {
   try {
-    const tex = await new TextureLoader().loadAsync(MOON_URL);
-    tex.colorSpace = SRGBColorSpace;
+    const tex = await loadImageTexture(MOON_URL, { flipY: true });
     tex.anisotropy = 4;
     return tex;
   } catch (err) {

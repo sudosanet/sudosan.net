@@ -1,3 +1,4 @@
+import { precompile } from "../lib/precompile";
 import { formatObs } from "../lib/sidereal";
 import { carryBodies, computeSkyFrame, computeStarTransform } from "./astro";
 import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
@@ -281,6 +282,13 @@ export async function boot(): Promise<void> {
   let airlessClass: boolean | null = null;
   let last = performance.now();
   let lastRender = 0;
+  /**
+   * First frame: build its shaders with compileAsync (in slices, yielding to the main thread)
+   * instead of inside render() as one long task. It runs after the layers' first update, so it
+   * compiles exactly what the first render() would have — same objects, same textures — and
+   * nothing is drawn until it is done: the frames look as before.
+   */
+  let warmup: "pending" | "compiling" | "done" = "pending";
   const t0 = last;
   const ctx: FrameContext = {
     camera: sky.camera,
@@ -298,6 +306,7 @@ export async function boot(): Promise<void> {
   };
 
   const step = (now: number) => {
+    if (warmup === "compiling") return;
     const s = store.get();
     // Throttles (SPEC §5.1): hidden → stop (rAF pauses itself); past hero → 10 fps;
     // reduced motion in background → one frame per minute.
@@ -363,6 +372,13 @@ export async function boot(): Promise<void> {
     ctx.dpr = sky.renderer.getPixelRatio();
     ctx.fovDeg = s.mode === "explore" ? controls.fov() : sky.camera.fov;
     for (const l of layers) l.update(frame, ctx);
+    if (warmup === "pending") {
+      warmup = "compiling";
+      void precompile(sky.renderer, sky.scene, sky.camera).then(() => {
+        warmup = "done";
+      });
+      return;
+    }
     sky.render();
     explore.frame(frame, ctx);
     satTags?.update(

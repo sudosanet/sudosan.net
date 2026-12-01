@@ -22,11 +22,10 @@ import {
   MeshBasicNodeMaterial,
   RepeatWrapping,
   SphereGeometry,
-  SRGBColorSpace,
   type Texture,
-  TextureLoader,
 } from "three/webgpu";
 import type { SkyFrame } from "../astro/types";
+import { loadImageTexture } from "../data/image-texture";
 import type { FrameContext, Layer, SkyMode } from "./types";
 import { SKY_RADIUS } from "./types";
 
@@ -46,12 +45,7 @@ const HI8K_DELAY_MS = 4000;
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
 export const MILKY_WAY_INTENSITY = 0.034; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
 
-async function loadTexture(url: string): Promise<Texture> {
-  const tex = await new TextureLoader().loadAsync(url);
-  tex.colorSpace = SRGBColorSpace;
-  tex.flipY = false;
-  return tex;
-}
+const loadTexture = (url: string): Promise<Texture> => loadImageTexture(url, { flipY: false });
 
 /**
  * SphereGeometry with its vertices remapped so that the built-in seam-duplicated UVs line up with
