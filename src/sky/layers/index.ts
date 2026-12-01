@@ -72,6 +72,8 @@ async function loadMoon(): Promise<Texture | null> {
 export interface LayerSources {
   /** Desktop `high` tier: full-resolution Milky Way from the start. */
   hiRes: boolean;
+  /** GPU limit for 2D textures (8192 Milky Way needs ≥ 8192). */
+  maxTextureSize: number;
   /** Tier draws stars fainter than 6.5 (photographic backdrop). */
   faintStars: boolean;
   satellites: SatelliteSource;
@@ -99,7 +101,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
     satellites,
     list: [
       createAtmosphere(),
-      createMilkyWay({ hiRes: src.hiRes }),
+      createMilkyWay({ hiRes: src.hiRes, maxTextureSize: src.maxTextureSize }),
       createFaintStars(src.faintStars ? loadFaintStars() : Promise.resolve(null)),
       createConstellations(loadConstellations(), src.labelRoot, src.lang),
       createStars(stars, createBlackbodyTexture()),

@@ -46,6 +46,14 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   LAYERS panel: CYCLE / ALL / OFF and hold time. Lines only (no art). Data: d3-celestial
   (BSD-3-Clause) → `public/data/constellations.v1.json` (`pnpm data:constellations`, 7.7 KiB gz).
 
+- **Sharpness pass** (user request 2026-12-01): star PSF core sized in device px (σ ≈ 0.62
+  device px for faint stars, peak raised to keep their total light; halos only on bright stars);
+  tighter bloom (threshold 3.0, radius 0.18); quality tiers drop only after two slow 90-frame
+  windows (> 24 ms) and are probed back up later, current tier shown in the footer; Milky Way
+  rebuilt from HiPS order 2 at 8192×4096 (`milkyway-hi.v2.webp`, 752 KiB, streamed ~4 s after
+  start on the high tier and in explore; GPU ≥ 8192 textures only) with 4096/2048 versions from
+  the same pass (`milkyway*.v2.webp`).
+
 ## Dependencies
 
 | Package | Version |

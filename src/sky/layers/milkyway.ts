@@ -37,8 +37,11 @@ import { SKY_RADIUS } from "./types";
  * Rotated with the same EQJ→horizontal matrix as the stars; vanishes with sky darkness.
  */
 // WebP rather than KTX2: the Basis transcoder needs CSP 'unsafe-eval' (scripts/build-milkyway.ts).
-const HI = "/data/milkyway.v1.webp";
-const LO = "/data/milkyway-lo.v1.webp";
+const HI8K = "/data/milkyway-hi.v2.webp"; // 8192×4096, ≈ 2.6′/px
+const HI = "/data/milkyway.v2.webp"; // 4096×2048
+const LO = "/data/milkyway-lo.v2.webp"; // 2048×1024
+/** Delay before streaming the 8192 map on the high tier (after the intro has settled). */
+const HI8K_DELAY_MS = 4000;
 
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
 export const MILKY_WAY_INTENSITY = 0.034; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
@@ -73,8 +76,12 @@ function eqjSphere(): SphereGeometry {
  * Returns immediately; the map streams in (low-res in background mode, high-res on first explore)
  * so star rendering never waits on the ~1 MB texture.
  */
-/** `hiRes`: start with the 4096 map (desktop `high` tier); otherwise 2048, 4096 on explore. */
-export function createMilkyWay(opts: { hiRes?: boolean } = {}): Layer {
+/**
+ * `hiRes` (desktop `high` tier): 4096 at start, then the 8192 map a few seconds later; otherwise
+ * 2048, upgraded on first explore. The 8192 map needs `maxTextureSize` ≥ 8192.
+ */
+export function createMilkyWay(opts: { hiRes?: boolean; maxTextureSize?: number } = {}): Layer {
+  const can8k = (opts.maxTextureSize ?? 0) >= 8192;
   const setup = (t: Texture) => {
     t.wrapS = RepeatWrapping;
     t.wrapT = ClampToEdgeWrapping;
@@ -120,9 +127,21 @@ export function createMilkyWay(opts: { hiRes?: boolean } = {}): Layer {
     tex = t;
     ready = true;
   };
-  void loadTexture(hiLoaded ? HI : LO)
-    .then((t) => {
-      if (!ready) swap(t);
+  let level = 0; // 0 none, 1 LO, 2 HI, 3 HI8K
+  const load = (url: string, lv: number) =>
+    loadTexture(url).then((t) => {
+      if (lv > level) {
+        level = lv;
+        swap(t);
+      } else t.dispose();
+    });
+  const load8k = () => {
+    if (!can8k || level >= 3) return;
+    void load(HI8K, 3).catch(() => {});
+  };
+  void load(hiLoaded ? HI : LO, hiLoaded ? 2 : 1)
+    .then(() => {
+      if (hiLoaded) setTimeout(load8k, HI8K_DELAY_MS);
     })
     .catch((err) => console.info("[sky] Milky Way unavailable", err));
 
@@ -143,10 +162,10 @@ export function createMilkyWay(opts: { hiRes?: boolean } = {}): Layer {
       // High-res map in explore mode (SPEC §5.6).
       if (mode === "explore" && !hiLoaded) {
         hiLoaded = true;
-        void loadTexture(HI)
-          .then(swap)
+        void load(HI, 2)
+          .then(load8k)
           .catch(() => {});
-      }
+      } else if (mode === "explore") load8k();
     },
     dispose() {
       mesh.geometry.dispose();

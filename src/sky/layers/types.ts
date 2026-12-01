@@ -20,6 +20,8 @@ export interface FrameContext {
   viewportHeight: number;
   fovDeg: number;
   backend: "webgpu" | "webgl2";
+  /** Canvas pixel ratio (device px per CSS px). */
+  dpr: number;
 }
 
 /** Kinds of objects explore-mode picking can return (SPEC §5.6). */

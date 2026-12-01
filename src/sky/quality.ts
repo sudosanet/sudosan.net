@@ -31,13 +31,26 @@ export function downgrade(t: Tier): Tier {
   return t === "high" ? "mid" : "low";
 }
 
-/** Rolling frame-time monitor: >20 ms average over 60 frames → downgrade. */
+export function upgrade(t: Tier): Tier {
+  return t === "low" ? "mid" : "high";
+}
+
+const RANK: Record<Tier, number> = { low: 0, mid: 1, high: 2 };
+export const tierRank = (t: Tier): number => RANK[t];
+
+/**
+ * Rolling frame-time monitor. A window of `window` frames averaging over `thresholdMs` counts
+ * as slow; `slowWindows` slow windows in a row → onSlow (downgrade). One stutter (tab switch,
+ * GC, texture upload) no longer costs resolution for the rest of the visit.
+ */
 export class FrameMonitor {
   private samples: number[] = [];
+  private slowRun = 0;
   constructor(
     private readonly onSlow: () => void,
-    private readonly thresholdMs = 20,
-    private readonly window = 60,
+    private readonly thresholdMs = 24,
+    private readonly window = 90,
+    private readonly slowWindows = 2,
   ) {}
   push(dtMs: number): void {
     // Ignore throttled / backgrounded gaps.
@@ -46,10 +59,53 @@ export class FrameMonitor {
     if (this.samples.length < this.window) return;
     const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;
     this.samples = [];
-    if (avg > this.thresholdMs) this.onSlow();
+    this.slowRun = avg > this.thresholdMs ? this.slowRun + 1 : 0;
+    if (this.slowRun >= this.slowWindows) {
+      this.slowRun = 0;
+      this.onSlow();
+    }
   }
   reset(): void {
     this.samples = [];
+    this.slowRun = 0;
+  }
+}
+
+/**
+ * After a downgrade, try the higher tier again later (frame time can't show headroom at the
+ * display's refresh cap, so we probe instead). A probe that is slow again doubles the wait.
+ */
+export class TierProbe {
+  private delayMs: number;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private probing = false;
+  constructor(
+    private readonly tryUp: () => boolean,
+    initialDelayMs = 45_000,
+    private readonly maxDelayMs = 8 * 60_000,
+  ) {
+    this.delayMs = initialDelayMs;
+  }
+  /** Call after every downgrade. */
+  downgraded(): void {
+    if (this.probing) this.delayMs = Math.min(this.maxDelayMs, this.delayMs * 2);
+    this.probing = false;
+    this.schedule();
+  }
+  /** A probe survived long enough: forget it was a probe. */
+  settle(): void {
+    this.probing = false;
+  }
+  private schedule(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.probing = this.tryUp();
+      if (this.probing) setTimeout(() => this.settle(), 30_000);
+    }, this.delayMs);
+  }
+  dispose(): void {
+    if (this.timer) clearTimeout(this.timer);
   }
 }
 

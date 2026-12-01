@@ -15,8 +15,10 @@
  * stars) are clamped against a local reference before smoothing.
  *
  * Output (public/data/):
- *   milkyway.v1.webp      4096×2048 WebP (explore mode), sRGB-encoded
- *   milkyway-lo.v1.webp   2048×1024 WebP (background mode)
+ *   milkyway-hi.v2.webp   8192×4096 WebP (high tier / explore, loaded after first render)
+ *   milkyway.v2.webp      4096×2048 WebP (high tier at start), sRGB-encoded
+ *   milkyway-lo.v2.webp   2048×1024 WebP (mid/low tiers)
+ * All three come from one 8192 pass (2× and 4× box-downsampled).
  * WebP, not KTX2: three's Basis transcoder (Embind) needs `new Function`, i.e. CSP
  * 'unsafe-eval', which the site does not allow (decided 2026-12-01, Phase 3). `--ktx` still
  * writes UASTC KTX2 files to .cache/data/milkyway/ for experiments; they are not shipped.
@@ -47,31 +49,31 @@ import { KTX_VERSION, ktxCreate } from "./lib/ktx.ts";
 const HIPS = "https://alasky.cds.unistra.fr/ancillary/GaiaDR3";
 const DENSITY = `${HIPS}/density-map`;
 const COLOUR = `${HIPS}/color-Rp-G-Bp-flux-map`;
-/** HiPS tile order to fetch: 512² tiles at order 1 → HEALPix nside 1024 (≈ 3.4′ pixels), 48 tiles. */
-const TILE_ORDER = 1;
+/** HiPS tile order to fetch: 512² tiles at order 2 → HEALPix nside 2048 (≈ 1.7′ pixels), 192 tiles. */
+const TILE_ORDER = 2;
 const TILE_W = 512;
 const NTILES = 12 * 4 ** TILE_ORDER;
 const NSIDE = TILE_W << TILE_ORDER;
 const TILE_PIX = TILE_W * TILE_W;
 
-const W = 4096;
-const H = 2048;
-const SUPERSAMPLE = 2; // per axis
+const W = 8192;
+const H = 4096;
+const SUPERSAMPLE = 1; // per axis (map pixel ≈ HEALPix pixel at nside 2048)
 /** Brightness = density^GAMMA: Gaia faint-star counts have a steeper plane/pole contrast than surface brightness. */
 const GAMMA = 0.5;
 const REF_PERCENTILE = 0.999;
 /**
- * Smoothing of the glow (σ, in 4096-map pixels ≈ 5.3′ each) and of the hue. Sparse
+ * Smoothing of the glow (σ, in 8192-map pixels ≈ 2.6′ each) and of the hue. Sparse
  * high-latitude regions (few sources per pixel → Poisson noise) use the wider SIGMA_SPARSE,
  * blended in below SPARSE_HI (HiPS density units).
  */
 const SIGMA_GLOW = 1.0;
-const SIGMA_SPARSE = 4;
+const SIGMA_SPARSE = 8;
 const SPARSE_LO = 100;
 const SPARSE_HI = 600;
-const SIGMA_HUE = 8;
+const SIGMA_HUE = 16;
 /** Local outlier clamp (log10 density) relative to a σ = SIGMA_REF smoothed reference. */
-const SIGMA_REF = 6;
+const SIGMA_REF = 12;
 const CLAMP_HI = 0.3;
 const CLAMP_LO = -0.6;
 /**
@@ -311,21 +313,25 @@ function toSrgb8(planes: readonly Float32Array[], w: number, h: number): Buffer 
 await mkdir(WORK_DIR, { recursive: true });
 await mkdir(OUT_DIR, { recursive: true });
 const hi8 = toSrgb8(out, W, H);
-const lo = out.map((p) => downsample(p, W, H, 2));
-const lo8 = toSrgb8(lo, W / 2, H / 2);
+const mid = out.map((p) => downsample(p, W, H, 2));
+const mid8 = toSrgb8(mid, W / 2, H / 2);
+const lo = out.map((p) => downsample(p, W, H, 4));
+const lo8 = toSrgb8(lo, W / 4, H / 4);
 const raw = (w: number, h: number) => ({ raw: { width: w, height: h, channels: 3 as const } });
-await sharp(hi8, raw(W, H))
+await sharp(mid8, raw(W / 2, H / 2))
   .png({ compressionLevel: 6 })
   .toFile(join(WORK_DIR, "milkyway-4096.png"));
-await sharp(lo8, raw(W / 2, H / 2))
+await sharp(lo8, raw(W / 4, H / 4))
   .png({ compressionLevel: 6 })
   .toFile(join(WORK_DIR, "milkyway-2048.png"));
-await sharp(hi8, raw(W, H))
-  .webp({ quality: 95, smartSubsample: true, effort: 6 })
-  .toFile(join(OUT_DIR, "milkyway.v1.webp"));
-await sharp(lo8, raw(W / 2, H / 2))
-  .webp({ quality: 95, smartSubsample: true, effort: 6 })
-  .toFile(join(OUT_DIR, "milkyway-lo.v1.webp"));
+const webp = { quality: 95, smartSubsample: true, effort: 6 } as const;
+await sharp(hi8, raw(W, H)).webp(webp).toFile(join(OUT_DIR, "milkyway-hi.v2.webp"));
+await sharp(mid8, raw(W / 2, H / 2))
+  .webp(webp)
+  .toFile(join(OUT_DIR, "milkyway.v2.webp"));
+await sharp(lo8, raw(W / 4, H / 4))
+  .webp(webp)
+  .toFile(join(OUT_DIR, "milkyway-lo.v2.webp"));
 
 const ktxArgs = (src: string, dst: string) => [
   "--format",
@@ -355,16 +361,16 @@ const ktxArgs = (src: string, dst: string) => [
 ];
 if (!skipKtx) {
   console.log(`ktx create (KTX-Software v${KTX_VERSION}) …`);
-  await ktxCreate(WORK_DIR, ktxArgs("milkyway-4096.png", "milkyway.v1.ktx2"));
-  await ktxCreate(WORK_DIR, ktxArgs("milkyway-2048.png", "milkyway-lo.v1.ktx2"));
+  await ktxCreate(WORK_DIR, ktxArgs("milkyway-4096.png", "milkyway.v2.ktx2"));
+  await ktxCreate(WORK_DIR, ktxArgs("milkyway-2048.png", "milkyway-lo.v2.ktx2"));
 }
 
 // ------------------------------------------------------------------- preview
 if (preview) {
   // 2048 preview (exposure 1, sRGB display) with reference markers (galactic plane b = 0 every 5°,
   // GC, anticentre, LMC, SMC, Cygnus rift) to check orientation by eye.
-  const pw = W / 2;
-  const ph = H / 2;
+  const pw = W / 4;
+  const ph = H / 4;
   const img = Buffer.alloc(pw * ph * 3);
   for (let k = 0; k < pw * ph; k++) {
     for (let c = 0; c < 3; c++) {
@@ -402,6 +408,6 @@ const size = async (f: string) => `${((await stat(join(OUT_DIR, f))).size / 1024
 console.log(
   `milkyway: ρ_ref = ${rhoRef.toPrecision(4)} (HiPS density units), γ = ${GAMMA}, floor ${floor.toPrecision(3)}`,
 );
-for (const f of ["milkyway.v1.webp", "milkyway-lo.v1.webp"]) {
+for (const f of ["milkyway-hi.v2.webp", "milkyway.v2.webp", "milkyway-lo.v2.webp"]) {
   console.log(`${f.padEnd(22)} ${await size(f)}`);
 }

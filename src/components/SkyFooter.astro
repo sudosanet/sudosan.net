@@ -45,7 +45,7 @@ try {
       <div class="hud-val" data-next-event aria-live="polite">—</div>
     </div>
     <div class="right">
-      RENDERER <span class="hud-val" data-renderer>STATIC</span><br />
+      RENDERER <span class="hud-val" data-renderer>STATIC</span><span class="hud-val tier" data-tier></span><br />
       © sudosan<br />
       <details id="credits" class="credits">
         <summary>{t(lang, "footer.credits")}</summary>
@@ -106,6 +106,10 @@ try {
   }
   .right {
     text-align: right;
+  }
+  .tier:not(:empty)::before {
+    content: " · ";
+    color: var(--muted);
   }
   /* One "Data credits" toggle; the list opens as a panel above it so the footer stays short.
      <details> keeps it working without JS. */

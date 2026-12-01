@@ -23,7 +23,7 @@ export const credits: Credit[] = [
     url: "https://www.cosmos.esa.int/web/gaia",
     licence: "Gaia data: CC BY-NC 3.0 IGO; HiPS maps (CNRS/Unistra): ODbL-1.0",
     licenceUrl: "https://creativecommons.org/licenses/by-nc/3.0/igo/",
-    note: "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement. Built from the CDS HiPS https://alasky.cds.unistra.fr/ancillary/GaiaDR3/density-map/ and …/color-Rp-G-Bp-flux-map/ (doi:10.5270/esa-qa4lep3); derived textures public/data/milkyway*.v1.* are shared under ODbL-1.0 / CC BY-NC 3.0 IGO.",
+    note: "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement. Built from the CDS HiPS https://alasky.cds.unistra.fr/ancillary/GaiaDR3/density-map/ and …/color-Rp-G-Bp-flux-map/ (doi:10.5270/esa-qa4lep3); derived textures public/data/milkyway*.v2.* are shared under ODbL-1.0 / CC BY-NC 3.0 IGO.",
   },
   {
     data: "Deep-zoom stars (explore mode)",

@@ -50,10 +50,17 @@ export const K_RGB: [number, number, number] = [0.13, 0.2, 0.34];
  * made every source brighter than ≈ −1.3 mag identical).
  */
 const PEAK_KNEE = 24;
-/** PSF core σ in CSS px for faint sources; floor keeps sub-pixel stars from aliasing. */
-const SIGMA0 = 0.75;
+/**
+ * PSF core σ for faint sources in DEVICE px (sharp, photo-like points on HiDPI screens; the
+ * floor keeps sub-pixel stars from aliasing). Converted to CSS px with the canvas pixel ratio.
+ */
+const SIGMA0_DEV = 0.62;
+/** The σ the photometry was tuned for (CSS px): a narrower core gets its peak raised so a faint
+ *  star keeps the same total light (capped so the faint field doesn't turn into white dots). */
+const SIGMA_REF = 0.75;
+const CORE_GAIN_MAX = 3;
 /** Core σ cap (CSS px): the saturated centre of a bright star stays a tight point. */
-const SIGMA_MAX = 2.4;
+const SIGMA_MAX = 1.8;
 /** Inner halo (lens scatter): Moffat β = 2, amplitude / peak, radius. */
 const HALO1_AMP = 0.05;
 const HALO1_R0 = 1.8;
@@ -81,6 +88,8 @@ export interface PointUniforms {
   time: UniformNode<"float", number>;
   /** CSS px per radian at the view centre. */
   pxPerRad: UniformNode<"float", number>;
+  /** Canvas pixel ratio (device px per CSS px). */
+  dpr: UniformNode<"float", number>;
 }
 
 export function createPointUniforms(): PointUniforms {
@@ -90,6 +99,7 @@ export function createPointUniforms(): PointUniforms {
     flicker: uniform(0),
     time: uniform(0),
     pxPerRad: uniform(600),
+    dpr: uniform(1),
   };
 }
 
@@ -138,6 +148,7 @@ export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: Fram
   u.flicker.value = ctx.reducedMotion ? 0 : 1;
   u.time.value = ctx.time;
   u.pxPerRad.value = pxPerRadian(ctx);
+  u.dpr.value = ctx.dpr;
 }
 
 /** Kasten & Young (1989) relative airmass; altitude in degrees, clamped ≥ 0. */
@@ -212,16 +223,20 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   // Photographic PSF, layered like a real lens + sensor: a tight core whose saturated area grows
   // slowly, a soft inner halo, a wide faint glow carrying the star's colour, and thin diffraction
   // spikes on the very brightest sources.
-  const sigma = min(float(SIGMA0).mul(l2.mul(0.3).add(1)), SIGMA_MAX);
-  const a1 = peak.mul(HALO1_AMP);
+  const sigma0 = float(SIGMA0_DEV).div(u.dpr);
+  const sigma = min(sigma0.mul(l2.mul(0.45).add(1)), SIGMA_MAX);
+  const coreGain = min(pow(float(SIGMA_REF).div(sigma0), 2), CORE_GAIN_MAX);
+  const corePeak = peak.mul(coreGain);
+  // Halos belong to bright stars only; faint ones stay clean points.
+  const a1 = peak.mul(HALO1_AMP).mul(smoothstep(1, 4, l2));
   const rh1 = l2.mul(0.35).add(1).mul(HALO1_R0);
-  const a2 = peak.mul(HALO2_AMP);
+  const a2 = peak.mul(HALO2_AMP).mul(smoothstep(2, 6, l2));
   const rh2 = l2.mul(0.2).add(0.6).mul(HALO2_R0);
   const spikeW = smoothstep(6, 10, l2);
   const aS = peak.mul(SPIKE_AMP).mul(spikeW);
   const ls = l2.mul(0.9).add(2);
   // Sprite radius: where each component drops below its cut.
-  const rCore = sigma.mul(sqrt(max(log2(max(peak, EPS).div(EPS)).mul(2 * Math.LN2), 0)));
+  const rCore = sigma.mul(sqrt(max(log2(max(corePeak, EPS).div(EPS)).mul(2 * Math.LN2), 0)));
   const rH1 = rh1.mul(sqrt(max(pow(max(a1, EPS).div(EPS), 1 / 2).sub(1), 0)));
   const rH2 = rh2.mul(sqrt(max(pow(max(a2, EPS).div(EPS), 1 / 1.4).sub(1), 0)));
   const rSp = ls.mul(max(pow(max(aS, SPIKE_EPS).div(SPIKE_EPS), 1 / 2.5).sub(1), 0));
@@ -252,6 +267,8 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
     "vPsfB",
   ) as unknown as Node<"vec4">;
 
+  const vGain = varying(coreGain, "vPsfGain") as unknown as F;
+
   const vSize = vB.w;
   const p = uv().sub(0.5).mul(vSize);
   const r = length(p);
@@ -270,7 +287,7 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   const half = vSize.mul(0.5);
   const edge = float(1).sub(smoothstep(half.mul(0.6), half, r));
   const intensity = vColor
-    .mul(core.add(spikes))
+    .mul(core.mul(vGain).add(spikes))
     .add(vHaloColor.mul(inner.add(outer)))
     .mul(edge);
 

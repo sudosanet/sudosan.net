@@ -18,6 +18,8 @@ export interface SkyRenderer {
   render(): void;
   resize(): void;
   applyTier(t: TierSettings): void;
+  /** Largest 2D texture the GPU accepts. */
+  maxTextureSize: number;
   dispose(): void;
 }
 
@@ -49,8 +51,10 @@ export async function createSkyRenderer(canvas: HTMLCanvasElement): Promise<SkyR
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const sceneColor = scenePass.getTextureNode("output");
-  // Subtle bloom: only very bright sources (Sun, Moon, Venus, m<1 stars) should bloom.
-  const bloomPass = bloom(sceneColor, 0.35, 0.4, 0.9);
+  // Subtle bloom, kept tight: only the very brightest sources (Sun, Moon, Venus/Jupiter, the
+  // top few stars) bloom, with a short radius so it doesn't haze the star field (the PSF halos
+  // already carry the glow). (strength, radius, threshold in scene-linear)
+  const bloomPass = bloom(sceneColor, 0.22, 0.18, 3.0);
   const withBloom = sceneColor.add(bloomPass);
   let bloomOn = false;
   const setOutput = (on: boolean) => {
@@ -70,8 +74,19 @@ export async function createSkyRenderer(canvas: HTMLCanvasElement): Promise<SkyR
     camera.updateProjectionMatrix();
   };
 
+  // biome-ignore lint/suspicious/noExplicitAny: backend internals differ per backend
+  const be = renderer.backend as any;
+  let maxTextureSize = 4096;
+  try {
+    maxTextureSize =
+      be.device?.limits?.maxTextureDimension2D ??
+      be.gl?.getParameter(be.gl.MAX_TEXTURE_SIZE) ??
+      4096;
+  } catch {}
+
   return {
     renderer,
+    maxTextureSize,
     scene,
     camera,
     backend,

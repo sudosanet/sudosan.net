@@ -20,7 +20,17 @@ import {
   requestPreciseLocation,
   resolveObserver,
 } from "./observer";
-import { downgrade, FrameMonitor, initialTier, isMobile, TIERS, type Tier } from "./quality";
+import {
+  downgrade,
+  FrameMonitor,
+  initialTier,
+  isMobile,
+  TIERS,
+  type Tier,
+  TierProbe,
+  tierRank,
+  upgrade,
+} from "./quality";
 import { createSkyRenderer } from "./renderer";
 import { BACKGROUND_TAGS, satSettings } from "./sat-settings";
 import { createSatTags } from "./sat-tags";
@@ -64,12 +74,29 @@ export async function boot(): Promise<void> {
   announceObserver(observer);
   sky.applyTier(TIERS[store.get().tier]);
 
+  // Quality: downgrade on sustained slow frames, then periodically probe back up (never above
+  // the tier the device started at). The current tier is shown in the footer.
+  const startTier = store.get().tier;
+  const tierEl = document.querySelector<HTMLElement>("[data-tier]");
+  const setTier = (t: Tier) => {
+    store.set("tier", t);
+    sky.applyTier(TIERS[t]);
+    if (tierEl) tierEl.textContent = t.toUpperCase();
+  };
+  if (tierEl) tierEl.textContent = startTier.toUpperCase();
+  const probe = new TierProbe(() => {
+    const cur = store.get().tier;
+    if (tierRank(cur) >= tierRank(startTier)) return false;
+    monitor.reset();
+    setTier(upgrade(cur));
+    return true;
+  });
   const monitor = new FrameMonitor(() => {
     if (dev.tier) return; // pinned by ?skytier=
     const next = downgrade(store.get().tier);
     if (next === store.get().tier) return;
-    store.set("tier", next);
-    sky.applyTier(TIERS[next]);
+    setTier(next);
+    probe.downgraded();
   });
 
   let sl: SkyLayers;
@@ -81,6 +108,7 @@ export async function boot(): Promise<void> {
       : BACKGROUND_GROUPS.filter((g) => g !== "starlink");
     sl = await createLayers({
       hiRes: store.get().tier === "high",
+      maxTextureSize: sky.maxTextureSize,
       faintStars: TIERS[store.get().tier].starLimitMag > 6.5,
       satellites: { url: satsUrl(groups), observer: () => store.get().observer },
       comets: fetchComets(),
@@ -251,6 +279,7 @@ export async function boot(): Promise<void> {
     viewportHeight: canvas.clientHeight,
     fovDeg: sky.camera.fov,
     backend: sky.backend,
+    dpr: sky.renderer.getPixelRatio(),
   };
 
   const step = (now: number) => {
@@ -297,6 +326,7 @@ export async function boot(): Promise<void> {
     ctx.tier = TIERS[s.tier];
     ctx.mode = s.mode;
     ctx.viewportHeight = canvas.clientHeight;
+    ctx.dpr = sky.renderer.getPixelRatio();
     ctx.fovDeg = s.mode === "explore" ? controls.fov() : sky.camera.fov;
     for (const l of layers) l.update(frame, ctx);
     sky.render();
