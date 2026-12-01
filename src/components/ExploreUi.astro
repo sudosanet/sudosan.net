@@ -48,11 +48,12 @@ const { lang } = Astro.props;
       data-sat-toggle
       aria-expanded="false"
       aria-controls="sat-settings"
-      aria-label={t(lang, "explore.sat")}
-    >SAT</button>
+      aria-label={t(lang, "explore.layers")}
+    >LAYERS</button>
   </div>
 
-  <div id="sat-settings" class="sat-settings panel" role="group" aria-label={t(lang, "explore.sat")} hidden>
+  <div id="sat-settings" class="sat-settings panel" role="group" aria-label={t(lang, "explore.layers")} hidden>
+    <p class="ss-head hud-key">{t(lang, "explore.sat")}</p>
     <div class="ss-row">
       <span class="hud-key">TAGS</span>
       <div class="ss-seg">
@@ -73,6 +74,20 @@ const { lang } = Astro.props;
       <output data-ss-mag-out>2.5</output>
     </label>
     <p class="ss-hint">{t(lang, "explore.sat.hint")}</p>
+    <p class="ss-head hud-key">{t(lang, "explore.const")}</p>
+    <div class="ss-row">
+      <span class="hud-key">LINES</span>
+      <div class="ss-seg">
+        <button type="button" class="btn" data-cs="mode" data-v="cycle">CYCLE</button>
+        <button type="button" class="btn" data-cs="mode" data-v="all">ALL</button>
+        <button type="button" class="btn" data-cs="mode" data-v="off">OFF</button>
+      </div>
+    </div>
+    <label class="ss-row">
+      <span class="hud-key">HOLD</span>
+      <input type="range" min="8" max="60" step="1" data-cs-hold aria-label={t(lang, "explore.const.hold")} />
+      <output data-cs-hold-out>20s</output>
+    </label>
   </div>
 
   <aside class="explore-panel panel" data-explore-panel aria-live="polite" hidden>
@@ -257,6 +272,12 @@ const { lang } = Astro.props;
     color: var(--accent);
     min-width: 2.5em;
     text-align: right;
+  }
+  .ss-head {
+    margin: 4px 0 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--accent);
   }
   .ss-hint {
     margin: 0;

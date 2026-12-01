@@ -190,6 +190,36 @@
     0 0 3px #000,
     0 0 6px rgba(80, 255, 200, 0.35);
 }
+/* Constellation names (src/sky/layers/constellations.ts): centred on the figure. */
+#sky-tags .cn-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  text-shadow:
+    0 0 4px #000,
+    0 0 10px rgba(80, 255, 200, 0.25);
+}
+#sky-tags .cn-name {
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  color: rgba(200, 245, 235, 0.95);
+}
+:root:lang(en) #sky-tags .cn-name {
+  font-family: var(--font-cyber);
+  letter-spacing: 0.3em;
+}
+#sky-tags .cn-sub {
+  font-family: var(--font-cyber);
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--st-c);
+}
 #sky-tags .st-anon .st-name {
   display: none;
 }

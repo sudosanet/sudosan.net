@@ -56,6 +56,14 @@ export const credits: Credit[] = [
     licence: "MPC terms of use",
   },
   {
+    data: "Constellation figures & names",
+    source: "d3-celestial (Olaf Frohn)",
+    url: "https://github.com/ofrohn/d3-celestial",
+    licence: "BSD-3-Clause",
+    licenceUrl: "https://github.com/ofrohn/d3-celestial/blob/master/LICENSE",
+    note: "Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v1.json under the BSD 3-Clause licence.",
+  },
+  {
     data: "Meteor showers",
     source: "International Meteor Organization — Meteor Shower Calendar",
     url: "https://www.imo.net/",

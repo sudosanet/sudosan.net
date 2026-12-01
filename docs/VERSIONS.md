@@ -40,6 +40,12 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   when it is already dark, so the daytime veil and text panels (`html.sky-day`) were removed
   (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
 
+- **Constellation figures** (user decision 2026-12-01), replacing SPEC §1 "constellation lines/art:
+  out of scope": when the sky is dark, a random constellation in view traces in with its name,
+  holds ~20 s, fades, and another appears (`src/sky/layers/constellations.ts`). Explore-mode
+  LAYERS panel: CYCLE / ALL / OFF and hold time. Lines only (no art). Data: d3-celestial
+  (BSD-3-Clause) → `public/data/constellations.v1.json` (`pnpm data:constellations`, 7.7 KiB gz).
+
 ## Dependencies
 
 | Package | Version |

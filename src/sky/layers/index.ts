@@ -1,9 +1,11 @@
 import type { Texture } from "three/webgpu";
 import { SRGBColorSpace, TextureLoader } from "three/webgpu";
+import type { ConstellationFile } from "../data/constellations";
 import type { CometsResponse } from "../data/feeds";
 import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
+import { createConstellations } from "./constellations";
 import { createGaia } from "./gaia";
 import { createHorizon } from "./horizon";
 import { createMeteors, type MeteorShowerFile } from "./meteors";
@@ -16,6 +18,16 @@ import type { Layer } from "./types";
 const STARS_URL = "/data/stars.v1.bin";
 const MOON_URL = "/data/moon.v1.webp";
 const SHOWERS_URL = "/data/meteor-showers.json";
+const CONST_URL = "/data/constellations.v1.json";
+
+async function loadConstellations(): Promise<ConstellationFile | null> {
+  try {
+    const res = await fetch(CONST_URL);
+    return res.ok ? ((await res.json()) as ConstellationFile) : null;
+  } catch {
+    return null;
+  }
+}
 
 async function loadShowers(): Promise<MeteorShowerFile | null> {
   try {
@@ -64,6 +76,9 @@ export interface LayerSources {
   faintStars: boolean;
   satellites: SatelliteSource;
   comets: Promise<CometsResponse | null>;
+  /** DOM overlay for constellation names (#sky-tags) and the page language. */
+  labelRoot: HTMLElement | null;
+  lang: "ja" | "en";
 }
 
 export interface SkyLayers {
@@ -86,6 +101,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
       createAtmosphere(),
       createMilkyWay({ hiRes: src.hiRes }),
       createFaintStars(src.faintStars ? loadFaintStars() : Promise.resolve(null)),
+      createConstellations(loadConstellations(), src.labelRoot, src.lang),
       createStars(stars, createBlackbodyTexture()),
       createGaia(),
       createSolarSystem(moonMap),

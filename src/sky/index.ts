@@ -84,6 +84,8 @@ export async function boot(): Promise<void> {
       faintStars: TIERS[store.get().tier].starLimitMag > 6.5,
       satellites: { url: satsUrl(groups), observer: () => store.get().observer },
       comets: fetchComets(),
+      labelRoot: document.getElementById("sky-tags"),
+      lang: document.documentElement.lang === "ja" ? "ja" : "en",
     });
   } catch (err) {
     console.warn("[sky] layer init failed", err);

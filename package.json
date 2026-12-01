@@ -25,6 +25,7 @@
     "deploy:cron": "wrangler deploy -c workers/data-cron/wrangler.jsonc",
     "data:sources": "node scripts/gen-data-sources.ts",
     "data:moon": "node scripts/build-moon.ts",
+    "data:constellations": "node scripts/build-constellations.ts",
     "data:seed": "node scripts/dev/seed-kv.ts"
   },
   "dependencies": {
