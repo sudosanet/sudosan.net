@@ -7,8 +7,8 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 
 | Tool | Version | Note |
 |---|---|---|
-| Node.js | 26.x (dev machine 26.10.0); CI uses 24 LTS | scripts run `.ts` directly (type stripping) |
-| pnpm | 12.6.0 | `packageManager` field |
+| Node.js | 26.13.1 (`.node-version`, read by Workers Builds and CI) | scripts run `.ts` directly (type stripping) |
+| pnpm | 12.25.1 | `packageManager` + `devEngines` (onFail: download), as in ringomate-site |
 
 ## Deviations from SPEC
 
@@ -165,7 +165,16 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | csv-parse | 7.0.3 | HYG CSV parsing |
 | tar | 8.0.4 | tzdata extraction |
 
+## Deploy
+
+Cloudflare Workers Builds, connected to `sudosanet/sudosan.net` (same setup as ringomate-site): every push to
+`main` runs build command `pnpm build` and deploy command `pnpm exec wrangler deploy` (`npx` stops on
+`devEngines`). Build variables: `STRICT=1`, `PUBLIC_CF_BEACON_TOKEN`. Custom domains `sudosan.net` and
+`www.sudosan.net` come from `wrangler.jsonc` routes; KV `SKYDATA` is auto-provisioned on the first deploy.
+
 ## CI (GitHub Actions)
+
+Tests only (no deploy job).
 
 | Action | Version | Note |
 |---|---|---|

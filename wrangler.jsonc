@@ -13,14 +13,15 @@
   "observability": { "enabled": true, "logs": { "enabled": true } },
   // Satellite/comet cache written by the cron, read by /api/*.json. No id: wrangler
   // auto-provisions the namespace ("sudosan-net-skydata") on the first deploy and reuses it.
-  "kv_namespaces": [{ "binding": "SKYDATA" }]
+  "kv_namespaces": [{ "binding": "SKYDATA" }],
+  // Production: Workers custom domains on the sudosan.net zone (no workers.dev). The www host
+  // also needs a zone Redirect Rule www.sudosan.net/* → https://sudosan.net/${1} (301): static
+  // assets are served before the Worker, so src/middleware.ts only redirects Worker paths.
+  "routes": [
+    { "pattern": "sudosan.net", "custom_domain": true },
+    { "pattern": "www.sudosan.net", "custom_domain": true }
+  ],
+  "workers_dev": false
   // USER (Phase 1/2): uncomment once the R2 buckets exist
   // "r2_buckets": [{ "binding": "SITEMEDIA", "bucket_name": "sitemedia" }],
-  // USER (production): routes for sudosan.net / www.sudosan.net. Also add a zone Redirect Rule
-  // www.sudosan.net/* → https://sudosan.net/${1} (301): static assets never reach the Worker's
-  // www → apex redirect in src/middleware.ts.
-  // "routes": [
-  //   { "pattern": "sudosan.net", "custom_domain": true },
-  //   { "pattern": "www.sudosan.net", "custom_domain": true }
-  // ],
 }
