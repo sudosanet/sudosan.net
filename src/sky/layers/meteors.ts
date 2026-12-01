@@ -168,7 +168,8 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
     object: mesh,
     update(frame: SkyFrame, ctx: FrameContext) {
       const dt = Math.min(ctx.dt, 0.1);
-      const enabled = !!file && !ctx.reducedMotion && frame.darkness > 0.3;
+      // Meteors need air to burn in: none in the airless daytime sky.
+      const enabled = !!file && !ctx.reducedMotion && frame.darkness > 0.3 && frame.airless < 0.5;
       if (enabled && file) {
         const a = activeShower(file, frame.date);
         if (a && live.length < MAX_LIVE) {

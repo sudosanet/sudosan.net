@@ -116,12 +116,15 @@ function placeQuad(mesh: Mesh, dir: Vector3, dist: number, diameterRad: number):
   mesh.updateMatrixWorld();
 }
 
+const WHITE = new Vector3(1, 1, 1);
+
 function createSun() {
   const uDir = uniform(new Vector3(0, 1, 0));
   const uRadius = uniform(0.0046);
   const uPx = uniform(1 / 600); // radians per CSS px
   const uTint = uniform(new Vector3(1, 1, 1));
   const uGain = uniform(1);
+  const uAirless = uniform(0);
   const d = viewDir();
   const theta = length(d.sub(uDir)); // chord ≈ angle for small separations
   const x = theta.div(uRadius).clamp(0, 1);
@@ -135,7 +138,17 @@ function createSun() {
     .mul(SUN_GLOW)
     .add(pow(q.mul(q).mul(0.02).add(1), -1).mul(0.06));
   const above = smoothstep(-0.0008, 0.0004, d.y);
-  const rgb = uTint.mul(disc.mul(limb).mul(SUN_DISC).add(glow)).mul(uGain).mul(above);
+  // Airless: no aureole from scattering, but the bare Sun on a black sky must still read as THE
+  // Sun — a photographic lens glare (wide, soft) instead of the atmospheric aureole.
+  const qg = theta.div(4 * DEG);
+  // Fades to zero well inside the ±16° quad so its edge never shows.
+  const glare = pow(qg.mul(qg).add(1), -1.6)
+    .mul(0.5)
+    .mul(float(1).sub(smoothstep(9 * DEG, 14 * DEG, theta)));
+  const rgb = uTint
+    .mul(disc.mul(limb).mul(SUN_DISC).add(glow).add(glare.mul(uAirless)))
+    .mul(uGain)
+    .mul(above);
   const mat = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
@@ -157,6 +170,9 @@ function createSun() {
       uRadius.value = (s.angularDiameter * DEG) / 2;
       uPx.value = 1 / pxPerRadian(ctx);
       bodyTint(s.alt, uTint.value);
+      // No atmosphere → no reddening: the bare Sun is white.
+      uTint.value.lerp(WHITE, frame.airless);
+      uAirless.value = frame.airless;
       uGain.value = ctx.exposure;
       mesh.visible = s.alt > -2;
       // Quad spans ±16° so the aureole fades out inside it.

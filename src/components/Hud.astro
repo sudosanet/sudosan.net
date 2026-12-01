@@ -43,6 +43,9 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     <a href="#links">LINKS</a>
     <a href={`/?lang=${other}`} hreflang={other} lang={other} data-lang-toggle={other} aria-label={t(lang, "lang.switch")}>{other.toUpperCase()}</a>
   </nav>
+  <p class="hud-note" data-airless-note>
+    <span class="hud-key">SKY</span> {t(lang, "airless.note")}
+  </p>
 </header>
 
 <script id="obs" type="application/json" set:html={JSON.stringify(observer ?? null)} />
@@ -90,6 +93,17 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     padding: 0 6px;
     border: 1px solid var(--line-strong);
     color: var(--accent);
+  }
+  /* Shown only while the engine draws the airless daytime sky (html.sky-airless). */
+  .hud-note {
+    display: none;
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  :global(.sky-airless) .hud-note {
+    display: block;
   }
   .hud-nav {
     display: flex;

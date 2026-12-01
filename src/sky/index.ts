@@ -1,5 +1,6 @@
 import { formatObs } from "../lib/sidereal";
 import { computeSkyFrame, computeStarTransform } from "./astro";
+import { applyAirless } from "./astro/airless";
 import type { SkyFrame } from "./astro/types";
 import { markStatic, setRendererLabel } from "./capability";
 import type { StarNameEntry } from "./data/stars-format";
@@ -255,9 +256,14 @@ export async function boot(): Promise<void> {
 
     const date = s.clock.now();
     if (!frame || date.getTime() - frameAt >= FRAME_REFRESH_MS || date.getTime() < frameAt) {
-      frame = computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 });
+      frame = applyAirless(
+        computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 }),
+      );
       frameAt = date.getTime();
-      document.documentElement.classList.toggle("sky-day", frame.sun.altGeometric > -6);
+      // Bright real sky (twilight/low Sun) → day legibility styles; airless daytime is dark.
+      const html = document.documentElement.classList;
+      html.toggle("sky-day", frame.sun.altGeometric > -6 && frame.airless < 0.5);
+      html.toggle("sky-airless", frame.airless >= 0.5);
       footer.update(frame, s.observer, date);
     } else {
       // Per-frame star transform (cheap): keeps sidereal motion smooth between 1 Hz refreshes.

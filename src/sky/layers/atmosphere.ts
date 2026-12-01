@@ -59,6 +59,7 @@ export function createAtmosphere(): Layer {
   const uSun = uniform(new Vector3(0, 1, 0));
   const uSunAlt = uniform(30); // geometric, deg
   const uDark = uniform(0);
+  const uAirless = uniform(0);
   const uExposure = uniform(1);
   const uMoon = uniform(new Vector3(0, -1, 0));
   const uMoonLight = uniform(0);
@@ -112,7 +113,9 @@ export function createAtmosphere(): Layer {
     .mul(uDark);
   const night = vec3(NIGHT_BG[0], NIGHT_BG[1], NIGHT_BG[2]);
 
-  const rgb = day.add(twilight).add(moonSky).mul(uExposure).add(airglow).add(night);
+  // Airless daytime (astro/airless.ts): scattering and airglow vanish, only the night floor stays.
+  const air = float(1).sub(uAirless);
+  const rgb = day.add(twilight).add(moonSky).mul(uExposure).add(airglow).mul(air).add(night);
   // ±1.75 % multiplicative dither: breaks 8-bit banding of the smooth dark gradients.
   const n = sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233)))
     .mul(43758.5453)
@@ -129,6 +132,7 @@ export function createAtmosphere(): Layer {
       sky.sunPosition.value.copy(uSun.value);
       uSunAlt.value = s.altGeometric;
       uDark.value = frame.darkness;
+      uAirless.value = frame.airless;
       uExposure.value = ctx.exposure;
       const m = frame.moon;
       uMoon.value.set(m.dir[0], m.dir[1], m.dir[2]);

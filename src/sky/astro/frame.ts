@@ -86,5 +86,6 @@ export function computeSkyFrame(date: Date, obs: Observer): SkyFrame {
     planets,
     darkness: darknessFromSunAlt(sun.altGeometric),
     limitingMag: limitingMagnitude(sun.altGeometric, moon.illumination, moon.alt),
+    airless: 0,
   };
 }

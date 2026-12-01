@@ -198,7 +198,8 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       if (!sprite || !a0 || !a1 || !attr0 || !attr1) return;
       updatePointUniforms(pu, frame, ctx);
       // Nothing naked-eye in daylight; skip the worker entirely.
-      const dark = frame.sun.altGeometric < -4;
+      // Visible against a dark sky: night, or the airless daytime sky.
+      const dark = frame.sun.altGeometric < -4 || frame.airless >= 0.5;
       sprite.visible = dark;
       if (!dark) return;
 

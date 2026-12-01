@@ -70,5 +70,6 @@ export const en: Strings = {
   "panel.sourceId": "Gaia DR3 ID",
   "panel.color": "BP−RP",
   "panel.helio": "Distance from Sun",
+  "airless.note": "Daytime: showing the sky as it would look without an atmosphere",
   "obs.approx": "approximate location",
 };

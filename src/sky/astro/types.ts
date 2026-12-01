@@ -35,6 +35,8 @@ export interface SkyFrame {
   darkness: number;
   /** Naked-eye limiting magnitude at zenith for current sky brightness. */
   limitingMag: number;
+  /** 0 = real atmosphere, 1 = drawn without atmosphere (daytime; see astro/airless.ts). */
+  airless: number;
 }
 
 export type BodyId =

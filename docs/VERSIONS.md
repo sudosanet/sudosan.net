@@ -31,6 +31,12 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   limit scaled by sky darkness (`PHOTO_BOOST`, psf.ts); brighter, more saturated Milky Way. Positions
   and timing stay physically accurate; only brightness/colour rendering is stylised.
 
+- **Airless daytime sky** (user decision 2026-12-01, option "C"), replacing SPEC §1 "Daytime
+  visitors: render the actual daytime sky": while the Sun is up the sky is drawn as if Earth had no
+  atmosphere (black sky, bare white Sun with lens glare, stars/Milky Way/planets/satellites visible,
+  no meteors). Twilight stays real; the atmosphere dissolves between Sun altitude +4° and +10°
+  (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
+
 ## Dependencies
 
 | Package | Version |

@@ -67,5 +67,6 @@ export const ja = {
   "panel.sourceId": "Gaia DR3 ID",
   "panel.color": "BP−RP",
   "panel.helio": "太陽からの距離",
+  "airless.note": "昼間のため、大気を取り除いた空を表示しています",
   "obs.approx": "おおよその位置",
 } as const;
