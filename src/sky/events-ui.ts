@@ -25,9 +25,11 @@ function formatEventTime(iso: string, lang: Lang, now = new Date()): string {
 }
 
 /**
- * Compact local time for the HUD: within 24 h and in the evening/night (17:00–06:00) "今夜 /
- * Tonight HH:MM"; else today "今日 / Today HH:MM", tomorrow "明日 / Tomorrow HH:MM"; later just
- * the date "MM/DD" (the exact time is in the tooltip).
+ * Compact local time for the HUD, decided by calendar date so a label never reads as past:
+ * "今夜 / Tonight HH:MM" for today from 17:00, or for today before 06:00 while it is still
+ * before 06:00 now; otherwise "今日 / Today", "明日 / Tomorrow" (also tomorrow's small hours:
+ * at 06:02 a 04:55 pass the next morning is "明日 04:55", not "今夜"); later just "MM/DD"
+ * (the exact time is in the tooltip).
  */
 export function formatEventWhen(
   iso: string,
@@ -45,15 +47,17 @@ export function formatEventWhen(
     minute: "2-digit",
     hour12: false,
   }).format(d);
-  const hour = Number(part(d, { hour: "2-digit", hourCycle: "h23" }));
-  const ahead = d.getTime() - now.getTime();
+  const hourOf = (date: Date) => Number(part(date, { hour: "2-digit", hourCycle: "h23" }));
+  const hour = hourOf(d);
   const tomorrow = new Date(now.getTime() + 86_400_000);
   const L =
     lang === "ja"
       ? { tonight: "今夜", today: "今日", tomorrow: "明日" }
       : { tonight: "Tonight", today: "Today", tomorrow: "Tomorrow" };
-  if (ahead < 86_400_000 && (hour >= 17 || hour < 6)) return `${L.tonight} ${hm}`;
-  if (ymd(d) === ymd(now)) return `${L.today} ${hm}`;
+  if (ymd(d) === ymd(now)) {
+    const tonight = hour >= 17 || (hour < 6 && hourOf(now) < 6);
+    return `${tonight ? L.tonight : L.today} ${hm}`;
+  }
   if (ymd(d) === ymd(tomorrow)) return `${L.tomorrow} ${hm}`;
   return new Intl.DateTimeFormat(lang === "ja" ? "ja-JP" : "en-GB", {
     timeZone,

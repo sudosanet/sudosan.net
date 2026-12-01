@@ -67,6 +67,18 @@ describe("formatEventWhen (HUD NEXT)", () => {
     expect(f("2026-12-02T03:00:00Z")).toBe("今日 12:00");
     expect(f("2026-12-03T03:00:00Z", "en")).toBe("Tomorrow 12:00");
   });
+  it("tomorrow's small hours are 明日, never 今夜 (seen as already past in the morning)", () => {
+    // 2026-12-02 06:02 JST; Tiangong pass 2026-12-03 04:55 JST.
+    const morning = new Date("2026-12-01T21:02:37Z");
+    const g = (iso: string, lang: "ja" | "en" = "ja") =>
+      formatEventWhen(iso, lang, morning, "Asia/Tokyo");
+    expect(g("2026-12-02T19:55:07Z")).toBe("明日 04:55");
+    expect(g("2026-12-02T19:55:07Z", "en")).toBe("Tomorrow 04:55");
+    expect(g("2026-12-02T12:30:00Z")).toBe("今夜 21:30");
+    // Late evening: the next small hours are tomorrow too.
+    const evening = new Date("2026-12-02T13:00:00Z"); // 22:00 JST
+    expect(formatEventWhen("2026-12-02T16:00:00Z", "ja", evening, "Asia/Tokyo")).toBe("明日 01:00");
+  });
   it("later: date only", () => {
     expect(f("2026-12-14T10:00:00Z")).toBe("12/14");
   });
