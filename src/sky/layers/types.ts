@@ -25,12 +25,12 @@ export interface FrameContext {
 }
 
 /** Kinds of objects explore-mode picking can return (SPEC §5.6). */
-export type PickKind = "star" | "gaia" | "sun" | "moon" | "planet" | "satellite" | "comet";
+export type PickKind = "star" | "gaia" | "sun" | "moon" | "planet" | "satellite" | "comet" | "dso";
 
 /** Result of a layer's pick test. `angle` is the angular distance (rad) from the click ray. */
 export interface PickHit {
   kind: PickKind;
-  /** Layer-specific key: star catalogue index, Gaia source_id, BodyId, NORAD id, comet designation. */
+  /** Layer-specific key: star catalogue index, Gaia source_id, BodyId, NORAD id, comet designation, DSO id. */
   key: string | number;
   angle: number;
   /** Apparent magnitude if known (used to prefer bright objects at equal distance). */

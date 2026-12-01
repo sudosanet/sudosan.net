@@ -433,7 +433,7 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   };
 }
 
-function createPlanets(frameIds: readonly BodyId[]) {
+function createPlanets(frameIds: readonly BodyId[], pointFade: (id: BodyId) => number) {
   const n = frameIds.length;
   const a0 = new Float32Array(n * 4); // dir xyz, mag
   const a1 = new Float32Array(n * 4); // colour rgb (unit luminance), seed
@@ -450,6 +450,11 @@ function createPlanets(frameIds: readonly BodyId[]) {
   const attr0 = new InstancedBufferAttribute(a0, 4);
   attr0.setUsage(DynamicDrawUsage);
   const n0 = instancedDynamicBufferAttribute(attr0, "vec4") as unknown as Node<"vec4">;
+  // 1 − telescopic disc fade (planet-discs.ts): the point gives way to the disc when zoomed in.
+  const a2 = new Float32Array(n).fill(1);
+  const attr2 = new InstancedBufferAttribute(a2, 1);
+  attr2.setUsage(DynamicDrawUsage);
+  const n2 = instancedDynamicBufferAttribute(attr2, "float") as unknown as Node<"float">;
   const n1 = instancedDynamicBufferAttribute(
     new InstancedBufferAttribute(a1, 4),
     "vec4",
@@ -460,6 +465,7 @@ function createPlanets(frameIds: readonly BodyId[]) {
     mag: n0.w,
     color: n1.xyz,
     seed: n1.w,
+    fade: n2,
     radius: SKY_RADIUS,
   });
   const sprite = new Sprite(mat);
@@ -472,6 +478,15 @@ function createPlanets(frameIds: readonly BodyId[]) {
     sprite,
     update(frame: SkyFrame, ctx: FrameContext) {
       updatePointUniforms(pu, frame, ctx);
+      let fadeChanged = false;
+      frameIds.forEach((id, i) => {
+        const f = pointFade(id);
+        if (f !== a2[i]) {
+          a2[i] = f;
+          fadeChanged = true;
+        }
+      });
+      if (fadeChanged) attr2.needsUpdate = true;
       if (frame.planets === lastPlanets) return;
       lastPlanets = frame.planets;
       for (const p of frame.planets) {
@@ -526,12 +541,15 @@ function pickBodies(ray: Vector3, maxAngle: number, frame: SkyFrame, lim: number
   return best;
 }
 
-export function createSolarSystem(moonMap: Promise<Texture | null>): Layer {
+export function createSolarSystem(
+  moonMap: Promise<Texture | null>,
+  pointFade: (id: BodyId) => number = () => 1,
+): Layer {
   const group = new Group();
   group.name = "solarsystem";
   const sun = createSun();
   const moon = createMoon(moonMap);
-  const planets = createPlanets(PLANET_IDS);
+  const planets = createPlanets(PLANET_IDS, pointFade);
   group.add(moon.occluder, sun.mesh, planets.sprite, moon.mesh);
   let lim = 6.5;
   return {

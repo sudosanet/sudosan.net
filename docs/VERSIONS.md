@@ -40,6 +40,19 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   when it is already dark, so the daytime veil and text panels (`html.sky-day`) were removed
   (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
 
+- **Telescopic zoom** (user request 2026-12-02): explore FOV down to 6′ (was 1°). Planets become
+  discs of their true size (`src/sky/layers/planet-discs.ts`): IAU pole/prime meridian, phase from
+  the true Sun direction, Saturn's rings with mutual shadows, Jupiter's Galilean moons (occulted /
+  eclipsed) and their shadows; maps from Solar System Scope (CC BY 4.0, `pnpm data:planets`,
+  ≈ 150 KiB, loaded on first zoom). Deep-sky objects (`src/sky/layers/deep-sky.ts`): 111 Messier +
+  showpiece NGC/IC from OpenNGC (CC BY-SA 4.0) with starless DSS2 colour cutouts (CC BY-NC-SA 4.0,
+  user accepted like Gaia; `pnpm data:dso`, 736 KiB, per-object lazy load).
+
+- **OS Japanese fonts** (user decision 2026-12-02), deviating from SPEC §2's self-hosted Noto Sans
+  JP: body text uses system-ui → Hiragino / Noto Sans CJK / Yu Gothic / Meiryo. Saves the 63 KiB gz
+  of render-blocking @font-face rules (CSS 72 → 9 KiB gz) and ≈ 250 KiB of font subsets per first
+  view. Noto Sans JP stays a dev dependency for the fixed OGP image (`pnpm data:og`).
+
 - **Constellation figures** (user decision 2026-12-01), replacing SPEC §1 "constellation lines/art:
   out of scope": when the sky is dark, a random constellation in view traces in with its name,
   holds ~20 s, fades, and another appears (`src/sky/layers/constellations.ts`). Explore-mode
@@ -109,7 +122,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | gsap | 3.15.1 |
 | comlink | 4.4.2 |
 | @fontsource/jetbrains-mono | 5.3.0 |
-| @fontsource/noto-sans-jp | 5.3.1 |
+| @fontsource/noto-sans-jp | 5.3.1 (dev only: `scripts/build-og.ts`; the site uses OS Japanese fonts) |
 | @fontsource/share-tech-mono | 5.3.0 |
 | @pixiv/three-vrm | 3.5.5 (patched for three r187: `patches/@pixiv__three-vrm@3.5.5.patch`, pixiv/three-vrm#1890 and #1909, as in ringomate-site; drop once a release includes them) |
 | @hscmap/healpix | 1.4.12 (runtime: Gaia HiPS tile selection `query_disc_inclusive_nest`/`pix2vec_nest`, §5.7; also `ang2pix_nest` in the Milky Way pipeline) |

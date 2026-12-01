@@ -331,6 +331,19 @@ export function createExplore(d: ExploreDeps) {
     if (h.kind === "sun") return frame.sun.dir;
     if (h.kind === "moon") return frame.moon.dir;
     if (h.kind === "planet") return frame.planets.find((p) => p.id === h.key)?.dir ?? h.dir;
+    if (h.kind === "dso" && h.data) {
+      // Fixed J2000 position, carried by the sky's rotation (marker stays on it when zoomed in).
+      const { ra, dec } = h.data as { ra: number; dec: number };
+      const r = (ra * Math.PI) / 180;
+      const dd = (dec * Math.PI) / 180;
+      const v = [Math.cos(dd) * Math.cos(r), Math.cos(dd) * Math.sin(r), Math.sin(dd)];
+      const m = frame.eqjToHor; // column-major 4×4
+      const x = m[0] * v[0] + m[4] * v[1] + m[8] * v[2];
+      const y = m[1] * v[0] + m[5] * v[1] + m[9] * v[2];
+      const z = m[2] * v[0] + m[6] * v[1] + m[10] * v[2];
+      const l = Math.hypot(x, y, z) || 1;
+      return [x / l, y / l, z / l];
+    }
     return h.dir;
   };
 
@@ -393,7 +406,10 @@ export function createExplore(d: ExploreDeps) {
       if (!active) return;
       const now = performance.now();
       if (fovOut)
-        fovOut.textContent = `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
+        fovOut.textContent =
+          ctx.fovDeg < 1
+            ? `FOV ${Math.round(ctx.fovDeg * 60)}′`
+            : `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
       const seen = new Set<string>();
       placed.length = 0;
       // Drawn satellites are tagged by sky/sat-tags.ts in every mode.

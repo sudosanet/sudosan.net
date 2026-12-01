@@ -6,10 +6,12 @@ import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
 import { createConstellations } from "./constellations";
+import { createDeepSky } from "./deep-sky";
 import { createGaia } from "./gaia";
 import { createHorizon } from "./horizon";
 import { createMeteors, type MeteorShowerFile } from "./meteors";
 import { createMilkyWay } from "./milkyway";
+import { createPlanetDiscs } from "./planet-discs";
 import { createSatellites, type SatelliteSource, type SatellitesLayer } from "./satellites";
 import { createSolarSystem } from "./solarsystem";
 import { createBlackbodyTexture, createFaintStars, createStars } from "./stars";
@@ -95,17 +97,21 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
   const moonMap = loadMoon();
   const stars = await loadStars();
   const satellites = createSatellites(src.satellites);
+  // Updated before the solar system: its planet points fade as the telescopic discs fade in.
+  const discs = createPlanetDiscs();
   return {
     stars,
     satellites,
     list: [
       createAtmosphere(),
       createMilkyWay({ hiRes: src.hiRes, maxTextureSize: src.maxTextureSize }),
+      createDeepSky(),
       createFaintStars(src.faintStars ? loadFaintStars() : Promise.resolve(null)),
       createConstellations(loadConstellations(), src.labelRoot, src.lang),
       createStars(stars, createBlackbodyTexture()),
       createGaia(),
-      createSolarSystem(moonMap),
+      discs,
+      createSolarSystem(moonMap, (id) => (id === "Sun" || id === "Moon" ? 1 : discs.pointFade(id))),
       createComets(src.comets),
       satellites,
       createMeteors(loadShowers()),

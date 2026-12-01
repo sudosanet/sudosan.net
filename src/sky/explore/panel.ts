@@ -13,6 +13,7 @@ import type { Observer, SkyFrame } from "../astro/types";
 import type { CometsResponse } from "../data/feeds";
 import type { DecodedStars, StarNameEntry } from "../data/stars-format";
 import { bayerLabel } from "../events/stars";
+import type { DsoEntry } from "../layers/deep-sky";
 import type { PickHit } from "../layers/types";
 import type { SatDescription } from "../workers/sgp4.worker";
 
@@ -292,8 +293,42 @@ export async function describePick(
       rows.push(altAzRow(alt, az, lang));
       return { type: tr("panel.type.comet"), title: name, rows };
     }
+    case "dso": {
+      const e = hit.data as unknown as DsoEntry;
+      const typeKey = `dso.${DSO_TYPE[e.type] ?? "other"}` as StringKey;
+      if (e.mag !== undefined) rows.push([tr("panel.mag"), fmtMag(e.mag)]);
+      rows.push([
+        tr("panel.size"),
+        e.min && e.min !== e.maj ? `${fmtArcmin(e.maj)} × ${fmtArcmin(e.min)}` : fmtArcmin(e.maj),
+      ]);
+      rows.push([tr("panel.catalog"), e.ngc.replace(/^(NGC|IC)0*/, "$1 ")]);
+      rows.push([tr("panel.constellation"), Astronomy.Constellation(e.ra / 15, e.dec).name]);
+      rows.push([tr("panel.radecJ2000"), `${formatRa(e.ra / 15)} ${formatDec(e.dec)}`]);
+      rows.push(altAzRow(alt, az, lang));
+      const title = e.m ? `M${e.m}` : e.id.replace(/^(NGC|IC)/, "$1 ");
+      return { type: tr(typeKey), title: e.name ? `${title} · ${e.name}` : title, rows };
+    }
   }
 }
+
+/** OpenNGC type code → string key suffix (dso.*). */
+const DSO_TYPE: Record<string, string> = {
+  G: "galaxy",
+  GPair: "galaxies",
+  GTrpl: "galaxies",
+  GGroup: "galaxies",
+  GCl: "globular",
+  PN: "planetary",
+  HII: "emission",
+  EmN: "emission",
+  Neb: "nebula",
+  RfN: "reflection",
+  SNR: "snr",
+  "Cl+N": "clusterNebula",
+};
+
+const fmtArcmin = (a: number) =>
+  a < 1 ? `${Math.round(a * 60)}″` : `${a < 10 ? a.toFixed(1) : Math.round(a)}′`;
 
 /** Fill the panel DOM. */
 export function renderPanel(root: HTMLElement, c: PanelContent): void {
