@@ -20,24 +20,30 @@ const [role, line] = tagline.split(" // ");
       ><span class="tl-caret" aria-hidden="true">_</span>
     </p>
     <div class="actions">
-      <a class="btn" href="https://github.com/sudosanet" rel="me">[ GITHUB ]</a>
-      <a class="btn" href="https://x.com/sudosan" rel="me">[ X ]</a>
+      <a class="btn" href="https://github.com/sudosanet" target="_blank" rel="me noopener">[ GITHUB ]</a>
+      <a class="btn" href="https://x.com/sudosan" target="_blank" rel="me noopener">[ X ]</a>
       <ExploreButton lang={lang} />
     </div>
   </div>
 </section>
 
 <style>
+  /* Fills the first screen under the HUD; the block sits a little above centre (more room
+     below for the sky). Left edge on the same 1200 px column as the HUD and the panels. */
   .hero {
     position: relative;
-    min-height: 900px;
+    display: flex;
+    align-items: center;
+    min-height: max(600px, calc(100svh - 150px));
     box-sizing: border-box;
   }
   .hero-inner {
     position: relative;
+    box-sizing: border-box;
+    width: 100%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 240px 40px 200px;
+    padding: 72px 40px 140px;
   }
   .whoami {
     margin: 0 0 16px;
@@ -117,10 +123,10 @@ const [role, line] = tagline.split(" // ");
   }
   @media (max-width: 767px) {
     .hero {
-      min-height: 640px;
+      min-height: max(520px, calc(100svh - 230px));
     }
     .hero-inner {
-      padding: 140px 20px 120px;
+      padding: 48px 20px 100px;
     }
     h1 {
       font-size: 56px;

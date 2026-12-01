@@ -12,12 +12,12 @@ const links = [
 ];
 ---
 <section id="links" class="content wrap" aria-labelledby="links-title">
-  <h2 id="links-title" class="label">04 / LINKS</h2>
+  <h2 id="links-title" class="label">03 / LINKS</h2>
   <ul class="grid mono">
     {
       links.map((l) => (
         <li>
-          <a class="panel link" href={l.url} rel="me">
+          <a class="panel link" href={l.url} target="_blank" rel="me noopener">
             <span class="k">{l.key}</span>
             <span class="v">{l.handle}</span>
             <span class="u">
@@ -32,13 +32,14 @@ const links = [
 </section>
 
 <style>
+  /* Section rhythm (About.astro): label above, 96 px to the footer. */
   .wrap {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 40px 64px;
+    padding: 0 40px 96px;
   }
   .label {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   .grid {
     list-style: none;
@@ -96,7 +97,10 @@ const links = [
   }
   @media (max-width: 767px) {
     .wrap {
-      padding: 0 20px 48px;
+      padding: 0 20px 64px;
+    }
+    .label {
+      margin-bottom: 16px;
     }
     .grid {
       grid-template-columns: 1fr;

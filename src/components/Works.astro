@@ -10,7 +10,7 @@ const { lang } = Astro.props;
 const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a.order - b.order);
 ---
 <section id="works" class="content wrap" aria-labelledby="works-title">
-  <h2 id="works-title" class="label">03 / WORKS — {works.length} OBJECTS TRACKED</h2>
+  <h2 id="works-title" class="label">02 / WORKS</h2>
   <div class="grid">
     {works.map((work) => <WorkCard lang={lang} work={work} />)}
   </div>
@@ -118,13 +118,14 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
 </script>
 
 <style>
+  /* Section rhythm (About.astro): label above, 96 px to the next section. */
   .wrap {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 40px 40px 80px;
+    padding: 0 40px 96px;
   }
   .label {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   .grid {
     display: grid;
@@ -133,7 +134,10 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
   }
   @media (max-width: 767px) {
     .wrap {
-      padding: 24px 20px 64px;
+      padding: 0 20px 64px;
+    }
+    .label {
+      margin-bottom: 16px;
     }
     .grid {
       grid-template-columns: 1fr;

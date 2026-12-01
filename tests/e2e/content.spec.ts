@@ -8,10 +8,9 @@ test.describe("content without JS", () => {
     await expect(page.locator("h1")).toContainText("sudosan");
     await expect(page.locator(".tagline")).toContainText("compute where you are.");
     await expect(page.getByRole("heading", { name: "01 / ABOUT" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "02 / SKILLS" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /03 \/ WORKS — 3 OBJECTS TRACKED/ }),
-    ).toBeVisible();
+    // Skills are part of About (a sub-heading in the same panel).
+    await expect(page.getByRole("heading", { name: "SKILLS", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "02 / WORKS", exact: true })).toBeVisible();
     for (const name of ["RingoMate", "端末格付けチェック", "pic2meas"]) {
       await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
     }

@@ -52,7 +52,7 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
   }
   <div class="body">
     <p class="mono obj">{work.id}</p>
-    <h3 id={titleId} class="mono name"><a href={work.url}>{name}</a></h3>
+    <h3 id={titleId} class="mono name"><a href={work.url} target="_blank" rel="noopener">{name}</a></h3>
     <p class="desc">{work.desc[lang]}</p>
     <div class="mono spec">
       STACK <span>{work.stack.join(" / ")}</span><br />
@@ -61,7 +61,7 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
         work.repo && (
           <>
             <br />
-            REPO <a href={work.repo}>{t(lang, "work.repo")}</a>
+            REPO <a href={work.repo} target="_blank" rel="noopener">{t(lang, "work.repo")}</a>
           </>
         )
       }
