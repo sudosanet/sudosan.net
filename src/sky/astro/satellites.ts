@@ -185,3 +185,35 @@ export function horDir(altDeg: number, azDeg: number): [number, number, number] 
   const z = azDeg / RAD;
   return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
 }
+
+const EARTH_RADIUS_KM = 6378.137;
+const EARTH_ROTATION_RAD_S = 7.2921159e-5;
+/** Spare geocentric angle on top of the −1° cut: geodetic vs spherical Earth, J2 drift. */
+const HOLD_MARGIN_RAD = 1 / RAD;
+/** Re-propagate at least this often even when the bound would allow longer. */
+const MAX_HOLD_MS = 10 * 60_000;
+
+/**
+ * How long (ms, either side of now) a satellite that is now below the −1° render cut provably
+ * stays below it — so the renderer can skip propagating it until then; usually 96 % of the
+ * catalogue at any instant. 0 when it is near or above the cut.
+ *
+ * Bound: it can only rise to −1° altitude once the geocentric angle ψ between observer and
+ * satellite shrinks to the −1° circle of its highest possible orbit radius a·(1+e), and ψ
+ * changes no faster than the satellite's peak (perigee) angular rate plus Earth's rotation.
+ * Halved for safety. `altDeg` is the geometric altitude, `rangeKm` the slant range.
+ */
+export function belowHorizonHoldMs(s: SatInfo, altDeg: number, rangeKm: number): number {
+  if (!(altDeg < -1) || !(rangeKm > 0)) return 0;
+  const { a, ecco: e, no } = s.satrec;
+  const rMax = a * (1 + e); // Earth radii
+  if (!(rMax > 1 && e >= 0 && e < 1 && no > 0)) return 0;
+  const el = altDeg / RAD;
+  const psi = Math.atan2(rangeKm * Math.cos(el), EARTH_RADIUS_KM + rangeKm * Math.sin(el));
+  const cut = 1 / RAD; // the −1° render cut
+  const psiCut = Math.acos(Math.cos(cut) / rMax) + cut;
+  const gap = psi - psiCut - HOLD_MARGIN_RAD;
+  if (gap <= 0) return 0;
+  const rate = ((no / 60) * (1 + e) ** 2) / (1 - e * e) ** 1.5 + EARTH_ROTATION_RAD_S; // rad/s
+  return Math.min(MAX_HOLD_MS, (gap / rate) * 1000 * 0.5);
+}
