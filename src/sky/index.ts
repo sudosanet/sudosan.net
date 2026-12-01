@@ -1,6 +1,6 @@
 import { formatObs } from "../lib/sidereal";
 import { computeSkyFrame, computeStarTransform } from "./astro";
-import { applyAirless } from "./astro/airless";
+import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
 import type { SkyFrame } from "./astro/types";
 import { markStatic, setRendererLabel } from "./capability";
 import type { StarNameEntry } from "./data/stars-format";
@@ -224,7 +224,12 @@ export async function boot(): Promise<void> {
   const footer = mountFooter();
 
   let frame: SkyFrame | null = null;
+  /** Frame before the airless override (refreshed at 1 Hz, star transform per frame). */
+  let base: SkyFrame | null = null;
   let frameAt = 0;
+  /** Shown airless factor (eased in real time toward the target); null until the first frame. */
+  let airlessShown: number | null = null;
+  let skyClass = -1;
   let last = performance.now();
   let lastRender = 0;
   const t0 = last;
@@ -255,16 +260,10 @@ export async function boot(): Promise<void> {
     if (minInterval === 0) monitor.push(dt);
 
     const date = s.clock.now();
-    if (!frame || date.getTime() - frameAt >= FRAME_REFRESH_MS || date.getTime() < frameAt) {
-      frame = applyAirless(
-        computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 }),
-      );
+    if (!base || date.getTime() - frameAt >= FRAME_REFRESH_MS || date.getTime() < frameAt) {
+      base = computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 });
       frameAt = date.getTime();
-      // Bright real sky (twilight/low Sun) → day legibility styles; airless daytime is dark.
-      const html = document.documentElement.classList;
-      html.toggle("sky-day", frame.sun.altGeometric > -6 && frame.airless < 0.5);
-      html.toggle("sky-airless", frame.airless >= 0.5);
-      footer.update(frame, s.observer, date);
+      footer.update(base, s.observer, date);
     } else {
       // Per-frame star transform (cheap): keeps sidereal motion smooth between 1 Hz refreshes.
       const st = computeStarTransform(date, {
@@ -272,7 +271,22 @@ export async function boot(): Promise<void> {
         lon: s.observer.lon,
         elevation: 0,
       });
-      frame = { ...frame, ...st };
+      base = { ...base, ...st };
+    }
+    // Airless daytime: switch at one Sun altitude with a short real-time crossfade.
+    const target = airlessTarget(base.sun.altGeometric);
+    airlessShown =
+      airlessShown === null ? target : stepAirless(airlessShown, target, dt / 1000, reducedMotion);
+    frame = applyAirless(base, airlessShown);
+    const airlessNow = target === 1;
+    // Bright real sky (twilight/low Sun) → day legibility styles; airless daytime is dark.
+    const dayNow = base.sun.altGeometric > -6 && !airlessNow;
+    const classKey = (airlessNow ? 2 : 0) + (dayNow ? 1 : 0);
+    if (classKey !== skyClass) {
+      skyClass = classKey;
+      const html = document.documentElement.classList;
+      html.toggle("sky-day", dayNow);
+      html.toggle("sky-airless", airlessNow);
     }
     if (s.mode === "explore") controls.update(dt / 1000);
     ctx.time = (now - t0) / 1000;
