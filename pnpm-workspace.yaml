@@ -2,4 +2,4 @@ allowBuilds:
   esbuild: true
   workerd: true
 patchedDependencies:
-  "@pixiv/three-vrm@3.5.5": patches/@pixiv__three-vrm@3.5.5.patch
+  "@pixiv/three-vrm@3.6.0": patches/@pixiv__three-vrm@3.6.0.patch

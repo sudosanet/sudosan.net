@@ -125,7 +125,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | @fontsource/jetbrains-mono | 5.3.0 |
 | @fontsource/noto-sans-jp | 5.3.1 (dev only: `scripts/build-og.ts`; the site uses OS Japanese fonts) |
 | @fontsource/share-tech-mono | 5.3.0 |
-| @pixiv/three-vrm | 3.5.5 (patched for three r187: `patches/@pixiv__three-vrm@3.5.5.patch`, pixiv/three-vrm#1890 and #1909, as in ringomate-site; drop once a release includes them) |
+| @pixiv/three-vrm | 3.6.0 (patched for three r187: `patches/@pixiv__three-vrm@3.6.0.patch`, rebased unchanged from 3.5.5 — 3.6.0 still imports the removed TSL names, pixiv/three-vrm#1890 and #1909, as in ringomate-site; drop once a release includes them) |
 | @hscmap/healpix | 1.4.12 (runtime: Gaia HiPS tile selection `query_disc_inclusive_nest`/`pix2vec_nest`, §5.7; also `ang2pix_nest` in the Milky Way pipeline) |
 
 ## Dev dependencies

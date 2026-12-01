@@ -12,8 +12,8 @@
  *
  * Loaded lazily (dynamic import) as the works section approaches; one shared renderer and one
  * model download for both covers, rendering (≈ 30 fps) only the covers on screen. Motion adapted from sudosanet/ringomate-site
- * (src/scripts/poses.ts, Apache-2.0, same author). three-vrm 3.5.5 is patched for three r187
- * (patches/@pixiv__three-vrm@3.5.5.patch, as in ringomate-site).
+ * (src/scripts/poses.ts, Apache-2.0, same author). three-vrm 3.6.0 is patched for three r187
+ * (patches/@pixiv__three-vrm@3.6.0.patch, as in ringomate-site).
  */
 import {
   MToonMaterialLoaderPlugin,
