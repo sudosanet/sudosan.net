@@ -12,10 +12,10 @@ describe("explore formatting", () => {
     expect(formatDec(89.99999)).toBe("+90° 00′ 00″");
   });
   it("GEO/QZSS marker names", () => {
-    expect(markerName("HIMAWARI-9", "ja")).toBe("ひまわり9号");
-    expect(markerName("HIMAWARI-8", "en")).toBe("Himawari-8");
-    expect(markerName("QZS-1R (QZSS/PRN 196)", "ja")).toBe("みちびき1R号機");
-    expect(markerName("QZS-2 (QZSS/PRN 184)", "en")).toBe("QZS-2");
+    expect(markerName("HIMAWARI-9")).toBe("Himawari-9");
+    expect(markerName("HIMAWARI-8")).toBe("Himawari-8");
+    expect(markerName("QZS-1R (QZSS/PRN 196)")).toBe("QZS-1R");
+    expect(markerName("QZS-2 (QZSS/PRN 184)")).toBe("QZS-2");
   });
   it("Bayer labels incl. mixed-case constellation abbreviations", () => {
     expect(bayerLabel("9Alp CMa")).toBe("α CMa");

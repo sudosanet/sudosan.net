@@ -30,8 +30,8 @@ export function formatUtc(date: Date): string {
   return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
-export function formatObs(city: string, lat: number, lon: number, approx: boolean): string {
+export function formatObs(city: string, lat: number, lon: number): string {
   const ns = `${Math.abs(lat).toFixed(2)}${lat >= 0 ? "N" : "S"}`;
   const ew = `${Math.abs(lon).toFixed(2)}${lon >= 0 ? "E" : "W"}`;
-  return `${approx ? "≈" : ""}${city.toUpperCase()} ${ns} ${ew}`;
+  return `${city.toUpperCase()} ${ns} ${ew}`;
 }

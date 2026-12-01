@@ -3,13 +3,15 @@
 /* Fonts: self-hosted via Fontsource (unicode-range subsets; SPEC §2). */
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
+/* Satellite designations only (Latin subset). */
+@import "@fontsource/share-tech-mono/latin-400.css";
 @import "@fontsource/noto-sans-jp/400.css";
 @import "@fontsource/noto-sans-jp/500.css";
 
 /* Design tokens — mock B2, SPEC §7. */
 :root {
   --bg: #020409;
-  --panel-alpha: 0.75; /* raised to 0.9 in daytime by the sky engine (sun altitude) */
+  --panel-alpha: 0.75;
   --panel: rgba(2, 10, 10, var(--panel-alpha));
   --line: rgba(127, 227, 196, 0.25);
   --line-soft: rgba(127, 227, 196, 0.15);
@@ -26,6 +28,7 @@
 
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-cyber: "Share Tech Mono", var(--font-mono);
   --font-sans: "Noto Sans JP", system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-accent: var(--accent);

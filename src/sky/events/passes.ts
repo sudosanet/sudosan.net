@@ -30,7 +30,7 @@ const FINE_MS = 1000;
 
 const SAT_NAMES: Record<number, { ja: string; en: string }> = {
   25544: { ja: "ISS", en: "ISS" },
-  48274: { ja: "天宮 (CSS)", en: "Tiangong (CSS)" },
+  48274: { ja: "Tiangong (CSS)", en: "Tiangong (CSS)" },
 };
 
 export function findSatPasses(

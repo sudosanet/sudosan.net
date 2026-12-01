@@ -23,7 +23,7 @@ const other: Lang = lang === "ja" ? "en" : "ja";
       aria-expanded="false"
       aria-controls="obs-pop"
       title={t(lang, "obs.approx")}
-    >{formatObs(obs.city ?? "Tokyo", obs.lat, obs.lon, true)}</button>
+    >{formatObs(obs.city ?? "Tokyo", obs.lat, obs.lon)}</button>
     <div id="obs-pop" class="obs-pop panel" hidden>
       <button type="button" class="btn" data-precise>{t(lang, "precise")}</button>
     </div>

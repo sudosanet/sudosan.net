@@ -47,23 +47,25 @@ try {
     <div class="right">
       RENDERER <span class="hud-val" data-renderer>STATIC</span><br />
       © sudosan<br />
-      <a href="#credits">{t(lang, "footer.credits")}</a>
+      <details id="credits" class="credits">
+        <summary>{t(lang, "footer.credits")}</summary>
+        <div class="credits-pop panel">
+          <p class="hud-key">{t(lang, "credits.title")}</p>
+          <ul>
+            {
+              credits.map((c) => (
+                <li>
+                  <span class="hud-key">{c.data}</span> — <a href={c.url}>{c.source}</a> ·{" "}
+                  {c.licenceUrl ? <a href={c.licenceUrl}>{c.licence}</a> : c.licence}
+                  {c.note && <span class="note"> {c.note}</span>}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </details>
     </div>
   </div>
-  <details id="credits" class="credits">
-    <summary>{t(lang, "credits.title")}</summary>
-    <ul>
-      {
-        credits.map((c) => (
-          <li>
-            <span class="hud-key">{c.data}</span> — <a href={c.url}>{c.source}</a> ·{" "}
-            {c.licenceUrl ? <a href={c.licenceUrl}>{c.licence}</a> : c.licence}
-            {c.note && <span class="note"> {c.note}</span>}
-          </li>
-        ))
-      }
-    </ul>
-  </details>
 </footer>
 
 <script>
@@ -76,6 +78,17 @@ try {
   };
   addEventListener("hashchange", open);
   open();
+  // Popover behaviour: close on outside click or Esc.
+  const credits = document.getElementById("credits") as HTMLDetailsElement | null;
+  document.addEventListener("click", (e) => {
+    if (credits?.open && !credits.contains(e.target as Node)) credits.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && credits?.open) {
+      credits.open = false;
+      credits.querySelector("summary")?.focus();
+    }
+  });
 </script>
 
 <style>
@@ -94,21 +107,52 @@ try {
   .right {
     text-align: right;
   }
+  /* One "Data credits" toggle; the list opens as a panel above it so the footer stays short.
+     <details> keeps it working without JS. */
   .credits {
-    margin-top: 24px;
-    font-size: 11px;
+    position: relative;
+    display: inline-block;
   }
   .credits summary {
     cursor: pointer;
     color: var(--accent);
-    min-height: 44px;
-    display: flex;
+    list-style: none;
+    min-height: 24px;
+    display: inline-flex;
     align-items: center;
   }
-  .credits ul {
+  .credits summary::-webkit-details-marker {
+    display: none;
+  }
+  .credits summary::after {
+    content: " ▴";
+  }
+  .credits[open] summary::after {
+    content: " ▾";
+  }
+  .credits-pop {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 5;
+    width: min(560px, calc(100vw - 40px));
+    max-height: 60vh;
+    overflow: auto;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: rgba(2, 10, 10, 0.97); /* opaque: content behind must not show through */
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    text-align: left;
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .credits-pop p {
+    margin: 0 0 6px;
+  }
+  .credits-pop ul {
     list-style: none;
     padding: 0;
-    margin: 8px 0 0;
+    margin: 0;
     color: var(--text-2);
   }
   .note {
@@ -156,6 +200,10 @@ try {
     }
     .right {
       text-align: left;
+    }
+    .credits-pop {
+      right: auto;
+      left: 0;
     }
   }
 </style>

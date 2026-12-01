@@ -315,7 +315,7 @@ function announceObserver(o: ResolvedObserver): void {
       detail: {
         lon: o.lon,
         lat: o.lat,
-        label: formatObs(o.city, o.lat, o.lon, o.source !== "precise"),
+        label: formatObs(o.city, o.lat, o.lon),
       },
     }),
   );

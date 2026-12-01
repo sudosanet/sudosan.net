@@ -23,11 +23,12 @@ const SUMMARY_MS = 2000;
 const DEG = 180 / Math.PI;
 
 /** "HIMAWARI-9" → ひまわり9号 / Himawari-9; "QZS-2 (QZSS/PRN 184)" → みちびき2号機 / QZS-2. */
-export function markerName(raw: string, lang: Lang): string {
+/** Display name for a GEO/GNSS marker: the English designation (e.g. "QZS-1R", "Himawari-9"). */
+export function markerName(raw: string): string {
   const h = /HIMAWARI[-\s]?(\d+)/i.exec(raw);
-  if (h) return lang === "ja" ? `ひまわり${h[1]}号` : `Himawari-${h[1]}`;
+  if (h) return `Himawari-${h[1]}`;
   const q = /QZS[-\s]?(\d+[A-Z]?)/i.exec(raw);
-  if (q) return lang === "ja" ? `みちびき${q[1]}号機` : `QZS-${q[1]}`;
+  if (q) return `QZS-${q[1]}`;
   return raw;
 }
 
@@ -85,6 +86,8 @@ export function createExplore(d: ExploreDeps) {
   let starNames: StarNameEntry[] | null = null;
 
   // ── enter / exit ───────────────────────────────────────────────────────────────────────
+  const hud = document.querySelector<HTMLElement>("[data-hud]");
+  let hudObserver: ResizeObserver | null = null;
   const enter = (opts: ExploreTarget = {}) => {
     trigger = opts.trigger ?? exploreBtn;
     const { alt, az } = opts;
@@ -98,6 +101,13 @@ export function createExplore(d: ExploreDeps) {
         pushed = true;
       }
       document.documentElement.classList.add("sky-explore");
+      // Explore controls sit below the (fixed) HUD, whose height varies (airless note, wrapping).
+      if (hud && root) {
+        hudObserver ??= new ResizeObserver(() => {
+          root.style.setProperty("--hud-h", `${hud.getBoundingClientRect().height}px`);
+        });
+        hudObserver.observe(hud);
+      }
       for (const el of content) el.inert = true;
       gsap.to(content, { autoAlpha: 0, duration: 0.3, ease: "power1.out" });
       if (root) root.hidden = false;
@@ -118,6 +128,7 @@ export function createExplore(d: ExploreDeps) {
     pushed = false;
     target = null;
     closePanel();
+    hudObserver?.disconnect();
     document.documentElement.classList.remove("sky-explore");
     for (const el of content) el.inert = false;
     // Visible immediately (focus needs it), opacity eases back in.
@@ -380,16 +391,10 @@ export function createExplore(d: ExploreDeps) {
         fovOut.textContent = `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
       const seen = new Set<string>();
       placed.length = 0;
-      for (const s of d.satellites.labels()) place(`s${s.norad}`, s.dir, s.name, "", { ctx }, seen);
+      for (const s of d.satellites.labels())
+        place(`s${s.norad}`, s.dir, s.name, "xl-sat", { ctx }, seen);
       for (const m of d.satellites.markers()) {
-        place(
-          `m${m.norad}`,
-          horDir(m.alt, m.az),
-          markerName(m.name, lang),
-          "xl-marker",
-          { ctx },
-          seen,
-        );
+        place(`m${m.norad}`, horDir(m.alt, m.az), markerName(m.name), "xl-marker", { ctx }, seen);
       }
       if (target) place("target", target.dir, target.label, "xl-target", { ctx }, seen);
       const sd = selectedDir(frame);

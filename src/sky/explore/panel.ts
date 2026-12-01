@@ -24,6 +24,8 @@ export interface PanelContent {
   type: string;
   title: string;
   rows: [string, string][];
+  /** Satellites get the "cyber" display font for their designation. */
+  cyber?: boolean;
 }
 
 export interface PanelDeps {
@@ -274,7 +276,7 @@ export async function describePick(
             : tr("panel.none"),
         ]);
       } else rows.push(altAzRow(alt, az, lang));
-      return { type: tr("panel.type.satellite"), title: name, rows };
+      return { type: tr("panel.type.satellite"), title: name, rows, cyber: true };
     }
     case "comet": {
       const name = String((hit.data as { name?: string } | undefined)?.name ?? hit.key);
@@ -299,7 +301,10 @@ export function renderPanel(root: HTMLElement, c: PanelContent): void {
   const title = root.querySelector<HTMLElement>("[data-panel-title]");
   const rows = root.querySelector<HTMLElement>("[data-panel-rows]");
   if (type) type.textContent = c.type;
-  if (title) title.textContent = c.title;
+  if (title) {
+    title.textContent = c.title;
+    title.classList.toggle("cyber", !!c.cyber);
+  }
   if (rows) {
     rows.replaceChildren();
     for (const [k, v] of c.rows) {

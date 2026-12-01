@@ -72,7 +72,7 @@ const { lang } = Astro.props;
   }
   .explore-top {
     position: absolute;
-    top: 96px;
+    top: calc(var(--hud-h, 92px) + 12px);
     right: 40px;
     left: 40px;
     display: flex;
@@ -133,7 +133,7 @@ const { lang } = Astro.props;
   }
   .explore-panel {
     position: absolute;
-    top: 150px;
+    top: calc(var(--hud-h, 92px) + 66px);
     right: 40px;
     width: min(360px, calc(100vw - 40px));
     max-height: calc(100vh - 300px);
@@ -188,6 +188,22 @@ const { lang } = Astro.props;
     text-shadow: 0 0 3px #000;
     will-change: transform;
   }
+  /* Satellites: a "cyber" code face, slightly larger and tracked out. */
+  .explore-labels :global(.xl-sat),
+  .explore-labels :global(.xl-marker) {
+    font-family: var(--font-cyber);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .panel-title:global(.cyber) {
+    font-family: var(--font-cyber);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-hi);
+  }
   .explore-labels :global(.xl-marker::before) {
     content: "+ ";
   }
@@ -204,7 +220,7 @@ const { lang } = Astro.props;
   }
   @media (max-width: 767px) {
     .explore-top {
-      top: 120px;
+      top: calc(var(--hud-h, 120px) + 8px);
       left: 20px;
       right: 20px;
     }

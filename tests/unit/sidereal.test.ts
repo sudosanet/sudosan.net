@@ -16,7 +16,7 @@ describe("sidereal", () => {
   });
   it("formats", () => {
     expect(formatHms(1.5)).toBe("01:30:00");
-    expect(formatObs("Saitama", 35.861, 139.645, true)).toBe("≈SAITAMA 35.86N 139.65E");
-    expect(formatObs("Lima", -12.05, -77.04, false)).toBe("LIMA 12.05S 77.04W");
+    expect(formatObs("Saitama", 35.861, 139.645)).toBe("SAITAMA 35.86N 139.65E");
+    expect(formatObs("Lima", -12.05, -77.04)).toBe("LIMA 12.05S 77.04W");
   });
 });
