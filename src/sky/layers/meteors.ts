@@ -1,21 +1,31 @@
 /**
- * Meteors (SPEC §5.4): only while a shower from `meteor-showers.json` is active on the sim
- * date. Off under reduced motion and in daylight/bright twilight.
+ * Meteors (SPEC §5.4 + user request 2026-12-01: rare sporadic meteors, physically plausible).
+ * Off under reduced motion, in daylight/bright twilight and in the airless daytime sky.
  *
- * Model (kept deliberately simple):
- *   activity  ZHR(t) = ZHR · 10^(−B·|t − peak| [days]), B = 0.25/day (IMO-style exponential
- *             profile; good enough for a background), limited to the IMO activity window.
- *   rate      meteors per hour drawn in the VIEW = ZHR(t) · sin(radiant alt) · darkness ·
- *             r^(lim − 6.5). This is the whole-sky hourly rate concentrated into the view,
- *             i.e. ≈ 4× what a real observer would see in a 70° field — a mild, documented
- *             exaggeration so a visitor during a major shower actually sees some.
- *   path      starts at a random point in view, moves away from the radiant along the great
- *             circle; length ∝ sin(angular distance from radiant) (foreshortening), duration
- *             0.3–0.9 s, magnitude drawn from the population index r (P(m) ∝ r^m).
- * Rendering: ≤ MAX_LIVE quads in one dynamic BufferGeometry (additive), rebuilt per frame on
- * the CPU — a handful of vertices, no per-frame allocation.
+ * Sources
+ *   showers   `meteor-showers.json`: ZHR(t) = ZHR · 10^(−0.25·|t − peak| [d]) inside the IMO
+ *             activity window; radiant with daily drift; V∞ and population index r per shower.
+ *   sporadic  always: whole-sky hourly rate 3 (evening) … 10 (pre-dawn), following the altitude of
+ *             the apex of Earth's way (ecliptic longitude λ☉ − 90°). Radiants are drawn on the
+ *             sphere weighted toward the apex; apex meteors are fast (≈ 55–70 km/s), the rest
+ *             slow (≈ 20–35 km/s). r = 3.0.
+ *   Rate drawn in the VIEW = hourly rate · sin(radiant alt)⁺ · r^(lim − 6.5) — the whole-sky rate
+ *   concentrated into the view (a documented, mild exaggeration so visitors actually see some).
+ *
+ * Physics of one meteor (flat-Earth geometry, ablation height H ≈ 100 km)
+ *   distance      D = H / sin(alt)  (≤ 1000 km)
+ *   angular speed ω = v · sin ε / D   (ε = angle from the radiant)  → 3…40 °/s
+ *   luminous path ℓ = 10…40 km (longer for brighter / slower)      → duration ℓ / v ≈ 0.2…2 s
+ *   magnitude     drawn from P(m) ∝ r^m on [−4, lim]; + extinction K_V(X − 1) + 5·log10(D/100)
+ *   light curve   I(f) ∝ f^1.6 (1 − f)^1.0 (peaks ≈ 60 % along the path), plus rare terminal flares
+ *   colour        slow: Na-orange tint; fast: Mg/O green-blue tint; brighter ⇒ more colour
+ *   train         meteors brighter than −1 leave a faint green persistent train (≈ 1–2.5 s) that
+ *                 widens as it fades
+ * Rendering: tapered quads (≤ MAX_LIVE meteors × SEG) in one dynamic BufferGeometry (additive),
+ * with a Gaussian cross-profile so the head reads as a moving point, not a ribbon.
  */
-import { attribute, vec4 } from "three/tsl";
+import * as Astronomy from "astronomy-engine";
+import { attribute, exp, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
 import {
   AdditiveBlending,
@@ -28,7 +38,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { SkyFrame } from "../astro/types";
-import { pxPerRadian, thresholdPeak } from "./psf";
+import { K_V, pxPerRadian, thresholdPeak } from "./psf";
 import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
 
@@ -50,8 +60,10 @@ export interface MeteorShowerFile {
 const DAY = 86_400_000;
 const DEG = Math.PI / 180;
 const B_PER_DAY = 0.25;
-const MAX_LIVE = 8;
-const SEG = 6; // quads per streak (tail fade resolution)
+const MAX_LIVE = 6;
+const SEG = 14; // quads per streak
+const H_KM = 100;
+const SPORADIC_R = 3.0;
 
 /** The strongest shower active at `date`, with its current ZHR and radiant (J2000, deg). */
 export function activeShower(
@@ -81,17 +93,70 @@ export function activeShower(
   return best;
 }
 
+/** Sporadic whole-sky hourly rate from the apex altitude (deg): ≈ 3 in the evening, 10 at dawn. */
+export function sporadicHourlyRate(apexAltDeg: number): number {
+  const k = (1 + Math.sin(apexAltDeg * DEG)) / 2;
+  return 3 + 7 * k ** 1.5;
+}
+
+/** Observer–meteor distance (km) for a meteor at altitude `altDeg` (flat Earth, H = 100 km). */
+export function meteorDistanceKm(altDeg: number): number {
+  return Math.min(1000, H_KM / Math.max(Math.sin(altDeg * DEG), 0.1));
+}
+
+/** Angular speed (deg/s) of a meteor of speed v (km/s), ε° from its radiant, at altitude alt°. */
+export function meteorAngularSpeed(vKms: number, epsDeg: number, altDeg: number): number {
+  return (vKms * Math.sin(epsDeg * DEG)) / meteorDistanceKm(altDeg) / DEG;
+}
+
+/** Normalised light curve (0 at both ends, 1 at the peak ≈ 0.62 along the path). */
+export function meteorLightCurve(f: number): number {
+  if (f <= 0 || f >= 1) return 0;
+  const a = 1.6;
+  const b = 1.0;
+  const fp = a / (a + b);
+  const norm = fp ** a * (1 - fp) ** b;
+  return (f ** a * (1 - f) ** b) / norm;
+}
+
+/** Head colour (linear RGB, luminance ≈ 1) from speed (km/s) and peak magnitude. */
+export function meteorColor(vKms: number, mag: number): [number, number, number] {
+  // 0 = slow (Na orange) … 1 = fast (Mg/O green-blue).
+  const t = Math.min(1, Math.max(0, (vKms - 25) / 40));
+  const slow: [number, number, number] = [1.18, 0.95, 0.62];
+  const fast: [number, number, number] = [0.82, 1.06, 1.05];
+  // Bright meteors show their colour; faint ones read white.
+  const sat = Math.min(1, Math.max(0.15, (2.5 - mag) / 5));
+  const c = slow.map((s, i) => s + (fast[i] - s) * t) as [number, number, number];
+  return c.map((x) => 1 + (x - 1) * sat) as [number, number, number];
+}
+
 interface Live {
-  /** Unit vectors (world): start of path and direction of motion (tangent, unit). */
-  p0: Vector3;
+  p0: Vector3; // world unit vector at the start of the luminous path
   axis: Vector3; // rotation axis (radiant × p0), unit
   lengthRad: number;
   duration: number;
   age: number;
-  peak: number;
+  peak: number; // scene-linear peak of the head
+  color: [number, number, number];
+  /** Tail length as a fraction of the path (visual persistence ≈ 0.25 s of motion). */
+  tailFrac: number;
+  flare: number; // 0 or the fraction where a terminal flare happens
+  train: boolean;
+  trainAge: number; // < 0 while the meteor is still burning
+  trainLife: number;
 }
 
 export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer {
+  // Dev hook (like ?skytime): ?skymeteors=N multiplies all rates, for visual checks.
+  const devBoost = (() => {
+    try {
+      const v = Number(new URLSearchParams(location.search).get("skymeteors"));
+      return Number.isFinite(v) && v > 0 ? Math.min(v, 2000) : 1;
+    } catch {
+      return 1;
+    }
+  })();
   let file: MeteorShowerFile | null = null;
   void showers.then((f) => {
     file = f;
@@ -100,16 +165,19 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
   const verts = MAX_LIVE * SEG * 4;
   const pos = new Float32Array(verts * 3);
   const col = new Float32Array(verts * 3);
+  const across = new Float32Array(verts);
   const idx = new Uint16Array(MAX_LIVE * SEG * 6);
   for (let q = 0; q < MAX_LIVE * SEG; q++) {
     const v = q * 4;
     idx.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], q * 6);
+    across.set([-1, 1, -1, 1], v);
   }
   const geo = new BufferGeometry();
   const posAttr = new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage);
   const colAttr = new BufferAttribute(col, 3).setUsage(DynamicDrawUsage);
   geo.setAttribute("position", posAttr);
   geo.setAttribute("meteorColor", colAttr);
+  geo.setAttribute("meteorAcross", new BufferAttribute(across, 1));
   geo.setIndex(new BufferAttribute(idx, 1));
   geo.setDrawRange(0, 0);
 
@@ -119,7 +187,13 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
     depthTest: true,
     blending: AdditiveBlending,
   });
-  mat.colorNode = vec4(attribute("meteorColor", "vec3") as unknown as Node<"vec3">, 1);
+  const a = attribute("meteorAcross", "float") as unknown as Node<"float">;
+  // Gaussian cross-profile (σ ≈ 0.38 of the half-width): a thin bright core with soft sides.
+  const profile = exp(a.mul(a).mul(-3.5));
+  mat.colorNode = vec4(
+    (attribute("meteorColor", "vec3") as unknown as Node<"vec3">).mul(profile),
+    1,
+  );
   const mesh = new Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 23;
@@ -128,34 +202,82 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
   const live: Live[] = [];
   const m4 = new Matrix4();
   const radiant = new Vector3();
+  const apex = new Vector3();
   const tmp = new Vector3();
   const head = new Vector3();
   const tail = new Vector3();
   const side = new Vector3();
   const ndc = new Vector3();
+  let apexAt = Number.NaN;
 
-  const spawn = (ctx: FrameContext, r: number, lim: number) => {
+  const eqjDir = (raDeg: number, decDeg: number, out: Vector3) =>
+    out
+      .set(
+        Math.cos(decDeg * DEG) * Math.cos(raDeg * DEG),
+        Math.cos(decDeg * DEG) * Math.sin(raDeg * DEG),
+        Math.sin(decDeg * DEG),
+      )
+      .applyMatrix4(m4)
+      .normalize();
+
+  /** Apex of Earth's way (EQJ unit vector), refreshed every 10 sim minutes. */
+  const apexEqj = new Vector3();
+  const updateApex = (date: Date) => {
+    const t = date.getTime();
+    if (Math.abs(t - apexAt) < 600_000) return;
+    apexAt = t;
+    const elon = Astronomy.SunPosition(date).elon - 90;
+    const eps = 23.4393 * DEG;
+    const l = elon * DEG;
+    // Ecliptic (β = 0) → equatorial J2000.
+    apexEqj.set(Math.cos(l), Math.sin(l) * Math.cos(eps), Math.sin(l) * Math.sin(eps));
+  };
+
+  const spawn = (ctx: FrameContext, rad: Vector3, vKms: number, r: number, lim: number): void => {
     // Random point in view (NDC → world direction).
     ndc.set(Math.random() * 2 - 1, Math.random() * 2 - 1, 0.5).unproject(ctx.camera);
     const p0 = ndc.clone().sub(ctx.camera.position).normalize();
-    if (p0.y < Math.sin(3 * DEG)) return;
-    const dist = Math.acos(Math.min(1, Math.max(-1, p0.dot(radiant))));
-    if (dist < 3 * DEG) return;
-    const axis = tmp.crossVectors(radiant, p0).normalize().clone();
-    // Population index: P(m) ∝ r^m on [−2, 4.5] → inverse CDF.
+    const altDeg = Math.asin(Math.min(1, Math.max(-1, p0.y))) / DEG;
+    if (altDeg < 4) return;
+    const eps = Math.acos(Math.min(1, Math.max(-1, p0.dot(rad))));
+    if (eps < 3 * DEG) return;
+    const axis = tmp.crossVectors(rad, p0).normalize().clone();
+    const D = meteorDistanceKm(altDeg);
+    // Magnitude from the population index on [−4, lim] (inverse CDF of P(m) ∝ r^m).
     const lr = Math.log(r);
-    const lo = -2;
-    const hi = Math.min(4.5, lim);
+    const lo = -4;
+    const hi = Math.min(5, lim);
     const u = Math.random();
-    const m = Math.log(Math.exp(lr * lo) + u * (Math.exp(lr * hi) - Math.exp(lr * lo))) / lr;
-    const peak = Math.min(thresholdPeak(lim) * 10 ** (0.4 * (lim - m)) * 0.6, 30);
+    const mAbs = Math.log(Math.exp(lr * lo) + u * (Math.exp(lr * hi) - Math.exp(lr * lo))) / lr;
+    const X = 1 / Math.max(Math.sin(altDeg * DEG), 0.05);
+    const m = mAbs + K_V * (Math.min(X, 20) - 1) + 5 * Math.log10(D / H_KM);
+    if (m > lim) return;
+    // Luminous path: brighter and slower meteors penetrate further.
+    const pathKm =
+      Math.min(45, 12 + Math.random() * 14 + Math.max(0, 2 - mAbs) * 4) * (vKms < 35 ? 1.2 : 1);
+    const duration = pathKm / vKms;
+    const omega = meteorAngularSpeed(vKms, eps / DEG, altDeg) * DEG; // rad/s
+    let lengthRad = omega * duration;
+    // Keep the path above the horizon.
+    for (let k = 0; k < 4; k++) {
+      head.copy(p0).applyAxisAngle(axis, lengthRad);
+      if (head.y > Math.sin(1 * DEG)) break;
+      lengthRad *= 0.6;
+    }
+    const peak = Math.min(thresholdPeak(lim) * 10 ** (0.4 * (lim - m)) * 0.6, 10);
     live.push({
       p0,
       axis,
-      lengthRad: (6 + Math.random() * 20) * DEG * Math.sin(dist),
-      duration: 0.3 + Math.random() * 0.6,
+      lengthRad,
+      duration: Math.max(0.15, duration),
       age: 0,
       peak,
+      color: meteorColor(vKms, m),
+      tailFrac: Math.min(0.6, 0.25 / Math.max(0.15, duration)),
+      flare: Math.random() < 0.15 ? 0.7 + Math.random() * 0.25 : 0,
+      train: m < -1,
+      trainAge: -1,
+      trainLife: 1 + Math.min(1.5, (-1 - m) * 0.5),
     });
   };
 
@@ -169,62 +291,130 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
     update(frame: SkyFrame, ctx: FrameContext) {
       const dt = Math.min(ctx.dt, 0.1);
       // Meteors need air to burn in: none in the airless daytime sky.
-      const enabled = !!file && !ctx.reducedMotion && frame.darkness > 0.3 && frame.airless < 0.5;
-      if (enabled && file) {
-        const a = activeShower(file, frame.date);
-        if (a && live.length < MAX_LIVE) {
-          const ra = a.ra * DEG;
-          const dec = a.dec * DEG;
-          m4.fromArray(frame.eqjToHor);
-          radiant
-            .set(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec))
-            .applyMatrix4(m4)
-            .normalize();
+      const enabled = !ctx.reducedMotion && frame.darkness > 0.3 && frame.airless < 0.5;
+      m4.fromArray(frame.eqjToHor);
+      if (enabled && live.length < MAX_LIVE) {
+        const lim = frame.limitingMag;
+        // Showers.
+        const a = file ? activeShower(file, frame.date) : null;
+        if (a) {
+          eqjDir(a.ra, a.dec, radiant);
           const sinAlt = radiant.y;
           if (sinAlt > 0) {
-            const lim = frame.limitingMag;
             const perHour = a.zhr * sinAlt * frame.darkness * a.shower.r ** (lim - 6.5);
-            if (Math.random() < (perHour / 3600) * dt) spawn(ctx, a.shower.r, lim);
+            if (Math.random() < ((perHour * devBoost) / 3600) * dt)
+              spawn(ctx, radiant.clone(), a.shower.velocity, a.shower.r, lim);
+          }
+        }
+        // Sporadics.
+        updateApex(frame.date);
+        apex.copy(apexEqj).applyMatrix4(m4).normalize();
+        const apexAlt = Math.asin(Math.min(1, Math.max(-1, apex.y))) / DEG;
+        const perHour = sporadicHourlyRate(apexAlt) * frame.darkness * SPORADIC_R ** (lim - 6.5);
+        if (Math.random() < ((perHour * devBoost) / 3600) * dt) {
+          // Radiant: random on the sphere, weighted toward the apex; must be above −10°.
+          for (let k = 0; k < 8; k++) {
+            const z = Math.random() * 2 - 1;
+            const ph = Math.random() * 2 * Math.PI;
+            const s = Math.sqrt(1 - z * z);
+            radiant.set(s * Math.cos(ph), z, s * Math.sin(ph));
+            const c = radiant.dot(apex);
+            if (radiant.y < Math.sin(-10 * DEG) || Math.random() > (1 + c) / 2) continue;
+            const w = ((1 + c) / 2) ** 2;
+            const v = 20 + 45 * w + (Math.random() - 0.5) * 10;
+            // Radiant below the horizon still works (meteors climb up from it).
+            spawn(ctx, radiant.clone(), Math.min(71, Math.max(12, v)), SPORADIC_R, lim);
+            break;
           }
         }
       }
 
       // Age + build quads.
-      const halfW = (0.9 / pxPerRadian(ctx)) * SKY_RADIUS; // ≈ 1.8 CSS px wide
+      const pxRad = pxPerRadian(ctx);
       let q = 0;
       for (let i = live.length - 1; i >= 0; i--) {
         const l = live[i];
         l.age += dt;
-        if (l.age >= l.duration) live.splice(i, 1);
+        if (l.age >= l.duration) {
+          if (l.train) l.trainAge = l.age - l.duration;
+          if (!l.train || l.trainAge >= l.trainLife) live.splice(i, 1);
+        }
       }
+      const quad = (
+        pa: Vector3,
+        pb: Vector3,
+        ia: number,
+        ib: number,
+        wa: number,
+        wb: number,
+        c: [number, number, number],
+      ) => {
+        if (q >= MAX_LIVE * SEG) return;
+        side.crossVectors(pb, tmp.subVectors(pb, pa)).normalize();
+        const v = q * 4;
+        const put = (k: number, p: Vector3, w: number, sgn: number, inten: number) => {
+          const off = (w / pxRad) * SKY_RADIUS * sgn;
+          pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * off;
+          pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * off;
+          pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * off;
+          col[(v + k) * 3] = inten * c[0];
+          col[(v + k) * 3 + 1] = inten * c[1];
+          col[(v + k) * 3 + 2] = inten * c[2];
+        };
+        put(0, pa, wa, -1, ia);
+        put(1, pa, wa, 1, ia);
+        put(2, pb, wb, -1, ib);
+        put(3, pb, wb, 1, ib);
+        q++;
+      };
+      const TRAIN: [number, number, number] = [0.55, 1.15, 0.8];
       for (const l of live) {
-        const f = l.age / l.duration;
-        // Brightness: quick rise, slower decay; train trails the head by 35% of the path.
-        const env = Math.min(1, f / 0.15) * (1 - f) ** 0.7;
-        const fHead = f;
-        const fTail = Math.max(0, f - 0.35);
-        for (let s = 0; s < SEG; s++) {
-          const fa = fTail + ((fHead - fTail) * s) / SEG;
-          const fb = fTail + ((fHead - fTail) * (s + 1)) / SEG;
-          along(l, fa, tail);
-          along(l, fb, head);
-          side.crossVectors(head, tmp.subVectors(head, tail)).normalize().multiplyScalar(halfW);
-          const ia = (l.peak * env * s) / SEG;
-          const ib = (l.peak * env * (s + 1)) / SEG;
-          const v = q * 4;
-          const put = (k: number, p: Vector3, sgn: number, inten: number) => {
-            pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * sgn;
-            pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * sgn;
-            pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * sgn;
-            col[(v + k) * 3] = inten * 0.95;
-            col[(v + k) * 3 + 1] = inten;
-            col[(v + k) * 3 + 2] = inten * 1.05;
-          };
-          put(0, tail, -1, ia);
-          put(1, tail, 1, ia);
-          put(2, head, -1, ib);
-          put(3, head, 1, ib);
-          q++;
+        if (l.age < l.duration) {
+          const f = l.age / l.duration;
+          let env = meteorLightCurve(f);
+          if (l.flare && f > l.flare) env *= 1 + 2.5 * Math.exp(-(((f - l.flare) / 0.04) ** 2));
+          const headI = l.peak * env;
+          // Head width grows a little with brightness (CSS px half-width at the head).
+          const wHead = 0.9 + 0.2 * Math.log2(Math.max(headI * 4, 1));
+          const fTail = Math.max(0, f - l.tailFrac);
+          // Rounded head: a short lead past the head that fades out (no square front edge).
+          const lead = Math.min(0.02, (wHead * 1.4) / pxRad / Math.max(l.lengthRad, 1e-4));
+          along(l, f, tail);
+          along(l, Math.min(1, f + lead), head);
+          quad(tail, head, headI, 0, wHead, wHead * 0.4, l.color);
+          for (let s = 0; s < SEG; s++) {
+            const fa = fTail + ((f - fTail) * s) / SEG;
+            const fb = fTail + ((f - fTail) * (s + 1)) / SEG;
+            along(l, fa, tail);
+            along(l, fb, head);
+            // Wake fades roughly exponentially behind the head and tapers.
+            const ka = (s / SEG) ** 1.6;
+            const kb = ((s + 1) / SEG) ** 1.6;
+            quad(
+              tail,
+              head,
+              headI * ka,
+              headI * kb,
+              wHead * (0.55 + 0.45 * ka),
+              wHead * (0.55 + 0.45 * kb),
+              l.color,
+            );
+          }
+        } else if (l.trainAge >= 0) {
+          // Persistent train along the path: fades, widens (diffusion).
+          const k = l.trainAge / l.trainLife;
+          const inten = l.peak * 0.012 * (1 - k) ** 1.5;
+          const w = 1.2 + 4 * k;
+          const n = Math.min(SEG, 8);
+          for (let s = 0; s < n; s++) {
+            const fa = 0.25 + (0.7 * s) / n;
+            const fb = 0.25 + (0.7 * (s + 1)) / n;
+            along(l, fa, tail);
+            along(l, fb, head);
+            const ia = inten * meteorLightCurve(fa);
+            const ib = inten * meteorLightCurve(fb);
+            quad(tail, head, ia, ib, w, w, TRAIN);
+          }
         }
       }
       geo.setDrawRange(0, q * 6);

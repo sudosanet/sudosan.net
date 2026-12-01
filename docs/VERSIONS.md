@@ -54,6 +54,13 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   start on the high tier and in explore; GPU ≥ 8192 textures only) with 4096/2048 versions from
   the same pass (`milkyway*.v2.webp`).
 
+- **Sporadic meteors** (user request 2026-12-01): besides active showers, rare sporadic meteors
+  at the real diurnal rate (≈ 3/h evening … 10/h pre-dawn whole-sky, from the apex altitude),
+  with physically derived angular speed (v·sin ε / D), luminous-path duration, a light curve
+  peaking ≈ 60 % along the path, speed-dependent colour (slow Na-orange, fast Mg/O green-blue),
+  extinction/distance dimming and persistent trains for meteors brighter than −1
+  (`src/sky/layers/meteors.ts`). Dev hook `?skymeteors=N` multiplies the rates.
+
 ## Dependencies
 
 | Package | Version |
