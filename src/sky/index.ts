@@ -2,12 +2,15 @@ import { formatObs } from "../lib/sidereal";
 import { computeSkyFrame, computeStarTransform } from "./astro";
 import type { SkyFrame } from "./astro/types";
 import { markStatic, setRendererLabel } from "./capability";
+import type { StarNameEntry } from "./data/stars-format";
 import { loadEvents } from "./events/client";
 import { mountEvents } from "./events-ui";
+import { createExploreControls } from "./explore/controls";
+import { createExplore } from "./explore/index";
 import { fetchComets, fetchSats, satsUrl } from "./feeds";
 import { mountFooter } from "./footer";
 import { runIntro, typeInHud } from "./intro";
-import { createLayers } from "./layers";
+import { createLayers, type SkyLayers } from "./layers";
 import { BACKGROUND_GROUPS } from "./layers/satellites";
 import type { FrameContext, Layer } from "./layers/types";
 import {
@@ -66,14 +69,14 @@ export async function boot(): Promise<void> {
     sky.applyTier(TIERS[next]);
   });
 
-  let layers: Layer[];
+  let sl: SkyLayers;
   try {
     const tier = TIERS[store.get().tier];
     // Starlink is thousands of elements; skip the download entirely on `low`.
     const groups = tier.starlinkInBackground
       ? BACKGROUND_GROUPS
       : BACKGROUND_GROUPS.filter((g) => g !== "starlink");
-    layers = await createLayers(sky, {
+    sl = await createLayers({
       satellites: { url: satsUrl(groups), observer: () => store.get().observer },
       comets: fetchComets(),
     });
@@ -83,6 +86,7 @@ export async function boot(): Promise<void> {
     markStatic();
     return;
   }
+  const layers: Layer[] = sl.list;
   for (const l of layers) sky.scene.add(l.object);
 
   // Background camera: alt 35°, south (N hemisphere) / north (S hemisphere). FOV 70° / 80° portrait.
@@ -104,6 +108,52 @@ export async function boot(): Promise<void> {
     sky.resize();
     if (store.get().mode === "background") aimCamera();
   });
+
+  // Explore mode (SPEC §5.6).
+  const controls = createExploreControls(sky.camera, canvas);
+  aimCamera(); // camera-controls' constructor resets the camera orientation
+  // biome-ignore lint/suspicious/noExplicitAny: dev/verification hook
+  if (dev.debug) (window as any).__skyControls = controls;
+  const lang = document.documentElement.lang === "ja" ? "ja" : "en";
+  let starNames: Promise<StarNameEntry[]> | null = null;
+  let namesJa: Promise<Record<string, string>> | null = null;
+  const explore = createExplore({
+    canvas,
+    controls,
+    store,
+    layers,
+    satellites: sl.satellites,
+    current: () => (frame ? { frame, ctx } : null),
+    panel: {
+      lang,
+      observer: () => ({ ...store.get().observer, elevation: 0 }),
+      stars: sl.stars,
+      starNames: () =>
+        (starNames ??= fetch("/data/starnames.v1.json")
+          .then((r) => (r.ok ? (r.json() as Promise<StarNameEntry[]>) : []))
+          .catch(() => [])),
+      namesJa: () =>
+        (namesJa ??= import("./data/names-ja.json")
+          .then((m) => m.default as Record<string, string>)
+          .catch(() => ({}))),
+      comets: fetchComets,
+      describeSat: (norad, t) => sl.satellites.describe(norad, t),
+    },
+  });
+  store.subscribe((s, changed) => {
+    if (changed !== "mode") return;
+    for (const l of layers) l.setMode?.(s.mode);
+    if (s.mode === "explore") controls.enable();
+    else {
+      controls.disable();
+      aimCamera();
+    }
+  });
+  const exploreBtn = document.querySelector<HTMLButtonElement>("[data-explore]");
+  if (exploreBtn) {
+    exploreBtn.hidden = false;
+    exploreBtn.addEventListener("click", () => explore.enter({ trigger: exploreBtn }));
+  }
 
   // Sim time ↔ HUD.
   const announceTime = (c: SimClock) =>
@@ -137,7 +187,11 @@ export async function boot(): Promise<void> {
 
   // Events (SPEC §5.8): computed in a worker for the observer, after first paint; recomputed
   // when the observer changes. Clicking one jumps the sim clock to it.
-  const eventsUi = mountEvents((e) => store.get().clock.jumpTo(new Date(e.time)));
+  const eventsUi = mountEvents((e, button) => {
+    store.get().clock.jumpTo(new Date(e.time));
+    // Turn to the event; events below the horizon still face their azimuth, just above it.
+    explore.enter({ alt: Math.max(e.alt, 8), az: e.az, label: e.name[lang], trigger: button });
+  });
   let eventsRun = 0;
   const refreshEvents = () => {
     const run = ++eventsRun;
@@ -212,6 +266,7 @@ export async function boot(): Promise<void> {
       });
       frame = { ...frame, ...st };
     }
+    if (s.mode === "explore") controls.update(dt / 1000);
     ctx.time = (now - t0) / 1000;
     ctx.dt = dt / 1000;
     ctx.exposure = intro.exposure;
@@ -219,12 +274,14 @@ export async function boot(): Promise<void> {
     ctx.tier = TIERS[s.tier];
     ctx.mode = s.mode;
     ctx.viewportHeight = canvas.clientHeight;
-    ctx.fovDeg = sky.camera.fov;
+    ctx.fovDeg = s.mode === "explore" ? controls.fov() : sky.camera.fov;
     for (const l of layers) l.update(frame, ctx);
     sky.render();
+    explore.frame(frame, ctx);
   };
 
   sky.renderer.setAnimationLoop(step);
+  if (location.hash === "#sky") explore.enter({ trigger: exploreBtn });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) sky.renderer.setAnimationLoop(null);
     else {

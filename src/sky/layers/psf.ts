@@ -89,11 +89,25 @@ export function thresholdPeak(limitingMag: number): number {
   return T_NIGHT * 10 ** (0.4 * ADAPTATION * (LIM_NIGHT - limitingMag));
 }
 
+const ZOOM_REF_FOV = 50;
+const ZOOM_BOOST_MAX = 9;
+
+/**
+ * Explore-mode zoom acts like a telescope: the limiting magnitude gains 5·log10(50°/FOV)
+ * (aperture-free "magnification" model, capped at +9 mag ≈ FOV 1°); 0 in background mode.
+ * Applied to every point layer so HYG stars, planets and Gaia sources brighten consistently.
+ */
+export function zoomLimitBoost(fovDeg: number, mode: FrameContext["mode"] = "explore"): number {
+  if (mode !== "explore" || !(fovDeg > 0)) return 0;
+  return Math.min(ZOOM_BOOST_MAX, Math.max(0, 5 * Math.log10(ZOOM_REF_FOV / fovDeg)));
+}
+
 export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: FrameContext): void {
   const lim = frame.limitingMag;
   u.threshold.value = thresholdPeak(lim);
   // Intro exposure (−4 EV → 0) shifts the effective limit: brightest stars appear first.
-  u.lim.value = lim + 2.5 * Math.log10(Math.max(ctx.exposure, 1e-4));
+  u.lim.value =
+    lim + 2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) + zoomLimitBoost(ctx.fovDeg, ctx.mode);
   u.flicker.value = ctx.reducedMotion ? 0 : 1;
   u.time.value = ctx.time;
   u.pxPerRad.value = pxPerRadian(ctx);

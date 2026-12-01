@@ -58,13 +58,15 @@ import {
 import { buildBlackbodyLUT, LUT_T_MAX, LUT_T_MIN } from "../astro/color";
 import type { SkyFrame } from "../astro/types";
 import type { DecodedStars } from "../data/stars-format";
+import { SphereGrid } from "../explore/star-grid";
+import { rayToEqj } from "./pick-util";
 import {
   createPointSourceMaterial,
   createPointUniforms,
   eyeColor,
   updatePointUniforms,
 } from "./psf";
-import type { FrameContext, Layer } from "./types";
+import type { FrameContext, Layer, PickHit } from "./types";
 import { SKY_RADIUS } from "./types";
 
 type F = Node<"float">;
@@ -202,6 +204,9 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
 
   const m4 = new Matrix4();
   let lastTier = Number.NaN;
+  let grid: SphereGrid | null = null;
+  const eqj = new Vector3();
+  const hor = new Vector3();
   return {
     name: "stars",
     object: sprite,
@@ -219,6 +224,36 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
       }
       // Nothing to draw in full daylight (every star is below the limit).
       sprite.visible = pu.lim.value > (data.mag[0] ?? 0) - 1.5;
+    },
+    pick(ray, maxAngle, frame, ctx): PickHit | null {
+      grid ??= new SphereGrid(data.positions);
+      rayToEqj(ray, frame, eqj);
+      // Pickable = currently drawn: brighter than the tier limit and the sky's limit.
+      const lim = Math.min(ctx.tier.starLimitMag, pu.lim.value + 0.5);
+      const hit = grid.nearest(
+        eqj.x,
+        eqj.y,
+        eqj.z,
+        maxAngle,
+        (i) => data.mag[i] <= lim,
+        // Prefer brighter stars when several are under the pointer.
+        (i, a) => a / maxAngle + 0.08 * data.mag[i],
+      );
+      if (hit.index < 0) return null;
+      const i = hit.index;
+      m4.fromArray(frame.eqjToHor);
+      hor
+        .set(data.positions[i * 3], data.positions[i * 3 + 1], data.positions[i * 3 + 2])
+        .applyMatrix4(m4)
+        .normalize();
+      return {
+        kind: "star",
+        key: i,
+        angle: hit.angle,
+        mag: data.mag[i],
+        dir: [hor.x, hor.y, hor.z],
+        data: { bv: data.bv[i] },
+      };
     },
     dispose() {
       mat.dispose();

@@ -39,7 +39,7 @@ const GREEK: Record<string, string> = {
 };
 
 export function bayerLabel(bf: string): string {
-  const m = /^(\d*)([A-Z][a-z]{1,2})(\d?)\s*([A-Z][a-z]{2})$/.exec(bf.trim());
+  const m = /^(\d*)([A-Z][a-z]{1,2})(\d?)\s*([A-Z][A-Za-z]{2})$/.exec(bf.trim());
   if (!m) return bf.trim();
   const g = GREEK[m[2]];
   if (!g) return bf.trim();

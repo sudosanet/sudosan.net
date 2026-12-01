@@ -41,7 +41,7 @@ export function parseGroupsParam(param: string | null): SatGroup[] | null {
  */
 export function looksLikeSatRecord(text: string | null, group: SatGroup): text is string {
   return (
-    text !== null &&
+    typeof text === "string" &&
     text.startsWith(`{"group":"${group}","fetchedAt":"`) &&
     text.includes(`"omm":[`) &&
     text.endsWith("]}")

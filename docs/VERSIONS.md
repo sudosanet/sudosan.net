@@ -38,6 +38,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | comlink | 4.4.2 |
 | @fontsource/jetbrains-mono | 5.3.0 |
 | @fontsource/noto-sans-jp | 5.3.1 |
+| @hscmap/healpix | 1.4.12 (runtime: Gaia HiPS tile selection `query_disc_inclusive_nest`/`pix2vec_nest`, §5.7; also `ang2pix_nest` in the Milky Way pipeline) |
 
 ## Dev dependencies
 
@@ -55,7 +56,6 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | fontkit / @types/fontkit | 2.0.4 / 2.0.9 | text → paths for OGP |
 | csv-parse | 7.0.3 | HYG CSV parsing |
 | tar | 7.5.23 | tzdata extraction |
-| @hscmap/healpix | 1.4.12 | HEALPix `ang2pix_nest` for the Milky Way pipeline (also candidate for Gaia HiPS, §5.7) |
 
 ## External tools (build-time, via Docker)
 

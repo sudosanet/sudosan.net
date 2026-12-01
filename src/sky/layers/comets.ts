@@ -26,6 +26,7 @@ import {
 import { cometHelioEqj, cometState } from "../astro/comets";
 import type { SkyFrame } from "../astro/types";
 import type { CometElements, CometsResponse } from "../data/feeds";
+import { angleBetween } from "./pick-util";
 import {
   createPointSourceMaterial,
   createPointUniforms,
@@ -34,7 +35,7 @@ import {
   updatePointUniforms,
 } from "./psf";
 import { refractNode } from "./stars";
-import type { FrameContext, Layer } from "./types";
+import type { FrameContext, Layer, PickHit } from "./types";
 import { SKY_RADIUS } from "./types";
 
 const MAX_DRAWN = 8;
@@ -228,6 +229,25 @@ export function createComets(feed: Promise<CometsResponse | null>): Layer {
         colAttr.needsUpdate = true;
       }
       tails.visible = q > 0;
+    },
+    pick(ray, maxAngle): PickHit | null {
+      if (!group.visible) return null;
+      let best: PickHit | null = null;
+      drawn.forEach((d, i) => {
+        if (d.mag > pu.lim.value + 0.5 || a0[i * 4 + 1] < -0.02) return;
+        const dir: [number, number, number] = [a0[i * 4], a0[i * 4 + 1], a0[i * 4 + 2]];
+        const angle = angleBetween(ray, dir);
+        if (angle > maxAngle || (best && angle >= best.angle)) return;
+        best = {
+          kind: "comet",
+          key: d.c.designation,
+          angle,
+          mag: d.mag,
+          dir,
+          data: { name: d.c.name, designation: d.c.designation },
+        };
+      });
+      return best;
     },
     dispose() {
       headMat.dispose();

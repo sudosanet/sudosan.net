@@ -16,7 +16,7 @@ export default defineConfig({
         "img-src 'self' data: blob:",
         "media-src 'self'",
         "font-src 'self'",
-        "connect-src 'self' https://cloudflareinsights.com",
+        "connect-src 'self' https://cloudflareinsights.com https://hipscat.cds.unistra.fr",
         "worker-src 'self' blob:",
         "base-uri 'self'",
         "form-action 'self'",

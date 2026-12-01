@@ -3,39 +3,113 @@
  * The main thread asks for one sample per integer sim second; the GPU interpolates.
  * Output per satellite: horizontal world unit vector (x, y, z) + estimated magnitude
  * (99 = not drawable: below the horizon, in Earth's shadow, or not naked-eye class).
+ * Explore mode (SPEC §5.6) also uses it for GEO/QZSS markers and the satellite info panel.
  */
 import { expose, transfer } from "comlink";
-import { observeSat, obsInstant, type SatInfo, satInfoFromOmm } from "../astro/satellites";
+import {
+  type ObsInstant,
+  observeSat,
+  obsInstant,
+  type SatInfo,
+  satInfoFromOmm,
+} from "../astro/satellites";
 import { mergeSatGroups, type Omm, type SatGroup, type SatsBundle } from "../data/feeds";
 
 const RAD = Math.PI / 180;
 export const HIDDEN_MAG = 99;
 
 let sats: SatInfo[] = [];
+let markers: SatInfo[] = [];
+
+export interface SatIndex {
+  norad: number[];
+  group: SatGroup[];
+  name: string[];
+}
+
+export interface MarkerSample {
+  norad: number;
+  name: string;
+  group: SatGroup;
+  alt: number;
+  az: number;
+}
+
+export interface SatDescription {
+  norad: number;
+  name: string;
+  group: SatGroup;
+  alt: number;
+  az: number;
+  heightKm: number;
+  rangeKm: number;
+  sunlit: boolean;
+  mag: number | null;
+  /** Next visible pass (max alt ≥ 10°, sunlit, observer Sun ≤ −6°) within 3 days. */
+  nextPass: { time: number; maxAlt: number } | null;
+}
+
+async function fetchBundle(url: string): Promise<(Omm & { group: SatGroup })[]> {
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  const bundle = (await res.json()) as SatsBundle;
+  return mergeSatGroups(bundle.records ?? []).sats;
+}
+
+function build(omm: (Omm & { group: SatGroup })[]): SatInfo[] {
+  const out: SatInfo[] = [];
+  for (const o of omm) {
+    const s = satInfoFromOmm(o);
+    if (s) out.push(s);
+  }
+  return out;
+}
+
+const indexOf = (list: SatInfo[]): SatIndex => ({
+  norad: list.map((s) => s.norad),
+  group: list.map((s) => s.group),
+  name: list.map((s) => s.name),
+});
+
+/** Sun altitude (deg) for the observer, from satellite.js' Sun vector (good to ~0.1°). */
+function sunAltDeg(t: ObsInstant): number {
+  const AU = 149_597_870.7;
+  const sx = t.sunEciAu.x * AU - t.obsEci.x;
+  const sy = t.sunEciAu.y * AU - t.obsEci.y;
+  const sz = t.sunEciAu.z * AU - t.obsEci.z;
+  // Local "up" ≈ geodetic normal: (cos φ cos(θ), cos φ sin(θ), sin φ) with θ = GMST + λ.
+  const th = t.gmst + t.geo.longitude;
+  const ux = Math.cos(t.geo.latitude) * Math.cos(th);
+  const uy = Math.cos(t.geo.latitude) * Math.sin(th);
+  const uz = Math.sin(t.geo.latitude);
+  return Math.asin((sx * ux + sy * uy + sz * uz) / Math.hypot(sx, sy, sz)) / RAD;
+}
 
 const api = {
   /**
    * Fetch `/api/sats.json` here (not on the main thread: the Starlink payload is ~5 MB of
-   * JSON) and build satrecs. Returns NORAD ids in buffer order; empty on any failure.
+   * JSON) and build satrecs. Returns ids/names in buffer order; empty on any failure.
    */
-  async load(url: string): Promise<{ norad: number[]; group: SatGroup[] }> {
+  async load(url: string): Promise<SatIndex> {
     try {
-      const res = await fetch(url);
-      if (!res.ok) return api.init([]);
-      const bundle = (await res.json()) as SatsBundle;
-      return api.init(mergeSatGroups(bundle.records ?? []).sats);
+      sats = build(await fetchBundle(url));
     } catch {
-      return api.init([]);
+      sats = [];
     }
+    return indexOf(sats);
   },
-  /** Build satrecs. Returns the NORAD ids in buffer order (invalid elements are dropped). */
-  init(omm: (Omm & { group: SatGroup })[]): { norad: number[]; group: SatGroup[] } {
-    sats = [];
-    for (const o of omm) {
-      const s = satInfoFromOmm(o);
-      if (s) sats.push(s);
+  /** Load GEO/QZSS (explore-mode markers; not naked-eye, drawn regardless of sunlight). */
+  async loadMarkers(url: string): Promise<number> {
+    try {
+      markers = build(await fetchBundle(url));
+    } catch {
+      markers = [];
     }
-    return { norad: sats.map((s) => s.norad), group: sats.map((s) => s.group) };
+    return markers.length;
+  },
+  init(omm: (Omm & { group: SatGroup })[]): SatIndex {
+    sats = build(omm);
+    return indexOf(sats);
   },
   /**
    * Sample all satellites at `timeMs` for the observer. Groups in `hide` are skipped
@@ -60,6 +134,51 @@ const api = {
       out[i * 4 + 3] = o.mag;
     }
     return transfer(out, [out.buffer]);
+  },
+  sampleMarkers(timeMs: number, lat: number, lon: number): MarkerSample[] {
+    const t = obsInstant(new Date(timeMs), { lat, lon, elevation: 0 });
+    const out: MarkerSample[] = [];
+    for (const s of markers) {
+      const o = observeSat(s, t);
+      if (o && o.alt > -2)
+        out.push({ norad: s.norad, name: s.name, group: s.group, alt: o.alt, az: o.az });
+    }
+    return out;
+  },
+  describe(norad: number, timeMs: number, lat: number, lon: number): SatDescription | null {
+    const s = sats.find((x) => x.norad === norad) ?? markers.find((x) => x.norad === norad);
+    if (!s) return null;
+    const obs = { lat, lon, elevation: 0 };
+    const o = observeSat(s, obsInstant(new Date(timeMs), obs));
+    if (!o) return null;
+    let nextPass: SatDescription["nextPass"] = null;
+    if (Number.isFinite(s.stdMag)) {
+      // 30-s scan over 3 days; best visible sample per pass, first pass ≥ 10°.
+      let best: { time: number; maxAlt: number } | null = null;
+      for (let ms = timeMs; ms < timeMs + 3 * 86_400_000; ms += 30_000) {
+        const t = obsInstant(new Date(ms), obs);
+        const p = observeSat(s, t, 0);
+        if (p && p.alt >= 0 && p.sunlit && sunAltDeg(t) <= -6) {
+          if (!best || p.alt > best.maxAlt) best = { time: ms, maxAlt: p.alt };
+        } else if (best) {
+          if (best.maxAlt >= 10) break;
+          best = null;
+        }
+      }
+      nextPass = best && best.maxAlt >= 10 ? best : null;
+    }
+    return {
+      norad: s.norad,
+      name: s.name,
+      group: s.group,
+      alt: o.alt,
+      az: o.az,
+      heightKm: o.heightKm,
+      rangeKm: o.rangeKm,
+      sunlit: o.sunlit,
+      mag: Number.isFinite(o.mag) ? o.mag : null,
+      nextPass,
+    };
   },
 };
 

@@ -10,9 +10,19 @@ describe("SimClock", () => {
     wall += 1000;
     expect(c.now().getTime()).toBe(5_001_000);
     expect(c.mode).toBe("jump");
+    // Scrub is centred on the jumped-to time and clamped to ±12 h.
     c.scrub(30);
-    expect(c.now().getTime()).toBe(wall + 12 * 3_600_000);
+    expect(c.now().getTime()).toBe(5_001_000 + 12 * 3_600_000);
+    expect(c.mode).toBe("scrub");
+    expect(c.scrubHours).toBe(12);
+    c.scrub(0);
+    expect(c.mode).toBe("jump");
+    expect(c.now().getTime()).toBe(5_001_000);
     c.live();
     expect(c.now().getTime()).toBe(wall);
+    c.scrub(-1);
+    expect(c.now().getTime()).toBe(wall - 3_600_000);
+    c.scrub(0);
+    expect(c.mode).toBe("live");
   });
 });

@@ -1,8 +1,7 @@
 /**
  * Footer NEXT EVENT (SPEC §5.8): the next visible event first, then "more" with 5 others.
- * Each entry is a real <button>; clicking jumps the sim clock to the event time (the HUD then
- * shows the sim time and a LIVE button). Explore mode (Phase 4) also turns the camera; this
- * module announces `sky:event` with the event so it can.
+ * Each entry is a real <button>; clicking jumps the sim clock to the event time and opens
+ * explore mode facing the event with its label (SPEC §5.8). Also announces `sky:event`.
  */
 import { type Lang, t } from "../i18n";
 import type { SkyEvent } from "./events/types";
@@ -31,7 +30,7 @@ export function pickEvents(events: SkyEvent[], now: Date): { next?: SkyEvent; mo
   return { next, more: upcoming.filter((e) => e !== next).slice(0, MORE) };
 }
 
-export function mountEvents(onJump: (e: SkyEvent) => void) {
+export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => void) {
   const host = document.querySelector<HTMLElement>("[data-next-event]");
   const lang: Lang = document.documentElement.lang === "ja" ? "ja" : "en";
   if (host) host.textContent = t(lang, "footer.events.loading");
@@ -57,7 +56,7 @@ export function mountEvents(onJump: (e: SkyEvent) => void) {
       b.appendChild(d);
     }
     b.addEventListener("click", () => {
-      onJump(e);
+      onJump(e, b);
       document.dispatchEvent(new CustomEvent("sky:event", { detail: e }));
     });
     return b;

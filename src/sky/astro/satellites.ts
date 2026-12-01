@@ -18,7 +18,10 @@ import {
   sunPos,
 } from "satellite.js";
 import type { Omm, SatGroup } from "../data/feeds";
+import { bennettRefractionDeg } from "./refraction";
 import type { Observer } from "./types";
+
+export { bennettRefractionDeg };
 
 const RAD = 180 / Math.PI;
 const AU_KM = 149_597_870.7;
@@ -117,13 +120,6 @@ export interface SatObservation {
   sunlit: boolean;
   /** Estimated visual magnitude if sunlit (NaN when stdMag is NaN). */
   mag: number;
-}
-
-/** Bennett (1982) refraction, arcmin → returns degrees to add to geometric altitude. */
-export function bennettRefractionDeg(altDeg: number): number {
-  if (altDeg < -1) return 0;
-  const h = Math.max(altDeg, -1);
-  return 1 / Math.tan(((h + 7.31 / (h + 4.4)) * Math.PI) / 180) / 60;
 }
 
 /**

@@ -175,6 +175,9 @@ importers:
       '@fontsource/noto-sans-jp':
         specifier: 5.3.1
         version: 5.3.1
+      '@hscmap/healpix':
+        specifier: 1.4.12
+        version: 1.4.12
       astro:
         specifier: 7.4.13
         version: 7.4.13(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -203,9 +206,6 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.9
         version: 2.6.9
-      '@hscmap/healpix':
-        specifier: 1.4.12
-        version: 1.4.12
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1

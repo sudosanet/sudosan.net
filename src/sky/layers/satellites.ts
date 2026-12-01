@@ -4,7 +4,8 @@
  * interpolates between the samples bracketing the current sim time, so motion is smooth at
  * any frame rate. Brightness = estimated magnitude while sunlit, otherwise not drawn
  * (the worker marks those with magnitude 99). Background mode shows naked-eye classes
- * only: stations, visual, Starlink (tier-gated). GEO/QZSS markers are explore-mode (Phase 4).
+ * only: stations, visual, Starlink (tier-gated). Explore mode adds GEO/QZSS markers (positions
+ * from the worker, drawn as DOM markers by explore/), labels and picking.
  */
 import { type Remote, wrap } from "comlink";
 import {
@@ -20,9 +21,11 @@ import type { Node } from "three/webgpu";
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, Sprite } from "three/webgpu";
 import type { SkyFrame } from "../astro/types";
 import type { SatGroup } from "../data/feeds";
-import type { Sgp4Api } from "../workers/sgp4.worker";
+import { satsUrl } from "../feeds";
+import type { MarkerSample, SatDescription, SatIndex, Sgp4Api } from "../workers/sgp4.worker";
+import { angleBetween } from "./pick-util";
 import { createPointSourceMaterial, createPointUniforms, updatePointUniforms } from "./psf";
-import type { FrameContext, Layer } from "./types";
+import type { FrameContext, Layer, PickHit, SkyMode } from "./types";
 import { SKY_RADIUS } from "./types";
 
 type V4 = Node<"vec4">;
@@ -40,7 +43,29 @@ export interface SatelliteSource {
   observer(): { lat: number; lon: number };
 }
 
-export function createSatellites(src: SatelliteSource): Layer {
+export interface SatLabel {
+  norad: number;
+  name: string;
+  dir: [number, number, number];
+  mag: number;
+}
+
+export interface SatellitesLayer extends Layer {
+  /** Named, currently drawn satellites worth labelling in explore mode. */
+  labels(): SatLabel[];
+  /** Latest GEO/QZSS marker positions (explore mode only). */
+  markers(): MarkerSample[];
+  describe(norad: number, timeMs: number): Promise<SatDescription | null>;
+  /** Current interpolated direction of a drawn satellite (null if hidden/unknown). */
+  dirOf(norad: number): [number, number, number] | null;
+}
+
+/** Explore-only marker groups (SPEC §1: Himawari + QZSS only in explore mode). */
+const MARKER_GROUPS: readonly SatGroup[] = ["geo", "gnss"];
+/** Labels: stations always; other groups only when bright. */
+const LABEL_MAG = 2.5;
+
+export function createSatellites(src: SatelliteSource): SatellitesLayer {
   const group = new Group();
   group.name = "satellites";
   let api: Remote<Sgp4Api> | null = null;
@@ -60,6 +85,28 @@ export function createSatellites(src: SatelliteSource): Layer {
   let shownSec = Number.NaN;
   let hideKey = "";
   let obsKey = "";
+  let index: SatIndex = { norad: [], group: [], name: [] };
+  let mode: SkyMode = "background";
+  let markersLoaded: Promise<number> | null = null;
+  let markerList: MarkerSample[] = [];
+  let markerSec = Number.NaN;
+  let lim = 6.5;
+  let alpha = 0;
+
+  /** CPU copy of the vertex-stage interpolation for satellite i (null if hidden). */
+  const current = (i: number): { dir: [number, number, number]; mag: number } | null => {
+    if (!a0 || !a1) return null;
+    const m0 = a0[i * 4 + 3];
+    const m1 = a1[i * 4 + 3];
+    if (m0 >= HIDDEN - 1 && m1 >= HIDDEN - 1) return null;
+    const p = m0 >= HIDDEN - 1 ? a1 : a0;
+    const q = m1 >= HIDDEN - 1 ? a0 : a1;
+    const x = p[i * 4] + (q[i * 4] - p[i * 4]) * alpha;
+    const y = p[i * 4 + 1] + (q[i * 4 + 1] - p[i * 4 + 1]) * alpha;
+    const z = p[i * 4 + 2] + (q[i * 4 + 2] - p[i * 4 + 2]) * alpha;
+    const l = Math.hypot(x, y, z) || 1;
+    return { dir: [x / l, y / l, z / l], mag: m0 + (m1 - m0) * alpha };
+  };
 
   void (async () => {
     try {
@@ -69,11 +116,9 @@ export function createSatellites(src: SatelliteSource): Layer {
       });
       api = wrap<Sgp4Api>(worker);
       const ids = await api.load(new URL(src.url, location.href).href);
+      index = ids;
       n = ids.norad.length;
-      if (disposed || n === 0) {
-        worker.terminate();
-        return;
-      }
+      if (disposed || n === 0) return;
       a0 = new Float32Array(n * 4).fill(0);
       a1 = new Float32Array(n * 4).fill(0);
       for (let i = 0; i < n; i++) {
@@ -128,10 +173,28 @@ export function createSatellites(src: SatelliteSource): Layer {
       .catch(() => samples.delete(sec));
   };
 
+  /** GEO/QZSS: loaded on first explore, sampled once per sim second (≤ 10 objects). */
+  const updateMarkers = (frame: SkyFrame) => {
+    if (mode !== "explore" || !api) return;
+    markersLoaded ??= api.loadMarkers(new URL(satsUrl(MARKER_GROUPS), location.href).href);
+    const sec = Math.floor(frame.date.getTime() / 1000);
+    if (sec === markerSec) return;
+    markerSec = sec;
+    const o = src.observer();
+    const remote = api;
+    void markersLoaded
+      .then(() => remote.sampleMarkers(sec * 1000, o.lat, o.lon))
+      .then((m) => {
+        markerList = m;
+      })
+      .catch(() => {});
+  };
+
   return {
     name: "satellites",
     object: group,
     update(frame: SkyFrame, ctx: FrameContext) {
+      updateMarkers(frame);
       if (!sprite || !a0 || !a1 || !attr0 || !attr1) return;
       updatePointUniforms(pu, frame, ctx);
       // Nothing naked-eye in daylight; skip the worker entirely.
@@ -169,7 +232,54 @@ export function createSatellites(src: SatelliteSource): Layer {
         }
       }
       uAlpha.value = Number.isNaN(shownSec) ? 0 : Math.min(Math.max(tSec - shownSec, 0), 1);
+      alpha = uAlpha.value;
+      lim = pu.lim.value;
       if (Number.isNaN(shownSec)) sprite.visible = false;
+    },
+    setMode(m: SkyMode) {
+      mode = m;
+    },
+    labels() {
+      const out: SatLabel[] = [];
+      if (!sprite?.visible) return out;
+      for (let i = 0; i < n; i++) {
+        const g = index.group[i];
+        if (g === "starlink") continue;
+        const c = current(i);
+        if (!c || c.mag > lim) continue;
+        if (g !== "stations" && c.mag > LABEL_MAG) continue;
+        out.push({ norad: index.norad[i], name: index.name[i], dir: c.dir, mag: c.mag });
+      }
+      return out;
+    },
+    markers: () => (mode === "explore" ? markerList : []),
+    dirOf(norad) {
+      const i = index.norad.indexOf(norad);
+      return i < 0 ? null : (current(i)?.dir ?? null);
+    },
+    async describe(norad, timeMs) {
+      if (!api) return null;
+      const o = src.observer();
+      return api.describe(norad, timeMs, o.lat, o.lon);
+    },
+    pick(ray, maxAngle): PickHit | null {
+      if (!sprite?.visible) return null;
+      let best: PickHit | null = null;
+      for (let i = 0; i < n; i++) {
+        const c = current(i);
+        if (!c || c.mag > lim) continue;
+        const angle = angleBetween(ray, c.dir);
+        if (angle > maxAngle || (best && angle >= best.angle)) continue;
+        best = {
+          kind: "satellite",
+          key: index.norad[i],
+          angle,
+          mag: c.mag,
+          dir: c.dir,
+          data: { name: index.name[i], group: index.group[i] },
+        };
+      }
+      return best;
     },
     dispose() {
       disposed = true;

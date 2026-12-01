@@ -1,0 +1,408 @@
+/**
+ * Explore mode (SPEC §5.6): enter via `EXPLORE SKY` or `#sky`; content fades out (gsap 300 ms)
+ * and becomes inert; the HUD (OBS/UTC/LST) stays with EXIT, a ±12 h time slider and LIVE.
+ * Exit: EXIT, Esc, browser back (we push `#sky`). Focus returns to the control that entered.
+ * Also owns: click picking → info panel, DOM labels (satellites, GEO/QZSS markers, event
+ * target, selection reticle), keyboard control and the live text summary for screen readers.
+ */
+import { gsap } from "gsap";
+import { Vector3 } from "three/webgpu";
+import { type Lang, t } from "../../i18n";
+import { compassPoint, PLANET_NAMES } from "../astro/summary";
+import type { SkyFrame } from "../astro/types";
+import type { StarNameEntry } from "../data/stars-format";
+import { pxPerRadian } from "../layers/psf";
+import type { SatellitesLayer } from "../layers/satellites";
+import type { FrameContext, Layer, PickHit } from "../layers/types";
+import type { SkyStore } from "../state";
+import type { ExploreControls } from "./controls";
+import { describePick, type PanelDeps, renderPanel } from "./panel";
+
+const PICK_PX = 12;
+const SUMMARY_MS = 2000;
+const DEG = 180 / Math.PI;
+
+/** "HIMAWARI-9" → ひまわり9号 / Himawari-9; "QZS-2 (QZSS/PRN 184)" → みちびき2号機 / QZS-2. */
+export function markerName(raw: string, lang: Lang): string {
+  const h = /HIMAWARI[-\s]?(\d+)/i.exec(raw);
+  if (h) return lang === "ja" ? `ひまわり${h[1]}号` : `Himawari-${h[1]}`;
+  const q = /QZS[-\s]?(\d+[A-Z]?)/i.exec(raw);
+  if (q) return lang === "ja" ? `みちびき${q[1]}号機` : `QZS-${q[1]}`;
+  return raw;
+}
+
+export interface ExploreTarget {
+  /** Direction to face (deg); omitted → keep the current view. */
+  alt?: number;
+  az?: number;
+  /** Label shown at the target direction (e.g. an event name). */
+  label?: string;
+  /** Element to return focus to on exit. */
+  trigger?: HTMLElement | null;
+}
+
+export interface ExploreDeps {
+  canvas: HTMLCanvasElement;
+  controls: ExploreControls;
+  store: SkyStore;
+  layers: Layer[];
+  satellites: SatellitesLayer;
+  panel: PanelDeps;
+  /** Latest frame + context (null before the first frame). */
+  current(): { frame: SkyFrame; ctx: FrameContext } | null;
+}
+
+const horDir = (alt: number, az: number): [number, number, number] => {
+  const a = alt / DEG;
+  const z = az / DEG;
+  return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
+};
+
+export function createExplore(d: ExploreDeps) {
+  const root = document.getElementById("explore");
+  const lang: Lang = document.documentElement.lang === "ja" ? "ja" : "en";
+  const q = <T extends Element>(sel: string) => root?.querySelector<T>(sel) ?? null;
+  const exitBtn = q<HTMLButtonElement>("[data-explore-exit]");
+  const slider = q<HTMLInputElement>("[data-explore-time]");
+  const sliderOut = q<HTMLOutputElement>("[data-explore-time-out]");
+  const liveBtn = q<HTMLButtonElement>("[data-explore-live]");
+  const fovOut = q<HTMLElement>("[data-explore-fov]");
+  const panel = q<HTMLElement>("[data-explore-panel]");
+  const summary = q<HTMLElement>("[data-explore-summary]");
+  const labels = q<HTMLElement>("[data-explore-labels]");
+  const content = [document.getElementById("main"), document.querySelector(".sky-footer")].filter(
+    (e): e is HTMLElement => !!e,
+  );
+  const exploreBtn = document.querySelector<HTMLButtonElement>("[data-explore]");
+
+  let active = false;
+  let pushed = false;
+  let trigger: HTMLElement | null = null;
+  let target: { dir: [number, number, number]; label: string } | null = null;
+  let selected: { hit: PickHit; eqj?: Vector3 } | null = null;
+  let lastSummary = 0;
+  let lastSummaryText = "";
+  let starNames: StarNameEntry[] | null = null;
+
+  // ── enter / exit ───────────────────────────────────────────────────────────────────────
+  const enter = (opts: ExploreTarget = {}) => {
+    trigger = opts.trigger ?? exploreBtn;
+    const { alt, az } = opts;
+    const hasDir = alt !== undefined && az !== undefined;
+    target =
+      hasDir && opts.label !== undefined ? { dir: horDir(alt, az), label: opts.label } : null;
+    if (!active) {
+      active = true;
+      if (location.hash !== "#sky") {
+        history.pushState({ sky: true }, "", "#sky");
+        pushed = true;
+      }
+      document.documentElement.classList.add("sky-explore");
+      for (const el of content) el.inert = true;
+      gsap.to(content, { autoAlpha: 0, duration: 0.3, ease: "power1.out" });
+      if (root) root.hidden = false;
+      d.store.set("mode", "explore");
+      syncSlider();
+      void d.panel.starNames().then((n) => {
+        starNames = n;
+      });
+      exitBtn?.focus();
+    }
+    if (hasDir) d.controls.lookAt(alt, az, true);
+  };
+
+  /** Actual teardown (called from popstate or directly). */
+  const leave = () => {
+    if (!active) return;
+    active = false;
+    pushed = false;
+    target = null;
+    closePanel();
+    document.documentElement.classList.remove("sky-explore");
+    for (const el of content) el.inert = false;
+    // Visible immediately (focus needs it), opacity eases back in.
+    gsap.set(content, { visibility: "visible" });
+    gsap.to(content, { opacity: 1, duration: 0.3, ease: "power1.out" });
+    if (root) root.hidden = true;
+    labels?.replaceChildren();
+    labelPool.clear();
+    d.store.set("mode", "background");
+    const back = trigger && document.contains(trigger) && !trigger.hidden ? trigger : exploreBtn;
+    back?.focus();
+  };
+
+  /** EXIT / Esc: undo our history entry so Back and EXIT stay consistent. */
+  const exit = () => {
+    if (!active) return;
+    if (location.hash === "#sky") {
+      if (pushed) {
+        history.back(); // → popstate → leave()
+        return;
+      }
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    leave();
+  };
+
+  addEventListener("popstate", () => {
+    if (active && location.hash !== "#sky") leave();
+    else if (!active && location.hash === "#sky") enter();
+  });
+  addEventListener("hashchange", () => {
+    if (!active && location.hash === "#sky") enter();
+  });
+
+  // ── controls ───────────────────────────────────────────────────────────────────────────
+  exitBtn?.addEventListener("click", exit);
+  liveBtn?.addEventListener("click", () => d.store.get().clock.live());
+  slider?.addEventListener("input", () => d.store.get().clock.scrub(Number(slider.value)));
+  const syncSlider = () => {
+    const h = d.store.get().clock.scrubHours;
+    if (slider && document.activeElement !== slider) slider.value = String(h);
+    if (sliderOut) sliderOut.value = `${h >= 0 ? "+" : "−"}${Math.abs(h).toFixed(1)} h`;
+  };
+  d.store.get().clock.onChange(syncSlider);
+
+  const step = () => Math.max(0.5, d.controls.fov() * 0.1);
+  root?.querySelectorAll<HTMLButtonElement>("[data-explore-rot]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const s = step();
+      const dir = b.dataset.exploreRot;
+      d.controls.rotateBy(
+        dir === "left" ? -s : dir === "right" ? s : 0,
+        dir === "up" ? s : dir === "down" ? -s : 0,
+      );
+    });
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-explore-zoom]").forEach((b) => {
+    b.addEventListener("click", () =>
+      d.controls.zoomBy(b.dataset.exploreZoom === "in" ? 1.4 : 1 / 1.4),
+    );
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!active || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    const inSlider = tag === "INPUT";
+    switch (e.key) {
+      case "Escape":
+        if (panel && !panel.hidden) closePanel();
+        else exit();
+        e.preventDefault();
+        return;
+      case "ArrowLeft":
+      case "ArrowRight":
+      case "ArrowUp":
+      case "ArrowDown": {
+        if (inSlider) return;
+        const s = step();
+        d.controls.rotateBy(
+          e.key === "ArrowLeft" ? -s : e.key === "ArrowRight" ? s : 0,
+          e.key === "ArrowUp" ? s : e.key === "ArrowDown" ? -s : 0,
+        );
+        e.preventDefault();
+        return;
+      }
+      case "+":
+      case "=":
+        d.controls.zoomBy(1.4);
+        e.preventDefault();
+        return;
+      case "-":
+      case "_":
+        d.controls.zoomBy(1 / 1.4);
+        e.preventDefault();
+        return;
+    }
+  });
+
+  // ── picking ────────────────────────────────────────────────────────────────────────────
+  let down: { x: number; y: number; t: number } | null = null;
+  d.canvas.addEventListener("pointerdown", (e) => {
+    if (active) down = { x: e.clientX, y: e.clientY, t: performance.now() };
+  });
+  d.canvas.addEventListener("pointerup", (e) => {
+    if (!active || !down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const quick = performance.now() - down.t < 600;
+    down = null;
+    if (moved < 6 && quick) void pickAt(e.clientX, e.clientY);
+  });
+
+  const ray = new Vector3();
+  const pickAt = async (clientX: number, clientY: number) => {
+    const cur = d.current();
+    if (!cur) return;
+    const r = d.canvas.getBoundingClientRect();
+    ray
+      .set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1, 0.5)
+      .unproject(cur.ctx.camera)
+      .sub(cur.ctx.camera.position)
+      .normalize();
+    const maxAngle = PICK_PX / pxPerRadian(cur.ctx);
+    let best: PickHit | null = null;
+    for (const l of d.layers) {
+      const h = l.pick?.(ray, maxAngle, cur.frame, cur.ctx);
+      if (h && (!best || h.angle < best.angle - 1e-9)) best = h;
+    }
+    if (!best) {
+      closePanel();
+      return;
+    }
+    const hit = best;
+    selected = { hit };
+    try {
+      const content = await describePick(hit, cur.frame, d.panel);
+      if (panel && selected?.hit === hit) renderPanel(panel, content);
+    } catch (err) {
+      console.info("[sky] describe failed", err);
+    }
+  };
+
+  const closePanel = () => {
+    selected = null;
+    if (panel) panel.hidden = true;
+  };
+  q<HTMLButtonElement>("[data-panel-close]")?.addEventListener("click", closePanel);
+
+  // ── per-frame DOM labels ───────────────────────────────────────────────────────────────
+  const labelPool = new Map<string, HTMLElement>();
+  const placed: { x: number; y: number }[] = [];
+  const v = new Vector3();
+  const fwd = new Vector3();
+  const place = (
+    key: string,
+    dir: readonly [number, number, number],
+    text: string,
+    cls: string,
+    cur: { ctx: FrameContext },
+    seen: Set<string>,
+  ) => {
+    const cam = cur.ctx.camera;
+    cam.getWorldDirection(fwd);
+    if (dir[0] * fwd.x + dir[1] * fwd.y + dir[2] * fwd.z <= 0.05) return;
+    v.set(dir[0], dir[1], dir[2]).multiplyScalar(500).project(cam);
+    if (Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
+    let el = labelPool.get(key);
+    if (!el) {
+      el = document.createElement("div");
+      labels?.appendChild(el);
+      labelPool.set(key, el);
+    }
+    el.className = `xl ${cls}`;
+    if (el.textContent !== text) el.textContent = text;
+    const w = d.canvas.clientWidth;
+    const h = d.canvas.clientHeight;
+    const x = ((v.x + 1) / 2) * w;
+    const y = ((1 - v.y) / 2) * h;
+    const centred = cls.includes("xl-reticle");
+    if (centred) el.style.transform = `translate(${x - 14}px, ${y - 14}px)`;
+    else {
+      // Stack labels that would overlap (e.g. co-located Himawari-8/9).
+      let ly = Math.round(y - 6);
+      const lx = Math.round(x + 8);
+      while (placed.some((p) => Math.abs(p.x - lx) < 80 && Math.abs(p.y - ly) < 14)) ly += 14;
+      placed.push({ x: lx, y: ly });
+      el.style.transform = `translate(${lx}px, ${ly}px)`;
+    }
+    seen.add(key);
+  };
+
+  const selectedDir = (frame: SkyFrame): [number, number, number] | null => {
+    if (!selected) return null;
+    const h = selected.hit;
+    if (h.kind === "satellite") return d.satellites.dirOf(h.key as number) ?? h.dir;
+    if (h.kind === "sun") return frame.sun.dir;
+    if (h.kind === "moon") return frame.moon.dir;
+    if (h.kind === "planet") return frame.planets.find((p) => p.id === h.key)?.dir ?? h.dir;
+    return h.dir;
+  };
+
+  const updateSummary = (frame: SkyFrame, ctx: FrameContext, now: number) => {
+    if (!summary || now - lastSummary < SUMMARY_MS) return;
+    lastSummary = now;
+    const view = d.controls.view();
+    const cam = ctx.camera;
+    cam.getWorldDirection(fwd);
+    const halfFov = (ctx.fovDeg / 2) * Math.max(1, cam.aspect);
+    const inView = (dir: readonly [number, number, number]) =>
+      Math.acos(Math.min(1, dir[0] * fwd.x + dir[1] * fwd.y + dir[2] * fwd.z)) * DEG < halfFov &&
+      dir[1] > 0;
+    const names: { n: string; m: number }[] = [];
+    if (frame.sun.alt > 0 && inView(frame.sun.dir))
+      names.push({ n: lang === "ja" ? "太陽" : "Sun", m: -26 });
+    if (inView(frame.moon.dir)) names.push({ n: lang === "ja" ? "月" : "Moon", m: frame.moon.mag });
+    for (const p of frame.planets) {
+      if (p.mag <= frame.limitingMag && inView(p.dir))
+        names.push({ n: PLANET_NAMES[p.id as keyof typeof PLANET_NAMES][lang], m: p.mag });
+    }
+    if (starNames) {
+      const st = d.panel.stars;
+      for (let i = 0; i < st.count && st.mag[i] <= Math.min(1.6, frame.limitingMag); i++) {
+        const n = starNames[i];
+        if (!n?.proper) continue;
+        const x = st.positions[i * 3];
+        const y = st.positions[i * 3 + 1];
+        const z = st.positions[i * 3 + 2];
+        const m = frame.eqjToHor;
+        const hx = m[0] * x + m[4] * y + m[8] * z;
+        const hy = m[1] * x + m[5] * y + m[9] * z;
+        const hz = m[2] * x + m[6] * y + m[10] * z;
+        if (inView([hx, hy, hz])) names.push({ n: n.proper, m: st.mag[i] });
+      }
+    }
+    names.sort((a, b) => a.m - b.m);
+    const list = names.slice(0, 6).map((x) => x.n);
+    const text = t(lang, "explore.summary")
+      .replace("{dir}", compassPoint(view.az, 8)[lang])
+      .replace("{alt}", String(Math.round(view.alt)))
+      .replace(
+        "{list}",
+        list.length ? list.join(lang === "ja" ? "、" : ", ") : t(lang, "explore.summary.none"),
+      );
+    if (text !== lastSummaryText) {
+      lastSummaryText = text;
+      summary.textContent = text;
+    }
+  };
+
+  return {
+    enter,
+    exit,
+    get active() {
+      return active;
+    },
+    /** Per rendered frame while in explore mode. */
+    frame(frame: SkyFrame, ctx: FrameContext) {
+      if (!active) return;
+      const now = performance.now();
+      if (fovOut)
+        fovOut.textContent = `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
+      const seen = new Set<string>();
+      placed.length = 0;
+      for (const s of d.satellites.labels()) place(`s${s.norad}`, s.dir, s.name, "", { ctx }, seen);
+      for (const m of d.satellites.markers()) {
+        place(
+          `m${m.norad}`,
+          horDir(m.alt, m.az),
+          markerName(m.name, lang),
+          "xl-marker",
+          { ctx },
+          seen,
+        );
+      }
+      if (target) place("target", target.dir, target.label, "xl-target", { ctx }, seen);
+      const sd = selectedDir(frame);
+      if (sd) place("reticle", sd, "", "xl-reticle", { ctx }, seen);
+      for (const [k, el] of labelPool) {
+        if (!seen.has(k)) {
+          el.remove();
+          labelPool.delete(k);
+        }
+      }
+      updateSummary(frame, ctx, now);
+    },
+  };
+}
+
+export type Explore = ReturnType<typeof createExplore>;

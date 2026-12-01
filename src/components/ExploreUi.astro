@@ -1,0 +1,228 @@
+---
+/**
+ * Explore-mode controls (SPEC §5.6). Server-rendered but `hidden`; src/sky/explore/ shows it.
+ * The HUD (OBS/UTC/LST) stays visible above it; page content becomes inert.
+ */
+import { type Lang, t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+<section id="explore" class="explore mono" aria-label={t(lang, "explore.region")} hidden>
+  <div class="explore-labels" data-explore-labels aria-hidden="true"></div>
+
+  <div class="explore-top">
+    <p class="explore-help">{t(lang, "explore.help")}</p>
+    <button type="button" class="btn" data-explore-exit>{t(lang, "exit")}</button>
+  </div>
+
+  <div class="explore-bar panel">
+    <label class="explore-time">
+      <span class="hud-key">TIME</span>
+      <input
+        type="range"
+        min="-12"
+        max="12"
+        step="0.1"
+        value="0"
+        data-explore-time
+        aria-label={t(lang, "explore.time")}
+      />
+      <output data-explore-time-out>+0.0 h</output>
+    </label>
+    <button type="button" class="btn" data-explore-live>{t(lang, "live")}</button>
+    <div class="explore-nav" role="group">
+      <button type="button" class="btn btn-sq" data-explore-rot="left" aria-label={t(lang, "explore.left")}>←</button>
+      <button type="button" class="btn btn-sq" data-explore-rot="up" aria-label={t(lang, "explore.up")}>↑</button>
+      <button type="button" class="btn btn-sq" data-explore-rot="down" aria-label={t(lang, "explore.down")}>↓</button>
+      <button type="button" class="btn btn-sq" data-explore-rot="right" aria-label={t(lang, "explore.right")}>→</button>
+      <button type="button" class="btn btn-sq" data-explore-zoom="in" aria-label={t(lang, "explore.zoomIn")}>+</button>
+      <button type="button" class="btn btn-sq" data-explore-zoom="out" aria-label={t(lang, "explore.zoomOut")}>−</button>
+      <span class="hud-val explore-fov" data-explore-fov>FOV 70°</span>
+    </div>
+  </div>
+
+  <aside class="explore-panel panel" data-explore-panel aria-live="polite" hidden>
+    <div class="panel-head">
+      <span class="hud-key" data-panel-type></span>
+      <button type="button" class="panel-close" data-panel-close aria-label={t(lang, "panel.close")}>×</button>
+    </div>
+    <h2 class="panel-title" data-panel-title></h2>
+    <dl class="panel-rows" data-panel-rows></dl>
+  </aside>
+
+  <p class="sr-only" aria-live="polite" data-explore-summary></p>
+</section>
+
+<style>
+  .explore {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    font-size: 12px;
+  }
+  .explore > * {
+    pointer-events: auto;
+  }
+  .explore .explore-labels {
+    pointer-events: none;
+  }
+  .explore-top {
+    position: absolute;
+    top: 96px;
+    right: 40px;
+    left: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .explore-top > * {
+    pointer-events: auto;
+  }
+  .explore-help {
+    margin: 0;
+    color: var(--muted);
+    max-width: 60ch;
+  }
+  .explore-bar {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+  }
+  .explore-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 280px;
+  }
+  .explore-time input {
+    flex: 1;
+    accent-color: var(--accent);
+    min-height: 44px;
+  }
+  .explore-time output {
+    min-width: 7ch;
+    color: var(--text);
+  }
+  .explore-nav {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn-sq {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .explore-fov {
+    margin-left: 8px;
+    min-width: 9ch;
+  }
+  .explore-panel {
+    position: absolute;
+    top: 150px;
+    right: 40px;
+    width: min(360px, calc(100vw - 40px));
+    max-height: calc(100vh - 300px);
+    overflow: auto;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: rgba(2, 10, 10, 0.9);
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-close {
+    all: unset;
+    cursor: pointer;
+    min-width: 44px;
+    min-height: 44px;
+    text-align: center;
+    color: var(--accent);
+    font-size: 18px;
+  }
+  .panel-close:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  .panel-title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-hi);
+  }
+  .panel-rows {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 12px;
+    margin: 0;
+  }
+  .panel-rows :global(dt) {
+    color: var(--muted);
+  }
+  .panel-rows :global(dd) {
+    margin: 0;
+    color: var(--text);
+  }
+  .explore-labels :global(.xl) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+    color: var(--accent);
+    font-size: 11px;
+    text-shadow: 0 0 3px #000;
+    will-change: transform;
+  }
+  .explore-labels :global(.xl-marker::before) {
+    content: "+ ";
+  }
+  .explore-labels :global(.xl-target) {
+    color: var(--text-hi);
+    border: 1px solid var(--accent);
+    padding: 1px 4px;
+  }
+  .explore-labels :global(.xl-reticle) {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--accent);
+    padding: 0;
+  }
+  @media (max-width: 767px) {
+    .explore-top {
+      top: 120px;
+      left: 20px;
+      right: 20px;
+    }
+    .explore-help {
+      display: none;
+    }
+    .explore-bar {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+    }
+    .explore-panel {
+      top: auto;
+      bottom: 150px;
+      right: 8px;
+      left: 8px;
+      width: auto;
+      max-height: 40vh;
+    }
+  }
+</style>

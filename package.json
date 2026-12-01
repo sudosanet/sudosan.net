@@ -31,6 +31,7 @@
     "@astrojs/cloudflare": "14.4.9",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/noto-sans-jp": "5.3.1",
+    "@hscmap/healpix": "1.4.12",
     "astro": "7.4.13",
     "astronomy-engine": "2.1.19",
     "camera-controls": "3.1.2",
@@ -42,7 +43,6 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@biomejs/biome": "2.6.9",
-    "@hscmap/healpix": "1.4.12",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/fontkit": "2.0.9",

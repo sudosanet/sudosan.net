@@ -47,7 +47,8 @@ import {
   Vector3,
 } from "three/webgpu";
 import { airmass } from "../astro/sky-brightness";
-import type { BodyId, SkyFrame } from "../astro/types";
+import type { BodyId, BodyState, SkyFrame } from "../astro/types";
+import { angleBetween } from "./pick-util";
 import {
   createPointSourceMaterial,
   createPointUniforms,
@@ -55,7 +56,7 @@ import {
   pxPerRadian,
   updatePointUniforms,
 } from "./psf";
-import type { FrameContext, Layer } from "./types";
+import type { FrameContext, Layer, PickHit } from "./types";
 import { SKY_RADIUS } from "./types";
 
 type V3 = Node<"vec3">;
@@ -352,6 +353,32 @@ const PLANET_IDS: readonly BodyId[] = [
   "Neptune",
 ];
 
+/** Pick among Sun, Moon and planets (disc radius counts as part of the target). */
+function pickBodies(ray: Vector3, maxAngle: number, frame: SkyFrame, lim: number): PickHit | null {
+  let best: PickHit | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  const bodies: BodyState[] = [frame.sun, frame.moon, ...frame.planets];
+  for (const b of bodies) {
+    if (b.alt < -1) continue;
+    if (b.id !== "Sun" && b.id !== "Moon" && b.mag > lim) continue;
+    const r = (b.angularDiameter / 2) * (Math.PI / 180);
+    const angle = Math.max(0, angleBetween(ray, b.dir) - r);
+    if (angle > maxAngle) continue;
+    const score = angle / maxAngle + 0.05 * b.mag;
+    if (score < bestScore) {
+      bestScore = score;
+      best = {
+        kind: b.id === "Sun" ? "sun" : b.id === "Moon" ? "moon" : "planet",
+        key: b.id,
+        angle,
+        mag: b.mag,
+        dir: b.dir,
+      };
+    }
+  }
+  return best;
+}
+
 export function createSolarSystem(moonMap: Promise<Texture | null>): Layer {
   const group = new Group();
   group.name = "solarsystem";
@@ -359,6 +386,7 @@ export function createSolarSystem(moonMap: Promise<Texture | null>): Layer {
   const moon = createMoon(moonMap);
   const planets = createPlanets(PLANET_IDS);
   group.add(moon.occluder, sun.mesh, planets.sprite, moon.mesh);
+  let lim = 6.5;
   return {
     name: "solarsystem",
     object: group,
@@ -366,6 +394,10 @@ export function createSolarSystem(moonMap: Promise<Texture | null>): Layer {
       sun.update(frame, ctx);
       moon.update(frame, ctx);
       planets.update(frame, ctx);
+      lim = frame.limitingMag + 2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) + 0.5;
+    },
+    pick(ray, maxAngle, frame) {
+      return pickBodies(ray, maxAngle, frame, lim);
     },
     dispose() {
       sun.dispose();

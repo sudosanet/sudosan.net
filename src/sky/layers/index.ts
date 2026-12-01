@@ -1,14 +1,14 @@
 import type { Texture } from "three/webgpu";
 import { SRGBColorSpace, TextureLoader } from "three/webgpu";
 import type { CometsResponse } from "../data/feeds";
-import { decodeStars } from "../data/stars-format";
-import type { SkyRenderer } from "../renderer";
+import { type DecodedStars, decodeStars } from "../data/stars-format";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
+import { createGaia } from "./gaia";
 import { createHorizon } from "./horizon";
 import { createMeteors, type MeteorShowerFile } from "./meteors";
 import { createMilkyWay } from "./milkyway";
-import { createSatellites, type SatelliteSource } from "./satellites";
+import { createSatellites, type SatelliteSource, type SatellitesLayer } from "./satellites";
 import { createSolarSystem } from "./solarsystem";
 import { createBlackbodyTexture, createStars } from "./stars";
 import type { Layer } from "./types";
@@ -50,19 +50,32 @@ export interface LayerSources {
   comets: Promise<CometsResponse | null>;
 }
 
-/** Build all background-mode layers. Order = draw order (back → front). */
-export async function createLayers(r: SkyRenderer, src: LayerSources): Promise<Layer[]> {
+export interface SkyLayers {
+  /** Draw order (back → front). */
+  list: Layer[];
+  stars: DecodedStars;
+  satellites: SatellitesLayer;
+}
+
+/** Build all layers. */
+export async function createLayers(src: LayerSources): Promise<SkyLayers> {
   // Moon/Milky Way maps, satellites and showers stream in after boot; only stars are awaited.
   const moonMap = loadMoon();
   const stars = await loadStars();
-  return [
-    createAtmosphere(),
-    createMilkyWay(),
-    createStars(stars, createBlackbodyTexture()),
-    createSolarSystem(moonMap),
-    createComets(src.comets),
-    createSatellites(src.satellites),
-    createMeteors(loadShowers()),
-    createHorizon(),
-  ];
+  const satellites = createSatellites(src.satellites);
+  return {
+    stars,
+    satellites,
+    list: [
+      createAtmosphere(),
+      createMilkyWay(),
+      createStars(stars, createBlackbodyTexture()),
+      createGaia(),
+      createSolarSystem(moonMap),
+      createComets(src.comets),
+      satellites,
+      createMeteors(loadShowers()),
+      createHorizon(),
+    ],
+  };
 }
