@@ -3,7 +3,8 @@
  *
  * "cycle" (default): one constellation whose label point is up and in view is picked at random;
  * its lines trace in (DRAW_S), hold (settings.holdSec), fade out (FADE_S), and the next one
- * starts tracing as the previous fades. "all": every figure, static. Only against a dark sky.
+ * starts tracing as the previous fades. "all": every figure, static. Only while their stars
+ * are drawn (limiting magnitude, FIGURE_LIM).
  *
  * Geometry: one LineSegments per figure, EQJ unit vectors (great-circle subdivided ≤ 1.5°) on
  * a group whose matrix is the frame's EQJ→world rotation. A per-vertex "prog" (0…1 along each
@@ -22,12 +23,20 @@ import {
   Matrix4,
   Vector3,
 } from "three/webgpu";
-import { DEG } from "../astro/coords";
+import { clamp, DEG } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import { BACKGROUND_CONST, type ConstSettings, constSettings } from "../const-settings";
 import type { ConstellationFigure, ConstellationFile } from "../data/constellations";
+import { effectiveLimitMag } from "./psf";
 import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
+
+/**
+ * Figures fade in between these drawn limiting magnitudes: from when 3rd-magnitude stars show
+ * (most figures' brightest stars) to when 4.5 mag stars do (nearly all their stars). Moonless,
+ * that is Sun −6.5° → −9° in twilight; a bright Moon delays it slightly.
+ */
+const FIGURE_LIM: readonly [number, number] = [3, 4.5];
 
 const DRAW_S = 3;
 const FADE_S = 3;
@@ -207,11 +216,13 @@ export function createConstellations(
       group.matrix.copy(m4);
       group.matrixWorldNeedsUpdate = true;
       const s = ctx.mode === "explore" ? constSettings.get() : BACKGROUND_CONST;
-      // Dark sky only (night or the airless daytime sky); intro: after the stars.
-      const dark = Math.max(frame.darkness, frame.airless);
+      // Shown when the stars that make up the figures are: tied to the limiting magnitude the
+      // stars are drawn with (twilight, Moon, airless daytime sky, zoom), not to sky darkness.
+      // Intro: after the stars.
+      const lim = effectiveLimitMag(frame, ctx);
       const sky =
-        Math.min(1, Math.max(0, (dark - 0.55) / 0.3)) *
-        Math.min(1, Math.max(0, (ctx.intro - 0.6) / 0.4));
+        clamp((lim - FIGURE_LIM[0]) / (FIGURE_LIM[1] - FIGURE_LIM[0]), 0, 1) *
+        clamp((ctx.intro - 0.6) / 0.4, 0, 1);
       if (s.mode !== lastMode) {
         hideAll();
         lastMode = s.mode;

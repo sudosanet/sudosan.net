@@ -54,7 +54,8 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   view. Noto Sans JP stays a dev dependency for the fixed OGP image (`pnpm data:og`).
 
 - **Constellation figures** (user decision 2026-12-01), replacing SPEC §1 "constellation lines/art:
-  out of scope": when the sky is dark, a random constellation in view traces in with its name,
+  out of scope": while their stars are drawn (limiting magnitude 3 → 4.5, i.e. from Sun ≈ −6.5°
+  in twilight; tied to the stars, not to sky darkness — 2026-12-02), a random constellation in view traces in with its name,
   holds ~20 s, fades, and another appears (`src/sky/layers/constellations.ts`). Explore-mode
   LAYERS panel: CYCLE / ALL / OFF and hold time. Lines only (no art). Data: d3-celestial
   (BSD-3-Clause) → `public/data/constellations.v1.json` (`pnpm data:constellations`, 7.7 KiB gz).
