@@ -12,6 +12,7 @@ import { create, type Font, type Glyph } from "fontkit";
 import sharp from "sharp";
 import { ja } from "../src/i18n/ja.ts";
 import { ROOT } from "./lib/cache.ts";
+import { lcg } from "./lib/util.ts";
 
 const W = 1200;
 const H = 630;
@@ -86,11 +87,7 @@ function textPathFallback(fonts: Font[], s: string, o: TextOpts): { d: string; w
 }
 
 // Sparse deterministic star field.
-let seed = 20261201;
-const rand = () => {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 2 ** 32;
-};
+const rand = lcg(20261201);
 const stars: string[] = [];
 for (let i = 0; i < 140; i++) {
   const x = rand() * W;

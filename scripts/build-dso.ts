@@ -14,14 +14,18 @@
  *
  * Output: public/data/dso.v1.json, public/data/dso/<id>.v1.webp
  */
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "csv-parse/sync";
 import sharp from "sharp";
 import { CACHE_DIR, cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { kib } from "./lib/util.ts";
 
-const OPENNGC = "https://raw.githubusercontent.com/mattiaverga/OpenNGC/master/database_files/";
+/** Pinned OpenNGC commit (2026-10-18), so rebuilds are reproducible. */
+const OPENNGC_COMMIT = "be3cd6c5498806a2fbb2f7e0452ef802dbb02be0";
+const OPENNGC = `https://raw.githubusercontent.com/mattiaverga/OpenNGC/${OPENNGC_COMMIT}/database_files/`;
 const HIPS2FITS = "https://alasky.cds.unistra.fr/hips-image-services/hips2fits";
 const OUT = join(ROOT, "public", "data");
 const SIZE = 512;
@@ -89,7 +93,7 @@ const dms = (s: string) => {
 };
 
 const csv = async (file: string): Promise<Row[]> =>
-  parse(await cachedDownload(OPENNGC + file, `dso/${file}`, wantRefresh), {
+  parse(await cachedDownload(OPENNGC + file, `dso/${OPENNGC_COMMIT}/${file}`, wantRefresh), {
     delimiter: ";",
     columns: true,
     skip_empty_lines: true,
@@ -156,8 +160,10 @@ for (const r of picked) {
   const fov = Math.min(5, Math.max(8 / 60, (maj * 1.6) / 60));
   const ra = hms(r.RA);
   const dec = dms(r.Dec);
-  const cacheName = `dso/cutouts/${id}.jpg`;
   const url = `${HIPS2FITS}?hips=CDS%2FP%2FDSS2%2Fcolor&width=${SIZE}&height=${SIZE}&fov=${fov.toFixed(4)}&projection=TAN&ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}&format=jpg`;
+  // Keyed by the request (fov/position come from the catalogue), not just the id: a catalogue
+  // change must not reuse a cutout taken at another scale.
+  const cacheName = `dso/cutouts/${id}-${createHash("sha256").update(url).digest("hex").slice(0, 12)}.jpg`;
   const cached = existsSync(join(CACHE_DIR, cacheName));
   const jpg = await cachedDownload(url, cacheName, wantRefresh);
   if (!cached) await new Promise((res) => setTimeout(res, 1000)); // be gentle with CDS
@@ -212,4 +218,4 @@ for (const r of picked) {
 out.sort((x, y) => (x.m ?? 999) - (y.m ?? 999) || x.id.localeCompare(y.id));
 await writeFile(join(OUT, "dso.v1.json"), `${JSON.stringify(out)}\n`);
 const bytes = await readFile(join(OUT, "dso.v1.json"));
-console.log(`dso.v1.json: ${out.length} objects, ${(bytes.length / 1024).toFixed(1)} KiB`);
+console.log(`dso.v1.json: ${out.length} objects, ${kib(bytes.length)}`);

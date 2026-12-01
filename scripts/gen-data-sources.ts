@@ -20,13 +20,23 @@ ${rows}
 
 ## Pipelines
 
+Git-hosted and versioned inputs are pinned (commit or release) so rebuilds are reproducible.
+
 | Output | Script | Upstream |
 |---|---|---|
-| \`public/data/stars.v1.bin\`, \`starnames.v1.json\` | \`scripts/build-stars.ts\` | HYG v4.1 \`hyg/CURRENT/hygdata_v41.csv\` |
-| \`public/data/city-by-tz.json\` | \`scripts/build-city-by-tz.ts\` | IANA \`tzdata-latest.tar.gz\` (zone1970.tab, zone.tab, backward) |
-| \`public/data/meteor-showers.json\` | hand-maintained; checked by \`scripts/check-meteor-showers.ts\` | IMO Meteor Shower Calendar 2026, 2027 |
-| \`public/sky-fallback.webp\` | \`scripts/build-fallback.ts\` | rendered from HYG stars |
-| \`public/og.png\` | \`scripts/build-og.ts\` | — |
+| \`public/data/stars.v1.bin\`, \`stars-faint.v1.bin\`, \`starnames.v1.json\` | \`pnpm data:stars\` (\`scripts/build-stars.ts\`) | HYG v4.1 \`hygdata_v41.csv\`, pinned commit |
+| \`public/data/milkyway{,-hi,-lo}.v2.webp\` | \`pnpm data:milkyway\` (\`scripts/build-milkyway.ts\`) | Gaia DR3 HiPS density + colour maps (CDS) |
+| \`public/data/city-by-tz.json\` | \`pnpm data:tz\` (\`scripts/build-city-by-tz.ts\`) | IANA tzdata release (pinned version; zone1970.tab, zone.tab, backward) |
+| \`public/data/moon.v1.webp\` | \`pnpm data:moon\` (\`scripts/build-moon.ts\`) | NASA SVS CGI Moon Kit (LROC colour) |
+| \`public/data/planets/*\` | \`pnpm data:planets\` (\`scripts/build-planets.ts\`) | Solar System Scope 2K textures |
+| \`public/data/dso.v1.json\`, \`public/data/dso/*.webp\` | \`pnpm data:dso\` (\`scripts/build-dso.ts\`) | OpenNGC (pinned commit) + DSS2 colour cutouts via CDS hips2fits |
+| \`public/data/constellations.v1.json\` | \`pnpm data:constellations\` (\`scripts/build-constellations.ts\`) | d3-celestial (pinned commit) |
+| \`public/data/meteor-showers.json\` | hand-maintained; checked by \`pnpm data:check\` | IMO Meteor Shower Calendar 2026, 2027 |
+| \`public/sky-fallback.webp\` | \`pnpm data:fallback\` (\`scripts/build-fallback.ts\`) | rendered from \`stars.v1.bin\` |
+| \`public/og.png\` | \`pnpm data:og\` (\`scripts/build-og.ts\`) | — |
+| \`public/icon.png\` | \`pnpm data:avatar\` (runs in \`pnpm build\`) | GitHub avatar of \`sudosanet\` |
+| \`public/models/tsukuyomi.vrm.gz\` (not in git) | \`pnpm data:tsukuyomi\` (runs in \`pnpm build\`) | RingoMate site model (つくよみちゃん, see credits) |
+| KV \`sats:*\`, \`comets\` (runtime) | Worker cron, \`src/lib/feeds/refresh.ts\` | CelesTrak GP (every 2 h), MPC CometEls.txt (daily) |
 `;
 writeFileSync(new URL("../docs/DATA_SOURCES.md", import.meta.url), md);
 console.log("wrote docs/DATA_SOURCES.md");

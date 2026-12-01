@@ -4,7 +4,7 @@ astrometry unit tests (SPEC §11). Astropy is a REFERENCE TOOL ONLY (not a
 runtime dependency of the site). Run once, commit the JSON:
 
   docker run --rm -v "$PWD":/work -w /work python:3.12-slim sh -c \
-    "pip install -q astropy numpy jplephem && python scripts/fixtures/gen_astrometry.py"
+    "pip install -q astropy==8.0.3 numpy==2.5.5 pyerfa==2.0.1.5 jplephem==2.24 && python scripts/fixtures/gen_astrometry.py"
 
 Network is needed inside the container for pip and for the DE440s ephemeris
 (~32 MB, used for Moon/Jupiter). IERS auto-download is disabled on purpose:
@@ -35,6 +35,7 @@ import struct
 import astropy
 import astropy.units as u
 import erfa
+import jplephem
 import numpy as np
 from astropy.coordinates import AltAz, EarthLocation, SkyCoord, get_body, solar_system_ephemeris
 from astropy.time import Time
@@ -148,6 +149,7 @@ out = {
         "astropy": astropy.__version__,
         "numpy": np.__version__,
         "pyerfa": erfa.__version__,
+        "jplephem": jplephem.__version__,
         "ephemeris": "de440s (JPL, via jplephem) for Moon/Jupiter",
         "starInputs": "public/data/stars.v1.bin float32 records (HYG v4, J2000, pm mas/yr), "
         "proper motion via SkyCoord.apply_space_motion (distance 1 Mpc dummy, rv 0)",

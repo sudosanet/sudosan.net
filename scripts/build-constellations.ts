@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { ConstellationFile } from "../src/sky/data/constellations.ts";
 import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { kib, r2 } from "./lib/util.ts";
 
 const COMMIT = "7e720a3de062059d4c5400a379146a601d9010e0";
 const BASE = `https://raw.githubusercontent.com/ofrohn/d3-celestial/${COMMIT}/data`;
@@ -19,7 +20,6 @@ type NameProps = { en: string; ja?: string; display?: [number, number, number] }
 type LineGeom = { type: "MultiLineString"; coordinates: [number, number][][] };
 
 const ra360 = (lon: number) => (lon < 0 ? lon + 360 : lon);
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 const names = JSON.parse(
   (
@@ -60,5 +60,5 @@ for (const f of lines.features) {
 const json = JSON.stringify(out);
 await writeFile(join(ROOT, "public", "data", "constellations.v1.json"), json);
 console.log(
-  `constellations.v1.json: ${out.constellations.length} figures, ${(json.length / 1024).toFixed(1)} KiB, ${(gzipSync(json).length / 1024).toFixed(1)} KiB gz`,
+  `constellations.v1.json: ${out.constellations.length} figures, ${kib(json.length)}, ${kib(gzipSync(json).length)} gz`,
 );

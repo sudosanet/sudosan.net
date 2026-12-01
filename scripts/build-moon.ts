@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { kib } from "./lib/util.ts";
 
 const SRC = "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg";
 const OUT = join(ROOT, "public", "data");
@@ -16,4 +17,4 @@ const meta = await img.metadata();
 if (meta.width !== 2048 || meta.height !== 1024)
   throw new Error(`unexpected size ${meta.width}x${meta.height}`);
 const info = await img.webp({ quality: 82, effort: 6 }).toFile(join(OUT, "moon.v1.webp"));
-console.log(`moon.v1.webp ${info.width}x${info.height} ${(info.size / 1024).toFixed(0)} KiB`);
+console.log(`moon.v1.webp ${info.width}x${info.height} ${kib(info.size, 0)}`);

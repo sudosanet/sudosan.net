@@ -6,6 +6,8 @@ import { existsSync, statSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { DownloadError } from "./util.ts";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const CACHE_DIR = join(ROOT, ".cache", "data");
@@ -41,13 +43,18 @@ export async function cachedDownload(
   }
   await mkdir(dirname(path), { recursive: true });
   console.log(`download ${url}`);
-  const res = await fetch(url, {
-    redirect: "follow",
-    headers: o.headers,
-    signal: AbortSignal.timeout(o.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`GET ${url} → ${res.status} ${res.statusText}`);
-  const buf = Buffer.from(await res.arrayBuffer());
+  let buf: Buffer;
+  try {
+    const res = await fetch(url, {
+      redirect: "follow",
+      headers: o.headers,
+      signal: AbortSignal.timeout(o.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`→ ${res.status} ${res.statusText}`);
+    buf = Buffer.from(await res.arrayBuffer());
+  } catch (err) {
+    throw new DownloadError(url, err);
+  }
   const tmp = `${path}.${process.pid}.tmp`;
   try {
     await writeFile(tmp, buf);
@@ -61,4 +68,6 @@ export async function cachedDownload(
 /** mtime of a cached file (when it was downloaded). */
 export const cachedAt = (name: string): Date => statSync(join(CACHE_DIR, name)).mtime;
 
-export const wantRefresh = process.argv.includes("--refresh");
+/** `--refresh` (re-download inputs); other flags are parsed by each script. */
+export const wantRefresh =
+  parseArgs({ options: { refresh: { type: "boolean" } }, strict: false }).values.refresh === true;

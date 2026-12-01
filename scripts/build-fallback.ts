@@ -16,8 +16,11 @@ import {
   Vector,
 } from "astronomy-engine";
 import sharp from "sharp";
+import { bvToTemperature } from "../src/sky/astro/color.ts";
 import { decodeStars } from "../src/sky/data/stars-format.ts";
 import { ROOT } from "./lib/cache.ts";
+import { linearToSrgb, srgbToLinear } from "./lib/equirect.ts";
+import { kib, lcg } from "./lib/util.ts";
 
 const W = 2560;
 const H = 1440;
@@ -30,15 +33,6 @@ const BG = [2, 4, 9];
 const OUT = join(ROOT, "public", "sky-fallback.webp");
 
 const D2R = Math.PI / 180;
-const srgbToLin = (c: number) => {
-  const v = c / 255;
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-};
-const linToSrgb = (v: number) =>
-  255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055);
-
-/** Ballesteros (2012): B−V → effective temperature (K). */
-const bvToTemp = (bv: number) => 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62));
 
 /** Blackbody colour → normalised linear RGB (Planck sampled at ~R,G,B wavelengths, then white-balanced to 6500 K). */
 function planck(lambdaNm: number, t: number): number {
@@ -78,7 +72,7 @@ const stars = decodeStars(
 const rot = Rotation_EQJ_HOR(TIME, OBS);
 
 const img = new Float32Array(W * H * 3);
-const bgLin = BG.map(srgbToLin);
+const bgLin = BG.map((c) => srgbToLinear(c / 255));
 for (let y = 0; y < H; y++) {
   // Subtle darkening towards the bottom (thicker air near the horizon) and a faint lift at the top.
   const v = y / (H - 1);
@@ -116,7 +110,7 @@ for (let i = 0; i < stars.count; i++) {
   const airmass = 1 / (Math.sin(alt * D2R) + 0.50572 * (alt + 6.07995) ** -1.6364);
   const mag = (stars.mag[i] ?? 6) + 0.2 * (airmass - 1);
   const flux = 10 ** (-0.4 * (mag - M_REF));
-  const [r, g, b] = tempToRgb(bvToTemp(stars.bv[i] ?? 0.65));
+  const [r, g, b] = tempToRgb(bvToTemperature(stars.bv[i] ?? 0.65));
   // Soft Gaussian core; bright stars get a slightly wider core and a faint halo.
   const sigma = 0.85 + 1.4 * Math.min(4, flux) ** 0.3;
   const peak = Math.min(3, 1.1 * flux ** 0.5) + 0.01;
@@ -145,19 +139,15 @@ for (let i = 0; i < stars.count; i++) {
 
 // Tone map (soft clip) → sRGB 8-bit with ordered-ish noise dither to avoid banding.
 const out = Buffer.alloc(W * H * 3);
-let seed = 12345;
-const rand = () => {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 2 ** 32;
-};
+const rand = lcg(12345);
 for (let i = 0; i < img.length; i++) {
   const v = img[i] ?? 0;
   const t = v / (1 + v * 0.35);
-  out[i] = Math.max(0, Math.min(255, Math.round(linToSrgb(t) + rand() - 0.5)));
+  out[i] = Math.max(0, Math.min(255, Math.round(linearToSrgb(t) * 255 + rand() - 0.5)));
 }
 
 await sharp(out, { raw: { width: W, height: H, channels: 3 } })
   .webp({ quality: 82, smartSubsample: true, effort: 6 })
   .toFile(OUT);
 const size = (await readFile(OUT)).length;
-console.log(`sky-fallback.webp ${W}×${H}, ${drawn} stars drawn, ${(size / 1024).toFixed(1)} KiB`);
+console.log(`sky-fallback.webp ${W}×${H}, ${drawn} stars drawn, ${kib(size)}`);

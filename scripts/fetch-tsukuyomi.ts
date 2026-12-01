@@ -9,19 +9,23 @@
  * rendered content, with the credit and terms link (Works.astro, credits.ts).
  * Terms: https://tyc.rei-yumesaki.net/material/avatar/3d-a/
  *
- * Runs before every `pnpm build` with --soft: without the file the covers keep their SVG art.
+ * Runs before every `pnpm build` with --soft: if the download fails the covers keep their SVG art
+ * (STRICT=1, as in the CI deploy job, makes that an error; any other failure always is).
  */
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { cachedDownload, ROOT } from "./lib/cache.ts";
+import { cliArgs, softFail } from "./lib/util.ts";
 
 const URL_ = "https://ringomate.sudosan.net/models/tsukuyomi.vrm";
 /** Texture size cap: the covers never show her taller than ≈ 450 device px. */
 const MAX_TEX = 512;
-const soft = process.argv.includes("--soft");
-const refresh = process.argv.includes("--refresh");
+const { soft = false, refresh = false } = cliArgs({
+  soft: { type: "boolean" },
+  refresh: { type: "boolean" },
+});
 const dir = join(ROOT, "public", "models");
 // Pre-gzipped: the CDN does not compress model/gltf-binary; vrm-cover.ts inflates it
 // (DecompressionStream). 2.9 MB → ≈ 0.7 MB on the wire.
@@ -107,6 +111,5 @@ try {
     );
   }
 } catch (err) {
-  if (!soft) throw err;
-  console.warn(`tsukuyomi.vrm: unavailable (${String(err)}); covers stay SVG-only`);
+  softFail(err, soft, "tsukuyomi.vrm: unavailable; covers stay SVG-only");
 }

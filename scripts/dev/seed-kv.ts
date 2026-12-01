@@ -29,9 +29,12 @@ import { MPC_COMETELS_URL, parseCometEls } from "../../src/lib/feeds/mpc.ts";
 import type { CometsResponse, SatGroupRecord } from "../../src/lib/feeds/types.ts";
 import { SAT_GROUPS } from "../../src/lib/feeds/types.ts";
 import { cachedAt, cachedDownload, ROOT, wantRefresh } from "../lib/cache.ts";
+import { cliArgs } from "../lib/util.ts";
 
-const persistIdx = process.argv.indexOf("--persist-to");
-const persistTo = persistIdx > 0 ? process.argv[persistIdx + 1] : undefined;
+const { "persist-to": persistTo } = cliArgs({
+  refresh: { type: "boolean" },
+  "persist-to": { type: "string" },
+});
 
 /** Download `url` to .cache/data/feeds/ unless a copy younger than `minRefetchMs` exists. */
 async function download(url: string, name: string, minRefetchMs: number, refresh: boolean) {

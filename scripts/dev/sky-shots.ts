@@ -13,21 +13,29 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { cliArgs } from "../lib/util.ts";
 
-const args = process.argv.slice(2);
-const opt = (k: string, d?: string) => {
-  const i = args.indexOf(`--${k}`);
-  return i >= 0 ? args[i + 1] : d;
-};
-const base = opt("base", "http://127.0.0.1:4339");
-const out = opt("out", "test-results/sky-shots") as string;
-const backendArg = opt("backend", "both");
-const skyOnly = args.includes("--sky-only");
-const obs = opt("obs", "35.86,139.65");
-const width = Number(opt("w", "1440"));
-const height = Number(opt("h", "900"));
-/** --look az,alt,fovDeg */
-const look = opt("look")?.split(",").map(Number) as [number, number, number] | undefined;
+const a = cliArgs({
+  base: { type: "string", default: "http://127.0.0.1:4339" },
+  out: { type: "string", default: "test-results/sky-shots" },
+  backend: { type: "string", default: "both" },
+  "sky-only": { type: "boolean", default: false },
+  obs: { type: "string", default: "35.86,139.65" },
+  w: { type: "string", default: "1440" },
+  h: { type: "string", default: "900" },
+  /** az,alt,fovDeg */
+  look: { type: "string" },
+  tier: { type: "string" },
+  wait: { type: "string", default: "6000" },
+  /** name=ISO, repeatable */
+  scene: { type: "string", multiple: true },
+});
+const { base, out, obs } = a;
+const backendArg = a.backend;
+const skyOnly = a["sky-only"];
+const width = Number(a.w);
+const height = Number(a.h);
+const look = a.look?.split(",").map(Number) as [number, number, number] | undefined;
 
 const DEFAULT_SCENES: Record<string, string> = {
   night: "2027-01-25T12:00:00Z",
@@ -37,15 +45,13 @@ const DEFAULT_SCENES: Record<string, string> = {
   moon: "2027-02-20T15:00:00Z",
 };
 const scenes: Record<string, string> = {};
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === "--scene") {
-    const [k, v] = (args[i + 1] ?? "").split("=");
-    if (k && v) scenes[k] = v;
-  }
+for (const sc of a.scene ?? []) {
+  const [k, v] = sc.split("=");
+  if (k && v) scenes[k] = v;
 }
 if (Object.keys(scenes).length === 0) Object.assign(scenes, DEFAULT_SCENES);
 
-const backends = backendArg === "both" ? ["webgpu", "webgl2"] : [backendArg as string];
+const backends = backendArg === "both" ? ["webgpu", "webgl2"] : [backendArg];
 
 await mkdir(out, { recursive: true });
 for (const backend of backends) {
@@ -81,10 +87,10 @@ for (const backend of backends) {
     page.on("pageerror", (e) => logs.push(`[pageerror] ${e.message}`));
     // Pin the tier the device would start at (SwiftShader is slow enough to trigger the
     // frame-time auto-downgrade otherwise): desktop WebGPU → high, WebGL2 → mid.
-    const tier = opt("tier", backend === "webgpu" ? "high" : "mid");
+    const tier = a.tier ?? (backend === "webgpu" ? "high" : "mid");
     const url = `${base}/?skytime=${encodeURIComponent(iso)}&obs=${obs}&skytier=${tier}&skydebug`;
     await page.goto(url, { waitUntil: "load" });
-    await page.waitForTimeout(Number(opt("wait", "6000")));
+    await page.waitForTimeout(Number(a.wait));
     if (look) {
       // Re-aim the camera (debug hook) to inspect e.g. the Moon at a narrow FOV.
       await page.evaluate(([az, alt, fov]) => {

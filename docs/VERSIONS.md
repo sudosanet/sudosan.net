@@ -166,6 +166,6 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | Tool | Version | Use |
 |---|---|---|
 | KTX-Software (`ktx create`) | v4.4.2, official Linux release in `debian:bookworm-slim` | optional `--ktx` experiments only (not shipped) |
-| Astropy / numpy / pyerfa | 8.0.3 / 2.5.5 / 2.0.1.5 in `python:3.12-slim` | astrometry reference fixtures only (not a runtime dep) |
+| Astropy / numpy / pyerfa / jplephem | 8.0.3 / 2.5.5 / 2.0.1.5 / 2.24 in `python:3.12-slim` (pinned in the `pip install` of `scripts/fixtures/gen_astrometry.py`) | astrometry reference fixtures only (not a runtime dep) |
 
 `zod` is used via `astro/zod` (zod 4, bundled with Astro) rather than as a direct dependency.

@@ -1,7 +1,7 @@
 /**
  * pnpm data:tz [--refresh]
  * IANA tzdata → public/data/city-by-tz.json: { "Asia/Tokyo": { name, lat, lon }, … } (SPEC §8).
- * Source: https://data.iana.org/time-zones/tzdata-latest.tar.gz (public domain).
+ * Source: https://data.iana.org/time-zones/releases/tzdata<TZDATA_VERSION>.tar.gz (public domain).
  *
  * Precedence: zone1970.tab (canonical zones) > zone.tab (per-country zones that are now
  * links, e.g. Europe/Oslo, keep their own city coordinates) > `backward` links
@@ -12,8 +12,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { x as untar } from "tar";
 import { CACHE_DIR, cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { r2 } from "./lib/util.ts";
 
-const TZDATA_URL = "https://data.iana.org/time-zones/tzdata-latest.tar.gz";
+/** Pinned tzdata release; bump deliberately (`pnpm data:tz`) when IANA publishes a new one. */
+const TZDATA_VERSION = "2026f";
+const TZDATA_URL = `https://data.iana.org/time-zones/releases/tzdata${TZDATA_VERSION}.tar.gz`;
 const FILES = ["version", "zone1970.tab", "zone.tab", "backward"];
 const OUT = join(ROOT, "public", "data", "city-by-tz.json");
 const EXTRACT_DIR = join(CACHE_DIR, "tzdata");
@@ -24,11 +27,12 @@ interface City {
   lon: number;
 }
 
-await cachedDownload(TZDATA_URL, "tzdata-latest.tar.gz", wantRefresh);
+const TZDATA_FILE = `tzdata${TZDATA_VERSION}.tar.gz`;
+await cachedDownload(TZDATA_URL, TZDATA_FILE, wantRefresh);
 await mkdir(EXTRACT_DIR, { recursive: true });
 // Extract only the plain-text tables we parse; nothing from the archive is executed.
 await untar({
-  file: join(CACHE_DIR, "tzdata-latest.tar.gz"),
+  file: join(CACHE_DIR, TZDATA_FILE),
   cwd: EXTRACT_DIR,
   filter: (p) => FILES.includes(p.replace(/^\.\//, "")),
 });
@@ -49,7 +53,6 @@ function parseCoords(c: string): { lat: number; lon: number } {
   return { lat: iso6709(m[1], 2), lon: iso6709(m[2], 3) };
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const cityName = (tz: string) => (tz.split("/").pop() ?? tz).replaceAll("_", " ");
 
 /** Parse a zone*.tab file: columns codes, coordinates, TZ, [comments]. */
@@ -93,6 +96,8 @@ const sorted = Object.fromEntries([...map].sort(([a], [b]) => (a < b ? -1 : a > 
 await mkdir(join(ROOT, "public", "data"), { recursive: true });
 await writeFile(OUT, `${JSON.stringify(sorted)}\n`);
 const version = (await read("version")).trim();
+if (version !== TZDATA_VERSION)
+  throw new Error(`tzdata archive is ${version}, expected ${TZDATA_VERSION}`);
 console.log(
   `tzdata ${version}: ${canonical} zone1970 + ${fromZoneTab} zone.tab + ${added} backward links = ${map.size} → ${OUT}`,
 );

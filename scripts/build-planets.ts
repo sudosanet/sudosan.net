@@ -11,6 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { kib } from "./lib/util.ts";
 
 const BASE = "https://www.solarsystemscope.com/textures/download/";
 const OUT = join(ROOT, "public", "data", "planets");
@@ -38,7 +39,7 @@ for (const [name, file] of MAPS) {
     .resize(1024, 512, { kernel: "lanczos3" })
     .webp({ quality: 85, effort: 6 })
     .toFile(join(OUT, `${name}.v1.webp`));
-  console.log(`${name}.v1.webp ${info.width}x${info.height} ${(info.size / 1024).toFixed(0)} KiB`);
+  console.log(`${name}.v1.webp ${info.width}x${info.height} ${kib(info.size, 0)}`);
 }
 
 // Ring: RGBA strip; keep the radial detail (Cassini division, A/B/C rings), one row is enough.
@@ -51,7 +52,5 @@ for (const [name, file] of MAPS) {
     .resize(1024, 8, { kernel: "lanczos3", fit: "fill" })
     .webp({ quality: 90, alphaQuality: 100, effort: 6 })
     .toFile(join(OUT, "saturn-ring.v1.webp"));
-  console.log(
-    `saturn-ring.v1.webp ${info.width}x${info.height} ${(info.size / 1024).toFixed(0)} KiB`,
-  );
+  console.log(`saturn-ring.v1.webp ${info.width}x${info.height} ${kib(info.size, 0)}`);
 }

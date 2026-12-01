@@ -45,6 +45,7 @@ import {
 } from "./lib/equirect.ts";
 import { readFitsImage } from "./lib/fits.ts";
 import { KTX_VERSION, ktxCreate } from "./lib/ktx.ts";
+import { cliArgs, kib, raDecToVec } from "./lib/util.ts";
 
 const HIPS = "https://alasky.cds.unistra.fr/ancillary/GaiaDR3";
 const DENSITY = `${HIPS}/density-map`;
@@ -58,7 +59,6 @@ const TILE_PIX = TILE_W * TILE_W;
 
 const W = 8192;
 const H = 4096;
-const SUPERSAMPLE = 1; // per axis (map pixel ≈ HEALPix pixel at nside 2048)
 /** Brightness = density^GAMMA: Gaia faint-star counts have a steeper plane/pole contrast than surface brightness. */
 const GAMMA = 0.5;
 const REF_PERCENTILE = 0.999;
@@ -94,9 +94,13 @@ const SATURATION = 0.35;
 
 const OUT_DIR = join(ROOT, "public", "data");
 const WORK_DIR = join(ROOT, ".cache", "data", "milkyway");
-const preview = process.argv.includes("--preview");
-/** --ktx: also encode UASTC KTX2 into WORK_DIR (not shipped; see header). */
-const skipKtx = !process.argv.includes("--ktx");
+const flags = cliArgs({
+  refresh: { type: "boolean" },
+  preview: { type: "boolean", default: false },
+  /** Also encode UASTC KTX2 into WORK_DIR (not shipped; see header). */
+  ktx: { type: "boolean", default: false },
+});
+const { preview, ktx } = flags;
 
 const D2R = Math.PI / 180;
 
@@ -149,34 +153,20 @@ const colourTiles = await mapLimit(NTILES, 6, async (n) => {
 const dens = new Float32Array(W * H);
 const rgb = [new Float32Array(W * H), new Float32Array(W * H), new Float32Array(W * H)] as const;
 const srgbLut = Float32Array.from({ length: 256 }, (_, k) => srgbToLinear(k / 255));
-{
-  const ss2 = SUPERSAMPLE * SUPERSAMPLE;
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      let d = 0;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let sj = 0; sj < SUPERSAMPLE; sj++) {
-        const dec = (90 - ((j + (sj + 0.5) / SUPERSAMPLE) * 180) / H) * D2R;
-        for (let si = 0; si < SUPERSAMPLE; si++) {
-          const ra = (((i + (si + 0.5) / SUPERSAMPLE) * 360) / W) * D2R;
-          const ipix = hp.ang2pix_nest(NSIDE, Math.PI / 2 - dec, ra);
-          const t = Math.floor(ipix / TILE_PIX);
-          const { x, y } = hp.bit_decombine(ipix % TILE_PIX);
-          d += (densityTiles[t] as Float32Array)[(TILE_W - 1 - x) * TILE_W + y] as number;
-          const c = (colourTiles[t] as Uint8Array).subarray((x * TILE_W + y) * 3);
-          r += srgbLut[c[0] as number] as number;
-          g += srgbLut[c[1] as number] as number;
-          b += srgbLut[c[2] as number] as number;
-        }
-      }
-      const k = j * W + i;
-      dens[k] = d / ss2;
-      rgb[0][k] = r / ss2;
-      rgb[1][k] = g / ss2;
-      rgb[2][k] = b / ss2;
-    }
+// One HEALPix sample per map pixel (map pixel ≈ HEALPix pixel at nside 2048).
+for (let j = 0; j < H; j++) {
+  const dec = (90 - ((j + 0.5) * 180) / H) * D2R;
+  for (let i = 0; i < W; i++) {
+    const ra = (((i + 0.5) * 360) / W) * D2R;
+    const ipix = hp.ang2pix_nest(NSIDE, Math.PI / 2 - dec, ra);
+    const t = Math.floor(ipix / TILE_PIX);
+    const { x, y } = hp.bit_decombine(ipix % TILE_PIX);
+    const k = j * W + i;
+    dens[k] = (densityTiles[t] as Float32Array)[(TILE_W - 1 - x) * TILE_W + y] as number;
+    const c = (colourTiles[t] as Uint8Array).subarray((x * TILE_W + y) * 3);
+    rgb[0][k] = srgbLut[c[0] as number] as number;
+    rgb[1][k] = srgbLut[c[1] as number] as number;
+    rgb[2][k] = srgbLut[c[2] as number] as number;
   }
 }
 
@@ -236,14 +226,7 @@ const glow = Float32Array.from(logD, (v) => 10 ** v);
   }
 }
 const rhoRef = percentile(glow, REF_PERCENTILE);
-const cloudVecs = CLOUDS.map((c) => ({
-  ...c,
-  v: [
-    Math.cos(c.dec * D2R) * Math.cos(c.ra * D2R),
-    Math.cos(c.dec * D2R) * Math.sin(c.ra * D2R),
-    Math.sin(c.dec * D2R),
-  ],
-}));
+const cloudVecs = CLOUDS.map((c) => ({ ...c, v: raDecToVec(c.ra * D2R, c.dec * D2R) }));
 for (let j = 0; j < H; j++) {
   const dec = (90 - ((j + 0.5) * 180) / H) * D2R;
   for (let i = 0; i < W; i++) {
@@ -318,12 +301,6 @@ const mid8 = toSrgb8(mid, W / 2, H / 2);
 const lo = out.map((p) => downsample(p, W, H, 4));
 const lo8 = toSrgb8(lo, W / 4, H / 4);
 const raw = (w: number, h: number) => ({ raw: { width: w, height: h, channels: 3 as const } });
-await sharp(mid8, raw(W / 2, H / 2))
-  .png({ compressionLevel: 6 })
-  .toFile(join(WORK_DIR, "milkyway-4096.png"));
-await sharp(lo8, raw(W / 4, H / 4))
-  .png({ compressionLevel: 6 })
-  .toFile(join(WORK_DIR, "milkyway-2048.png"));
 const webp = { quality: 95, smartSubsample: true, effort: 6 } as const;
 await sharp(hi8, raw(W, H)).webp(webp).toFile(join(OUT_DIR, "milkyway-hi.v2.webp"));
 await sharp(mid8, raw(W / 2, H / 2))
@@ -359,7 +336,14 @@ const ktxArgs = (src: string, dst: string) => [
   src,
   dst,
 ];
-if (!skipKtx) {
+if (ktx) {
+  // Lossless intermediates for ktx create (only needed for KTX2).
+  await sharp(mid8, raw(W / 2, H / 2))
+    .png({ compressionLevel: 6 })
+    .toFile(join(WORK_DIR, "milkyway-4096.png"));
+  await sharp(lo8, raw(W / 4, H / 4))
+    .png({ compressionLevel: 6 })
+    .toFile(join(WORK_DIR, "milkyway-2048.png"));
   console.log(`ktx create (KTX-Software v${KTX_VERSION}) …`);
   await ktxCreate(WORK_DIR, ktxArgs("milkyway-4096.png", "milkyway.v2.ktx2"));
   await ktxCreate(WORK_DIR, ktxArgs("milkyway-2048.png", "milkyway-lo.v2.ktx2"));
@@ -404,7 +388,7 @@ if (preview) {
   console.log(`preview: ${join(WORK_DIR, "preview.png")}`);
 }
 
-const size = async (f: string) => `${((await stat(join(OUT_DIR, f))).size / 1024).toFixed(0)} KiB`;
+const size = async (f: string) => kib((await stat(join(OUT_DIR, f))).size, 0);
 console.log(
   `milkyway: ρ_ref = ${rhoRef.toPrecision(4)} (HiPS density units), γ = ${GAMMA}, floor ${floor.toPrecision(3)}`,
 );

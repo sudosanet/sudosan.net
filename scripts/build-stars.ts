@@ -17,9 +17,11 @@ import {
   type StarRecord,
 } from "../src/sky/data/stars-format.ts";
 import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
+import { kib, raDecToVec } from "./lib/util.ts";
 
-const HYG_URL =
-  "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv";
+/** Pinned: last commit touching hygdata_v41.csv (2024-08-17), so rebuilds are reproducible. */
+const HYG_COMMIT = "3bf37f4b2d5460e1278286320d1d62fab9b493c1";
+const HYG_URL = `https://raw.githubusercontent.com/astronexus/HYG-Database/${HYG_COMMIT}/hyg/CURRENT/hygdata_v41.csv`;
 const MAG_LIMIT = 6.5;
 const FAINT_LIMIT = 8.0;
 const OUT_DIR = join(ROOT, "public", "data");
@@ -37,7 +39,7 @@ const str = (s: string | undefined): string | undefined => {
 };
 const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
 
-const csv = await cachedDownload(HYG_URL, "hyg/hygdata_v41.csv", wantRefresh);
+const csv = await cachedDownload(HYG_URL, `hyg/${HYG_COMMIT}/hygdata_v41.csv`, wantRefresh);
 const rows: Row[] = parse(csv, { columns: true, skip_empty_lines: true });
 
 interface Star extends StarRecord {
@@ -73,10 +75,11 @@ for (const r of rows) {
     name.pc = round(dist, 2);
     name.ly = round(dist * 3.261564, 1);
   }
+  const [x, y, z] = raDecToVec(ra, dec);
   stars.push({
-    x: Math.cos(dec) * Math.cos(ra),
-    y: Math.cos(dec) * Math.sin(ra),
-    z: Math.sin(dec),
+    x,
+    y,
+    z,
     mag,
     bv: num(r.ci) ?? STARS_DEFAULT_BV,
     pmRa: num(r.pmra) ?? 0, // μα·cosδ, mas/yr (Hipparcos convention)
@@ -96,14 +99,13 @@ await writeFile(join(OUT_DIR, "stars.v1.bin"), bin);
 await writeFile(join(OUT_DIR, "starnames.v1.json"), names);
 await writeFile(join(OUT_DIR, "stars-faint.v1.bin"), faintBin);
 
-const kb = (n: number) => `${(n / 1024).toFixed(1)} KiB`;
 console.log(`stars: ${stars.length} (mag ≤ ${MAG_LIMIT}), brightest ${stars[0]?.name.proper}`);
 console.log(
-  `stars.v1.bin       ${kb(bin.length)} raw, ${kb(gzipSync(bin, { level: 9 }).length)} gz`,
+  `stars.v1.bin       ${kib(bin.length)} raw, ${kib(gzipSync(bin, { level: 9 }).length)} gz`,
 );
 console.log(
-  `stars-faint.v1.bin ${faint.length} stars (${MAG_LIMIT} < mag ≤ ${FAINT_LIMIT}), ${kb(faintBin.length)} raw, ${kb(gzipSync(faintBin, { level: 9 }).length)} gz`,
+  `stars-faint.v1.bin ${faint.length} stars (${MAG_LIMIT} < mag ≤ ${FAINT_LIMIT}), ${kib(faintBin.length)} raw, ${kib(gzipSync(faintBin, { level: 9 }).length)} gz`,
 );
 console.log(
-  `starnames.v1.json  ${kb(Buffer.byteLength(names))} raw, ${kb(gzipSync(names, { level: 9 }).length)} gz`,
+  `starnames.v1.json  ${kib(Buffer.byteLength(names))} raw, ${kib(gzipSync(names, { level: 9 }).length)} gz`,
 );
