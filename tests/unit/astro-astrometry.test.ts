@@ -5,7 +5,6 @@ import {
   aberrationBeta,
   altAzToWorld,
   applyMat4,
-  bennettRefractionDeg,
   computeSkyFrame,
   computeStarTransform,
   eqjToHorMatrix,
@@ -14,6 +13,7 @@ import {
   type Vec3,
   worldToAltAz,
 } from "../../src/sky/astro/index.ts";
+import { refractionDeg } from "../../src/sky/astro/refraction.ts";
 import type { BodyState } from "../../src/sky/astro/types.ts";
 import { decodeStars } from "../../src/sky/data/stars-format.ts";
 
@@ -167,10 +167,10 @@ describe("frame conventions", () => {
 
   it("Bennett refraction matches astronomy-engine Refraction('normal')", () => {
     for (let h = -90; h <= 90; h += 0.5) {
-      expect(bennettRefractionDeg(h)).toBeCloseTo(Astronomy.Refraction("normal", h), 12);
+      expect(refractionDeg(h)).toBeCloseTo(Astronomy.Refraction("normal", h), 12);
     }
-    expect(bennettRefractionDeg(0) * 60).toBeCloseTo(28.9, 0);
-    expect(Math.abs(bennettRefractionDeg(90))).toBeLessThan(0.2 * ARCSEC);
+    expect(refractionDeg(0) * 60).toBeCloseTo(28.9, 0);
+    expect(Math.abs(refractionDeg(90))).toBeLessThan(0.2 * ARCSEC);
   });
 });
 

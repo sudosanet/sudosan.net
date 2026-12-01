@@ -77,6 +77,28 @@ export async function boot(): Promise<void> {
   announceObserver(observer);
   sky.applyTier(TIERS[store.get().tier]);
 
+  // Precise geolocation (user-initiated). Listen from the start so a click during layer setup
+  // is not lost; the result is applied once the engine is ready (applyPrecise below).
+  let compassOn = false;
+  let compassTarget: number | null = null;
+  let applyPrecise: ((p: { lat: number; lon: number }) => void) | null = null;
+  let pendingPrecise: { lat: number; lon: number } | null = null;
+  document.addEventListener("sky:request-precise", async () => {
+    // Compass permission must be requested inside the click (iOS), before any await.
+    void requestCompass((h) => {
+      compassTarget = h;
+    }).then((ok) => {
+      compassOn ||= ok;
+    });
+    try {
+      const p = await requestPreciseLocation();
+      if (applyPrecise) applyPrecise(p);
+      else pendingPrecise = p;
+    } catch (err) {
+      console.info("[sky] geolocation unavailable", err);
+    }
+  });
+
   // Quality: downgrade on sustained slow frames, then periodically probe back up (never above
   // the tier the device started at). The current tier is shown in the footer.
   const startTier = store.get().tier;
@@ -101,6 +123,13 @@ export async function boot(): Promise<void> {
     setTier(next);
     probe.downgraded();
   });
+
+  /** Time of the last drawn frame; -Infinity forces the next frame past the throttle. */
+  let lastRender = Number.NEGATIVE_INFINITY;
+  /** Draw on the next animation frame even when throttled (reduced motion, past the hero). */
+  const invalidate = () => {
+    lastRender = Number.NEGATIVE_INFINITY;
+  };
 
   let sl: SkyLayers;
   try {
@@ -131,8 +160,6 @@ export async function boot(): Promise<void> {
   // visitor enabled it (phones, with precise location), else the most interesting direction for
   // this place and time (best-view.ts, chosen on the first frame), else south / north.
   let bgAz: number | null = null;
-  let compassOn = false;
-  let compassTarget: number | null = null;
   let compassAz: number | null = null;
   const aimCamera = () => {
     const o = store.get().observer;
@@ -149,8 +176,9 @@ export async function boot(): Promise<void> {
   sky.resize();
   aimCamera();
   addEventListener("resize", () => {
-    sky.resize();
+    sky.resize(); // clears the canvas: draw again on the next frame, whatever the throttle
     if (store.get().mode === "background") aimCamera();
+    invalidate();
   });
 
   // Explore mode (SPEC §5.6).
@@ -159,7 +187,12 @@ export async function boot(): Promise<void> {
   // biome-ignore lint/suspicious/noExplicitAny: dev/verification hook
   if (dev.debug) (window as any).__skyControls = controls;
   const lang = document.documentElement.lang === "ja" ? "ja" : "en";
-  let starNames: Promise<StarNameEntry[]> | null = null;
+  let starNamesP: Promise<StarNameEntry[]> | null = null;
+  /** starnames.v1.json, fetched once (explore panel and events finder share it). */
+  const starNames = () =>
+    (starNamesP ??= fetch("/data/starnames.v1.json")
+      .then((r) => (r.ok ? (r.json() as Promise<StarNameEntry[]>) : []))
+      .catch(() => []));
   let namesJa: Promise<Record<string, string>> | null = null;
   const explore = createExplore({
     canvas,
@@ -172,10 +205,7 @@ export async function boot(): Promise<void> {
       lang,
       observer: () => ({ ...store.get().observer, elevation: 0 }),
       stars: sl.stars,
-      starNames: () =>
-        (starNames ??= fetch("/data/starnames.v1.json")
-          .then((r) => (r.ok ? (r.json() as Promise<StarNameEntry[]>) : []))
-          .catch(() => [])),
+      starNames,
       namesJa: () =>
         (namesJa ??= import("./data/names-ja.json")
           .then((m) => m.default as Record<string, string>)
@@ -192,6 +222,7 @@ export async function boot(): Promise<void> {
       controls.disable();
       aimCamera();
     }
+    invalidate();
   });
   const exploreBtn = document.querySelector<HTMLButtonElement>("[data-explore]");
   const tagsRoot = document.getElementById("sky-tags");
@@ -208,35 +239,25 @@ export async function boot(): Promise<void> {
     );
   store.get().clock.onChange((c) => {
     announceTime(c);
-    frame = null; // force recompute
+    base = null; // force a full recompute (not just the per-frame carry)
+    invalidate();
   });
   if (!store.get().clock.isLive) announceTime(store.get().clock);
   document.querySelector("[data-live]")?.addEventListener("click", () => store.get().clock.live());
 
-  // Precise geolocation (user-initiated).
-  document.addEventListener("sky:request-precise", async () => {
-    // Compass permission must be requested inside the click (iOS), before any await.
-    void requestCompass((h) => {
-      compassTarget = h;
-    }).then((ok) => {
-      compassOn = ok;
+  applyPrecise = (p) => {
+    const o = resolveObserver({
+      precise: p,
+      server: { ...store.get().observer, city: store.get().observer.city },
     });
-    try {
-      const p = await requestPreciseLocation();
-      const o = resolveObserver({
-        precise: p,
-        server: { ...store.get().observer, city: store.get().observer.city },
-      });
-      store.set("observer", o);
-      announceObserver(o);
-      bgAz = null; // re-pick the best direction for the new place
-      aimCamera();
-      frame = null;
-      refreshEvents();
-    } catch (err) {
-      console.info("[sky] geolocation unavailable", err);
-    }
-  });
+    store.set("observer", o);
+    announceObserver(o);
+    bgAz = null; // re-pick the best direction for the new place
+    aimCamera();
+    base = null; // recompute everything for the new observer (and refresh the footer)
+    invalidate();
+    refreshEvents();
+  };
 
   // Events (SPEC §5.8): computed in a worker for the observer, after first paint; recomputed
   // when the observer changes. Clicking one jumps the sim clock to it.
@@ -252,10 +273,12 @@ export async function boot(): Promise<void> {
     const go = async () => {
       try {
         const [sats, comets] = await Promise.all([fetchSats(["stations"]), fetchComets()]);
-        const events = await loadEvents({ lat: o.lat, lon: o.lon, elevation: 0 }, new Date(), {
-          sats,
-          comets,
-        });
+        const events = await loadEvents(
+          { lat: o.lat, lon: o.lon, elevation: 0 },
+          new Date(),
+          { stars: sl.stars, starNames, showers: sl.showers },
+          { sats, comets },
+        );
         if (run === eventsRun) eventsUi.render(events);
       } catch (err) {
         console.info("[sky] events unavailable", err);
@@ -281,7 +304,7 @@ export async function boot(): Promise<void> {
   let airlessShown: number | null = null;
   let airlessClass: boolean | null = null;
   let last = performance.now();
-  let lastRender = 0;
+
   /**
    * First frame: build its shaders with compileAsync (in slices, yielding to the main thread)
    * instead of inside render() as one long task. It runs after the layers' first update, so it
@@ -315,7 +338,6 @@ export async function boot(): Promise<void> {
     if (!animating && now - lastRender < minInterval) return;
     const dt = now - last;
     last = now;
-    lastRender = now;
     if (minInterval === 0) monitor.push(dt);
 
     const date = s.clock.now();
@@ -380,6 +402,7 @@ export async function boot(): Promise<void> {
       return;
     }
     sky.render();
+    lastRender = now;
     explore.frame(frame, ctx);
     satTags?.update(
       sl.satellites.labels(),
@@ -389,6 +412,7 @@ export async function boot(): Promise<void> {
     );
   };
 
+  if (pendingPrecise) applyPrecise(pendingPrecise); // clicked during layer setup
   sky.renderer.setAnimationLoop(step);
   if (location.hash === "#sky") explore.enter({ trigger: exploreBtn });
   document.addEventListener("visibilitychange", () => {
@@ -396,6 +420,7 @@ export async function boot(): Promise<void> {
     else {
       last = performance.now();
       monitor.reset();
+      invalidate(); // the clock moved on while hidden
       sky.renderer.setAnimationLoop(step);
     }
   });

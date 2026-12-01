@@ -3,13 +3,14 @@ import type { CometsResponse } from "../../lib/feeds/types";
 import type { ConstellationFile } from "../data/constellations";
 import { loadImageTexture } from "../data/image-texture";
 import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
+import type { MeteorShowersFile } from "../events/types";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
 import { createConstellations } from "./constellations";
 import { createDeepSky } from "./deep-sky";
 import { createGaia } from "./gaia";
 import { createHorizon } from "./horizon";
-import { createMeteors, type MeteorShowerFile } from "./meteors";
+import { createMeteors } from "./meteors";
 import { createMilkyWay } from "./milkyway";
 import { createPlanetDiscs } from "./planet-discs";
 import { createSatellites, type SatelliteSource, type SatellitesLayer } from "./satellites";
@@ -31,10 +32,10 @@ async function loadConstellations(): Promise<ConstellationFile | null> {
   }
 }
 
-async function loadShowers(): Promise<MeteorShowerFile | null> {
+async function loadShowers(): Promise<MeteorShowersFile | null> {
   try {
     const res = await fetch(SHOWERS_URL);
-    return res.ok ? ((await res.json()) as MeteorShowerFile) : null;
+    return res.ok ? ((await res.json()) as MeteorShowersFile) : null;
   } catch {
     return null;
   }
@@ -89,6 +90,8 @@ export interface SkyLayers {
   list: Layer[];
   stars: DecodedStars;
   satellites: SatellitesLayer;
+  /** Meteor shower table (shared with the events finder; null if unavailable). */
+  showers: Promise<MeteorShowersFile | null>;
 }
 
 /** Build all layers. */
@@ -99,9 +102,11 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
   const satellites = createSatellites(src.satellites);
   // Updated before the solar system: its planet points fade as the telescopic discs fade in.
   const discs = createPlanetDiscs();
+  const showers = loadShowers();
   return {
     stars,
     satellites,
+    showers,
     list: [
       createAtmosphere(),
       createMilkyWay({ hiRes: src.hiRes, maxTextureSize: src.maxTextureSize }),
@@ -114,7 +119,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
       createSolarSystem(moonMap, (id) => (id === "Sun" || id === "Moon" ? 1 : discs.pointFade(id))),
       createComets(src.comets),
       satellites,
-      createMeteors(loadShowers()),
+      createMeteors(showers),
       createHorizon(),
     ],
   };

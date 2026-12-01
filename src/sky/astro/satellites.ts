@@ -18,10 +18,8 @@ import {
   sunPos,
 } from "satellite.js";
 import type { Omm, SatGroup } from "../../lib/feeds/types";
-import { bennettRefractionDeg } from "./refraction";
+import { refractionDeg } from "./refraction";
 import type { Observer } from "./types";
-
-export { bennettRefractionDeg };
 
 const RAD = 180 / Math.PI;
 const AU_KM = 149_597_870.7;
@@ -111,7 +109,7 @@ export function obsInstant(date: Date, obs: Observer): ObsInstant {
 }
 
 export interface SatObservation {
-  /** Apparent altitude (Bennett refraction applied above −1°), deg. */
+  /** Apparent altitude (refractionDeg applied to the geometric one), deg. Fast path: geometric. */
   alt: number;
   /** Azimuth from North through East, deg. */
   az: number;
@@ -170,7 +168,7 @@ export function observeSat(
     mag = std + 5 * Math.log10(look.rangeSat / 1000) + phaseTerm;
   }
   return {
-    alt: altGeo + bennettRefractionDeg(altGeo),
+    alt: altGeo + refractionDeg(altGeo),
     az: (((look.azimuth * RAD) % 360) + 360) % 360,
     rangeKm: look.rangeSat,
     heightKm: height,

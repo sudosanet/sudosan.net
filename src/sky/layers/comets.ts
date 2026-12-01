@@ -25,6 +25,7 @@ import {
 } from "three/webgpu";
 import type { CometElements, CometsResponse } from "../../lib/feeds/types";
 import { cometHelioEqj, cometState } from "../astro/comets";
+import { refractWorldDir } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 import { angleBetween } from "./pick-util";
 import {
@@ -235,7 +236,8 @@ export function createComets(feed: Promise<CometsResponse | null>): Layer {
       let best: PickHit | null = null;
       drawn.forEach((d, i) => {
         if (d.mag > pu.lim.value + 0.5 || a0[i * 4 + 1] < -0.02) return;
-        const dir: [number, number, number] = [a0[i * 4], a0[i * 4 + 1], a0[i * 4 + 2]];
+        // a0 is geometric (the shader refracts it): compare with the apparent ray as drawn.
+        const dir = refractWorldDir([a0[i * 4], a0[i * 4 + 1], a0[i * 4 + 2]]);
         const angle = angleBetween(ray, dir);
         if (angle > maxAngle || (best && angle >= best.angle)) return;
         best = {

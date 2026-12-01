@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Omm, SatGroup } from "../../src/lib/feeds/types";
-import {
-  bennettRefractionDeg,
-  observeSat,
-  obsInstant,
-  satInfoFromOmm,
-} from "../../src/sky/astro/satellites";
+import { apparentRefractionDeg, refractionDeg } from "../../src/sky/astro/refraction";
+import { observeSat, obsInstant, satInfoFromOmm } from "../../src/sky/astro/satellites";
 
 // ISS-like elements (shape of a CelesTrak OMM record); epoch close to the test instants.
 const iss: Omm & { group: SatGroup } = {
@@ -77,13 +73,16 @@ describe("satellites", () => {
     const full = observeSat(s, t);
     const fast = observeSat(s, t, 90);
     expect(fast?.sunlit).toBe(false);
-    expect(fast?.alt).toBeCloseTo(full ? full.alt - bennettRefractionDeg(fast?.alt ?? 0) : 0, 0);
+    expect(fast?.alt).toBeCloseTo(full ? full.alt - refractionDeg(fast?.alt ?? 0) : 0, 0);
   });
 
-  it("Bennett refraction ≈ 34′ at the horizon, ≈ 0 at the zenith", () => {
-    expect(bennettRefractionDeg(0) * 60).toBeGreaterThan(28);
-    expect(bennettRefractionDeg(0) * 60).toBeLessThan(36);
-    expect(bennettRefractionDeg(90)).toBeLessThan(0.001);
-    expect(bennettRefractionDeg(-5)).toBe(0);
+  it("refracts a geometric altitude like the stars do (true → apparent)", () => {
+    expect(refractionDeg(0) * 60).toBeCloseTo(28.9, 0);
+    expect(Math.abs(refractionDeg(90))).toBeLessThan(0.001);
+    // Inverse pair: apparent − apparentRefraction(apparent) ≈ true, to ≲ 0.1′.
+    for (const h of [0, 5, 20, 60]) {
+      const app = h + refractionDeg(h);
+      expect(Math.abs(app - apparentRefractionDeg(app) - h) * 60).toBeLessThan(0.1);
+    }
   });
 });

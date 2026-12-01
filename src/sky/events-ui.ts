@@ -8,7 +8,8 @@
 import { type Lang, t } from "../i18n";
 import type { EventKind, SkyEvent } from "./events/types";
 
-const MORE = 5;
+/** Relative times ("in 3 h", 今夜) go stale: re-render this often. */
+const REFRESH_MS = 60_000;
 
 export function formatEventTime(iso: string, lang: Lang, now = new Date()): string {
   const d = new Date(iso);
@@ -89,13 +90,12 @@ export function eventIcon(kind: EventKind): string {
   return `<svg class="ev-ico" viewBox="-8 -8 16 16" fill="currentColor" aria-hidden="true">${KIND_ICON[kind] ?? KIND_ICON.conjunction}</svg>`;
 }
 
-/** First visible event at/after `now`, then the next MORE events (visible or not). */
-export function pickEvents(events: SkyEvent[], now: Date): { next?: SkyEvent; more: SkyEvent[] } {
+/** First visible event not yet over at `now`, else the first event of any kind. */
+export function nextEvent(events: readonly SkyEvent[], now: Date): SkyEvent | undefined {
   const upcoming = events
     .filter((e) => Date.parse(e.end ?? e.time) >= now.getTime())
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-  const next = upcoming.find((e) => e.visible) ?? upcoming[0];
-  return { next, more: upcoming.filter((e) => e !== next).slice(0, MORE) };
+  return upcoming.find((e) => e.visible) ?? upcoming[0];
 }
 
 export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => void) {
@@ -136,18 +136,35 @@ export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => 
     return b;
   };
 
+  let list: SkyEvent[] = [];
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const show = () => {
+    if (!host) return;
+    const next = nextEvent(list, new Date());
+    const hadFocus = host.contains(document.activeElement);
+    host.replaceChildren();
+    if (!next) {
+      host.textContent = t(lang, "footer.events.none");
+      return;
+    }
+    const b = button(next);
+    host.appendChild(b);
+    if (hadFocus) b.focus(); // a refresh must not drop keyboard focus
+  };
+
   return {
     render(events: SkyEvent[] | null) {
-      if (!host) return;
-      const { next } = pickEvents(events ?? [], new Date());
-      host.replaceChildren();
-      if (!next) {
-        host.textContent = t(lang, "footer.events.none");
-        return;
-      }
-      host.appendChild(button(next));
+      list = events ?? [];
+      show();
+      // Keep the relative time and the choice of event current in a long-lived tab.
+      timer ??= setInterval(() => {
+        if (!document.hidden) show();
+      }, REFRESH_MS);
     },
     fail() {
+      list = [];
+      if (timer) clearInterval(timer);
+      timer = null;
       if (host) host.textContent = "—";
     },
   };

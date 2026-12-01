@@ -15,13 +15,23 @@ export function mountFooter() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
   let lastAt = 0;
   let lastKey = "";
+  /** Latest request; one idle callback at a time computes it (scrubbing would queue dozens). */
+  let latest: { obs: ResolvedObserver; date: Date } | null = null;
+  let scheduled = false;
   return {
-    update(_frame: SkyFrame, obs: ResolvedObserver, date: Date) {
-      const key = `${obs.lat.toFixed(2)},${obs.lon.toFixed(2)}`;
-      if (key === lastKey && Math.abs(date.getTime() - lastAt) < REFRESH_MS) return;
+    update(_frame: SkyFrame, obsIn: ResolvedObserver, dateIn: Date) {
+      const key = `${obsIn.lat.toFixed(2)},${obsIn.lon.toFixed(2)}`;
+      if (key === lastKey && Math.abs(dateIn.getTime() - lastAt) < REFRESH_MS) return;
       lastKey = key;
-      lastAt = date.getTime();
+      lastAt = dateIn.getTime();
+      latest = { obs: obsIn, date: dateIn };
+      if (scheduled) return;
+      scheduled = true;
       const run = () => {
+        scheduled = false;
+        if (!latest) return;
+        const { obs, date } = latest;
+        latest = null;
         const p = planetsSummary(
           date,
           { lat: obs.lat, lon: obs.lon, elevation: 0 },

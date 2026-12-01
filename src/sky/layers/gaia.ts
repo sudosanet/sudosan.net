@@ -42,7 +42,7 @@ import {
   Sprite,
   Vector3,
 } from "three/webgpu";
-import { bennettRefractionDeg } from "../astro/refraction";
+import { refractionDeg } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 import { requiredTiles, selectView, type TileRef, tileCap, viewRadius } from "../gaia/hips";
 import { GaiaTileLoader } from "../gaia/loader";
@@ -254,15 +254,14 @@ export function createGaia(opts: GaiaOptions = {}): Layer {
       }
       if (!best) return null;
       const { t, i } = best;
-      // Apparent direction: aberration → EQJ→HOR → refraction (Bennett, 2 iterations).
+      // Apparent direction: aberration → EQJ→HOR → refraction (same as the shader's).
       const b = frame.aberrationBeta;
       const h = new Vector3(t.a0[i * 4] + b[0], t.a0[i * 4 + 1] + b[1], t.a0[i * 4 + 2] + b[2])
         .normalize()
         .applyMatrix4(m4.fromArray(frame.eqjToHor))
         .normalize();
       const altG = Math.asin(Math.max(-1, Math.min(1, h.y))) / DEG;
-      let alt = altG;
-      for (let k = 0; k < 2; k++) alt = altG + bennettRefractionDeg(alt);
+      const alt = altG + refractionDeg(altG);
       const lxz = Math.hypot(h.x, h.z) || 1;
       const ca = Math.cos(alt * DEG);
       const plx = t.plx[i];

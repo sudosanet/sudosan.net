@@ -22,6 +22,7 @@ import { DynamicDrawUsage, Group, InstancedBufferAttribute, Sprite } from "three
 import type { SatGroup } from "../../lib/feeds/types";
 import type { SkyFrame } from "../astro/types";
 import { satsUrl } from "../feeds";
+import { withWorker } from "../workers/guard";
 import type { MarkerSample, SatDescription, SatIndex, Sgp4Api } from "../workers/sgp4.worker";
 import { angleBetween } from "./pick-util";
 import { createPointSourceMaterial, createPointUniforms, updatePointUniforms } from "./psf";
@@ -37,6 +38,14 @@ const HIDDEN = 99;
 const SHADOW = 60;
 /** How many integer seconds ahead of the sim clock to keep requested. */
 const LOOKAHEAD = 2;
+/**
+ * Max sample() calls queued in the worker. The worker runs them in order, so when the clock
+ * jumps (scrubbing, explore time controls) further requests would only build a backlog of
+ * seconds that are already in the past by the time they are computed.
+ */
+const MAX_IN_FLIGHT = LOOKAHEAD + 1;
+/** Catalogue download + satrec build (Starlink is ~5 MB); a dead worker never answers. */
+const LOAD_TIMEOUT_MS = 60_000;
 
 export interface SatelliteSource {
   /** `/api/sats.json?groups=…` — fetched and parsed inside the worker. */
@@ -85,6 +94,7 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
 
   /** sec → sample (or pending). Kept tiny: only the bracket + lookahead. */
   const samples = new Map<number, Float32Array | "pending">();
+  let inFlight = 0;
   let shownSec = Number.NaN;
   let hideKey = "";
   let obsKey = "";
@@ -118,7 +128,11 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
         name: "sgp4",
       });
       api = wrap<Sgp4Api>(worker);
-      const ids = await api.load(new URL(src.url, location.href).href);
+      const ids = await withWorker(
+        worker,
+        LOAD_TIMEOUT_MS,
+        api.load(new URL(src.url, location.href).href),
+      );
       index = ids;
       n = ids.norad.length;
       if (disposed || n === 0) return;
@@ -157,23 +171,32 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       group.add(sprite);
     } catch (err) {
       console.info("[sky] satellites unavailable", err);
+      api = null;
+      worker?.terminate();
+      worker = null;
     }
   })();
 
   const request = (sec: number, hide: SatGroup[]) => {
-    if (!api || samples.has(sec)) return;
+    if (!api || samples.has(sec) || inFlight >= MAX_IN_FLIGHT) return;
     samples.set(sec, "pending");
+    inFlight++;
     const o = src.observer();
     const key = hideKey;
     const ok = obsKey;
     api
       .sample(sec * 1000, o.lat, o.lon, hide)
       .then((buf) => {
-        // Drop results computed for a different observer / visibility set.
-        if (key !== hideKey || ok !== obsKey) samples.delete(sec);
-        else samples.set(sec, buf);
+        // Keep only results still wanted: same observer / visibility set, and not dropped as
+        // outside the current window meanwhile.
+        if (key === hideKey && ok === obsKey && samples.get(sec) === "pending") {
+          samples.set(sec, buf);
+        } else if (samples.get(sec) === "pending") samples.delete(sec);
       })
-      .catch(() => samples.delete(sec));
+      .catch(() => samples.delete(sec))
+      .finally(() => {
+        inFlight--;
+      });
   };
 
   /** GEO/QZSS: loaded on first explore, sampled once per sim second (≤ 10 objects). */

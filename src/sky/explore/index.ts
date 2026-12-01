@@ -24,7 +24,6 @@ const PICK_PX = 12;
 const SUMMARY_MS = 2000;
 const DEG = 180 / Math.PI;
 
-/** "HIMAWARI-9" → ひまわり9号 / Himawari-9; "QZS-2 (QZSS/PRN 184)" → みちびき2号機 / QZS-2. */
 /** Display name for a GEO/GNSS marker: the English designation (e.g. "QZS-1R", "Himawari-9"). */
 export function markerName(raw: string): string {
   const h = /HIMAWARI[-\s]?(\d+)/i.exec(raw);
@@ -112,6 +111,7 @@ export function createExplore(d: ExploreDeps) {
         hudObserver.observe(hud);
       }
       for (const el of content) el.inert = true;
+      gsap.killTweensOf(content); // a leave() fade-in may still be running
       gsap.to(content, { autoAlpha: 0, duration: 0.3, ease: "power1.out" });
       if (root) root.hidden = false;
       d.store.set("mode", "explore");
@@ -135,9 +135,11 @@ export function createExplore(d: ExploreDeps) {
     hudObserver?.disconnect();
     document.documentElement.classList.remove("sky-explore");
     for (const el of content) el.inert = false;
-    // Visible immediately (focus needs it), opacity eases back in.
+    // Visible immediately (focus needs it), opacity eases back in. Kill the enter() fade-out
+    // first: if it were still running (exit within 0.3 s) it would end on visibility:hidden.
+    gsap.killTweensOf(content);
     gsap.set(content, { visibility: "visible" });
-    gsap.to(content, { opacity: 1, duration: 0.3, ease: "power1.out" });
+    gsap.to(content, { autoAlpha: 1, duration: 0.3, ease: "power1.out" });
     if (root) root.hidden = true;
     labels?.replaceChildren();
     labelPool.clear();

@@ -75,6 +75,9 @@ interface Placed {
   c: Vector3;
   east: Vector3;
   north: Vector3;
+  /** Per-frame scratch: current horizontal direction and on-screen size (px). */
+  dir: Vector3;
+  px: number;
 }
 
 export function createDeepSky(): Layer {
@@ -111,6 +114,9 @@ export function createDeepSky(): Layer {
   const wn = new Vector3();
   const fwd = new Vector3();
   const basis = new Matrix4();
+  const scale = new Vector3();
+  const cands: Placed[] = [];
+  const drawn: { dir: Vector3; half: number }[] = [];
   let tick = 0;
 
   const loadCatalog = () => {
@@ -129,7 +135,7 @@ export function createDeepSky(): Layer {
           );
           const east = new Vector3(-Math.sin(ra), Math.cos(ra), 0);
           const north = new Vector3().crossVectors(c, east);
-          return { e, c, east, north };
+          return { e, c, east, north, dir: new Vector3(), px: 0 };
         });
       })
       .catch(() => {
@@ -147,7 +153,9 @@ export function createDeepSky(): Layer {
     textures.set(id, entry);
     void loadImageTexture(IMAGE_URL(id), { flipY: true })
       .then((t) => {
-        entry.tex = t;
+        // Evicted while loading: nothing references it any more.
+        if (textures.get(id) === entry) entry.tex = t;
+        else t.dispose();
       })
       .catch(() => {});
     // Evict the least recently used beyond the cap.
@@ -181,20 +189,21 @@ export function createDeepSky(): Layer {
       ctx.camera.getWorldDirection(fwd);
       const halfView = (ctx.fovDeg * DEG * Math.max(1, ctx.camera.aspect)) / 2;
       // Candidates on screen, biggest on screen first.
-      const cands: { p: Placed; dir: Vector3; px: number }[] = [];
+      cands.length = 0;
       for (const p of catalog) {
-        const dir = new Vector3().copy(p.c).transformDirection(m);
+        const dir = p.dir.copy(p.c).transformDirection(m);
         if (dir.y < -0.02) continue;
         const ang = Math.acos(Math.min(1, Math.max(-1, dir.dot(fwd))));
         if (ang > halfView + (p.e.fov * DEG) / 2) continue;
-        const px = p.e.maj * (DEG / 60) * pxPerRad;
-        if (px < FADE_PX[0]) continue;
-        cands.push({ p, dir, px });
+        p.px = p.e.maj * (DEG / 60) * pxPerRad;
+        if (p.px < FADE_PX[0]) continue;
+        cands.push(p);
       }
       cands.sort((a, b) => b.px - a.px);
       let used = 0;
-      const drawn: { dir: Vector3; half: number }[] = [];
-      for (const { p, dir, px } of cands) {
+      drawn.length = 0;
+      for (const p of cands) {
+        const { dir, px } = p;
         if (used >= MAX_DRAWN) break;
         // A cutout lying wholly inside a bigger one already drawn is already in its pixels
         // (M43 in M42, M32/M110 in M31): adding it again would double that patch.
@@ -216,7 +225,7 @@ export function createDeepSky(): Layer {
         w.copy(dir).negate();
         const size = 2 * DIST * Math.tan((p.e.fov * DEG) / 2);
         basis.makeBasis(we, wn, w);
-        s.mesh.matrix.copy(basis).scale(new Vector3(size, size, 1));
+        s.mesh.matrix.copy(basis).scale(scale.set(size, size, 1));
         s.mesh.matrix.setPosition(dir.x * DIST, dir.y * DIST, dir.z * DIST);
         s.mesh.matrixWorldNeedsUpdate = true;
         s.mesh.visible = true;

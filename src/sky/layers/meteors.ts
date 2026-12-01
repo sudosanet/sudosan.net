@@ -38,36 +38,25 @@ import {
   Vector3,
 } from "three/webgpu";
 import type { SkyFrame } from "../astro/types";
+import type { MeteorShower, MeteorShowersFile } from "../events/types";
 import { K_V, pxPerRadian, thresholdPeak } from "./psf";
 import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
-
-export interface MeteorShower {
-  code: string;
-  name: { ja: string; en: string };
-  radiant: { ra: number; dec: number };
-  drift?: { ra: number; dec: number };
-  peaks: { year: number; date: string; solarLongitude: number }[];
-  zhr: number;
-  active: { year: number; start: string; end: string }[];
-  velocity: number;
-  r: number;
-}
-export interface MeteorShowerFile {
-  showers: MeteorShower[];
-}
 
 const DAY = 86_400_000;
 const DEG = Math.PI / 180;
 const B_PER_DAY = 0.25;
 const MAX_LIVE = 6;
-const SEG = 14; // quads per streak
+const SEG = 14; // wake quads per streak
+/** Quad budget: a burning meteor uses SEG + 1 (head + wake), a train ≤ SEG. */
+const MAX_QUADS = MAX_LIVE * (SEG + 1);
+const TRAIN_COLOR: [number, number, number] = [0.55, 1.15, 0.8];
 const H_KM = 100;
 const SPORADIC_R = 3.0;
 
 /** The strongest shower active at `date`, with its current ZHR and radiant (J2000, deg). */
 export function activeShower(
-  file: MeteorShowerFile,
+  file: MeteorShowersFile,
   date: Date,
 ): { shower: MeteorShower; zhr: number; ra: number; dec: number } | null {
   const t = date.getTime();
@@ -147,7 +136,7 @@ interface Live {
   trainLife: number;
 }
 
-export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer {
+export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer {
   // Dev hook (like ?skytime): ?skymeteors=N multiplies all rates, for visual checks.
   const devBoost = (() => {
     try {
@@ -157,17 +146,17 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
       return 1;
     }
   })();
-  let file: MeteorShowerFile | null = null;
+  let file: MeteorShowersFile | null = null;
   void showers.then((f) => {
     file = f;
   });
 
-  const verts = MAX_LIVE * SEG * 4;
+  const verts = MAX_QUADS * 4;
   const pos = new Float32Array(verts * 3);
   const col = new Float32Array(verts * 3);
   const across = new Float32Array(verts);
-  const idx = new Uint16Array(MAX_LIVE * SEG * 6);
-  for (let q = 0; q < MAX_LIVE * SEG; q++) {
+  const idx = new Uint16Array(MAX_QUADS * 6);
+  for (let q = 0; q < MAX_QUADS; q++) {
     const v = q * 4;
     idx.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], q * 6);
     across.set([-1, 1, -1, 1], v);
@@ -207,6 +196,40 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
   const head = new Vector3();
   const tail = new Vector3();
   const side = new Vector3();
+
+  // Quad writer (hoisted: no closures allocated per frame). `q` / `pxRad` are set by update().
+  let q = 0;
+  let pxRad = 1;
+  let qc: [number, number, number] = TRAIN_COLOR;
+  const put = (k: number, p: Vector3, w: number, sgn: number, inten: number) => {
+    const v = q * 4;
+    const off = (w / pxRad) * SKY_RADIUS * sgn;
+    pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * off;
+    pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * off;
+    pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * off;
+    col[(v + k) * 3] = inten * qc[0];
+    col[(v + k) * 3 + 1] = inten * qc[1];
+    col[(v + k) * 3 + 2] = inten * qc[2];
+  };
+  const quad = (
+    pa: Vector3,
+    pb: Vector3,
+    ia: number,
+    ib: number,
+    wa: number,
+    wb: number,
+    c: [number, number, number],
+  ) => {
+    if (q >= MAX_QUADS) return;
+    side.crossVectors(pb, tmp.subVectors(pb, pa)).normalize();
+    qc = c;
+    put(0, pa, wa, -1, ia);
+    put(1, pa, wa, 1, ia);
+    put(2, pb, wb, -1, ib);
+    put(3, pb, wb, 1, ib);
+    q++;
+  };
+
   const ndc = new Vector3();
   let apexAt = Number.NaN;
 
@@ -330,8 +353,8 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
       }
 
       // Age + build quads.
-      const pxRad = pxPerRadian(ctx);
-      let q = 0;
+      pxRad = pxPerRadian(ctx);
+      q = 0;
       for (let i = live.length - 1; i >= 0; i--) {
         const l = live[i];
         l.age += dt;
@@ -340,34 +363,6 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
           if (!l.train || l.trainAge >= l.trainLife) live.splice(i, 1);
         }
       }
-      const quad = (
-        pa: Vector3,
-        pb: Vector3,
-        ia: number,
-        ib: number,
-        wa: number,
-        wb: number,
-        c: [number, number, number],
-      ) => {
-        if (q >= MAX_LIVE * SEG) return;
-        side.crossVectors(pb, tmp.subVectors(pb, pa)).normalize();
-        const v = q * 4;
-        const put = (k: number, p: Vector3, w: number, sgn: number, inten: number) => {
-          const off = (w / pxRad) * SKY_RADIUS * sgn;
-          pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * off;
-          pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * off;
-          pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * off;
-          col[(v + k) * 3] = inten * c[0];
-          col[(v + k) * 3 + 1] = inten * c[1];
-          col[(v + k) * 3 + 2] = inten * c[2];
-        };
-        put(0, pa, wa, -1, ia);
-        put(1, pa, wa, 1, ia);
-        put(2, pb, wb, -1, ib);
-        put(3, pb, wb, 1, ib);
-        q++;
-      };
-      const TRAIN: [number, number, number] = [0.55, 1.15, 0.8];
       for (const l of live) {
         if (l.age < l.duration) {
           const f = l.age / l.duration;
@@ -413,7 +408,7 @@ export function createMeteors(showers: Promise<MeteorShowerFile | null>): Layer 
             along(l, fb, head);
             const ia = inten * meteorLightCurve(fa);
             const ib = inten * meteorLightCurve(fb);
-            quad(tail, head, ia, ib, w, w, TRAIN);
+            quad(tail, head, ia, ib, w, w, TRAIN_COLOR);
           }
         }
       }

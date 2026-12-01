@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { SkyEvent } from "../../src/sky/events/types";
-import { eventIcon, formatEventWhen, pickEvents } from "../../src/sky/events-ui";
-import { activeShower, type MeteorShowerFile } from "../../src/sky/layers/meteors";
+import type { MeteorShowersFile, SkyEvent } from "../../src/sky/events/types";
+import { eventIcon, formatEventWhen, nextEvent } from "../../src/sky/events-ui";
+import { activeShower } from "../../src/sky/layers/meteors";
 
 const file = JSON.parse(
   readFileSync(new URL("../../public/data/meteor-showers.json", import.meta.url), "utf8"),
-) as MeteorShowerFile;
+) as MeteorShowersFile;
 
 describe("activeShower", () => {
   it("Perseids dominate at their 2027 peak with ZHR ≈ table value", () => {
@@ -37,8 +37,8 @@ const ev = (time: string, visible: boolean, id = time): SkyEvent => ({
   az: 180,
 });
 
-describe("pickEvents", () => {
-  it("shows the next visible event first and up to 5 others in time order", () => {
+describe("nextEvent", () => {
+  it("picks the next visible event, skipping past and not-visible ones", () => {
     const now = new Date("2027-01-01T00:00:00Z");
     const list = [
       ev("2026-12-30T00:00:00Z", true, "past"),
@@ -46,12 +46,10 @@ describe("pickEvents", () => {
       ev("2027-01-03T00:00:00Z", true, "b"),
       ...["c", "d", "e", "f", "g", "h"].map((x, i) => ev(`2027-02-0${i + 1}T00:00:00Z`, true, x)),
     ];
-    const { next, more } = pickEvents(list, now);
-    expect(next?.id).toBe("b");
-    expect(more.map((e) => e.id)).toEqual(["a", "c", "d", "e", "f"]);
+    expect(nextEvent(list, now)?.id).toBe("b");
   });
   it("falls back to the next event when none is visible", () => {
-    const { next } = pickEvents([ev("2027-01-02T00:00:00Z", false, "x")], new Date("2027-01-01"));
+    const next = nextEvent([ev("2027-01-02T00:00:00Z", false, "x")], new Date("2027-01-01"));
     expect(next?.id).toBe("x");
   });
 });

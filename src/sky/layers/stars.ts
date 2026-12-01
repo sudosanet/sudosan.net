@@ -57,6 +57,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import { buildBlackbodyLUT, LUT_T_MAX, LUT_T_MIN } from "../astro/color";
+import { refractWorldDir } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 import type { DecodedStars } from "../data/stars-format";
 import { SphereGrid } from "../explore/star-grid";
@@ -260,7 +261,8 @@ export function createStars(data: DecodedStars, lut: DataTexture, opts: StarsOpt
         key: i,
         angle: hit.angle,
         mag: data.mag[i],
-        dir: [hor.x, hor.y, hor.z],
+        // Apparent, like the drawn star (the reticle sits on it near the horizon too).
+        dir: refractWorldDir([hor.x, hor.y, hor.z]),
         data: { bv: data.bv[i] },
       };
     },

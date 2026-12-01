@@ -58,6 +58,7 @@ import { angleBetween } from "./pick-util";
 import {
   createPointSourceMaterial,
   createPointUniforms,
+  effectiveLimitMag,
   K_RGB,
   pxPerRadian,
   updatePointUniforms,
@@ -559,7 +560,8 @@ export function createSolarSystem(
       sun.update(frame, ctx);
       moon.update(frame, ctx);
       planets.update(frame, ctx);
-      lim = frame.limitingMag + 2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) + 0.5;
+      // Same limit the planet sprite draws with (+0.5 mag of picking slack).
+      lim = effectiveLimitMag(frame, ctx) + 0.5;
     },
     pick(ray, maxAngle, frame) {
       return pickBodies(ray, maxAngle, frame, lim);

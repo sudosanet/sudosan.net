@@ -1,6 +1,6 @@
 /** Shared helpers for explore-mode picking (SPEC §5.6). */
 import { Matrix4, Vector3 } from "three/webgpu";
-import { bennettRefractionDeg } from "../astro/refraction";
+import { apparentRefractionDeg } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 
 const DEG = Math.PI / 180;
@@ -9,7 +9,7 @@ const m4 = new Matrix4();
 /** Apparent (refracted) horizontal ray → geometric horizontal (refraction removed). */
 export function unrefract(ray: Vector3, out = new Vector3()): Vector3 {
   const alt = Math.asin(Math.max(-1, Math.min(1, ray.y))) / DEG;
-  const geo = (alt - bennettRefractionDeg(alt)) * DEG;
+  const geo = (alt - apparentRefractionDeg(alt)) * DEG;
   const h = Math.hypot(ray.x, ray.z) || 1;
   return out.set((ray.x / h) * Math.cos(geo), Math.sin(geo), (ray.z / h) * Math.cos(geo));
 }

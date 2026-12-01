@@ -9,8 +9,9 @@
 import { wrap } from "comlink";
 import type { CometsResponse, SatsResponse } from "../../lib/feeds/types";
 import type { Observer } from "../astro/types";
-import { decodeStars, type StarNameEntry } from "../data/stars-format";
+import type { DecodedStars, StarNameEntry } from "../data/stars-format";
 import type { EventsWorkerApi } from "../workers/events.worker";
+import { withWorker } from "../workers/guard";
 import { brightStarsFromCatalog } from "./stars";
 import type { MeteorShowersFile, SkyEvent } from "./types";
 
@@ -59,9 +60,20 @@ function upcoming(events: SkyEvent[], now: Date): SkyEvent[] {
   return events.filter((e) => Date.parse(e.end ?? e.time) >= t);
 }
 
+/** Static inputs the sky engine has already loaded (avoids fetching and decoding them twice). */
+export interface EventsInputs {
+  stars: DecodedStars;
+  starNames: () => Promise<StarNameEntry[]>;
+  showers: Promise<MeteorShowersFile | null>;
+}
+
+/** The events worker never answers if its module fails to load; give up after this. */
+const WORKER_TIMEOUT_MS = 60_000;
+
 export async function loadEvents(
   observer: Observer,
   now: Date,
+  inputs: EventsInputs,
   feeds: { sats?: SatsResponse | null; comets?: CometsResponse | null } = {},
 ): Promise<SkyEvent[]> {
   const key = eventsCacheKey(observer, now, feeds);
@@ -73,28 +85,32 @@ export async function loadEvents(
     lon: roundCoord(observer.lon),
     elevation: 0,
   };
-  const [meteorShowers, starsBuf, names, namesJa] = await Promise.all([
-    fetch("/data/meteor-showers.json").then((r) => r.json() as Promise<MeteorShowersFile>),
-    fetch("/data/stars.v1.bin").then((r) => r.arrayBuffer()),
-    fetch("/data/starnames.v1.json").then((r) => r.json() as Promise<StarNameEntry[]>),
+  const [meteorShowers, names, namesJa] = await Promise.all([
+    inputs.showers,
+    inputs.starNames(),
     import("../data/names-ja.json").then((m) => m.default as Record<string, string>),
   ]);
-  const brightStars = brightStarsFromCatalog(decodeStars(starsBuf), names, namesJa, now);
+  if (!meteorShowers) throw new Error("meteor-showers.json unavailable");
+  const brightStars = brightStarsFromCatalog(inputs.stars, names, namesJa, now);
 
   const worker = new Worker(new URL("../workers/events.worker.ts", import.meta.url), {
     type: "module",
   });
   try {
     const api = wrap<EventsWorkerApi>(worker);
-    const events = await api.findEvents({
-      observer: rounded,
-      start: now,
-      days: WINDOW_DAYS,
-      meteorShowers,
-      brightStars,
-      sats: feeds.sats ?? null,
-      comets: feeds.comets ?? null,
-    });
+    const events = await withWorker(
+      worker,
+      WORKER_TIMEOUT_MS,
+      api.findEvents({
+        observer: rounded,
+        start: now,
+        days: WINDOW_DAYS,
+        meteorShowers,
+        brightStars,
+        sats: feeds.sats ?? null,
+        comets: feeds.comets ?? null,
+      }),
+    );
     writeCache(key, events);
     return events;
   } finally {

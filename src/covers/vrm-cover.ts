@@ -200,6 +200,9 @@ function engine(): Promise<Engine> {
       const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
       return new Response(stream).arrayBuffer();
     });
+    // Awaited by each cover; if the renderer below fails first, nobody does — keep that
+    // rejection from surfacing as unhandled (the covers fall back to their SVG art).
+    model.catch(() => {});
     const canvas = document.createElement("canvas");
     const renderer = new THREE.WebGPURenderer({
       canvas,

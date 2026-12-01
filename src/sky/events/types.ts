@@ -48,8 +48,10 @@ export interface MeteorShower {
   peaks: { year: number; date: string; solarLongitude: number }[];
   zhr: number;
   active: { year: number; start: string; end: string }[];
-  velocity?: number;
-  r?: number;
+  /** Geocentric entry velocity, km/s. */
+  velocity: number;
+  /** Population index. */
+  r: number;
 }
 
 /** Shape of public/data/meteor-showers.json. */

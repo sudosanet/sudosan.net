@@ -136,15 +136,23 @@ export function zoomLimitBoost(fovDeg: number, mode: FrameContext["mode"] = "exp
  */
 export const PHOTO_BOOST = 1.5;
 
-export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: FrameContext): void {
-  const lim = frame.limitingMag;
-  u.threshold.value = thresholdPeak(lim);
-  // Intro exposure (−4 EV → 0) shifts the effective limit: brightest stars appear first.
-  u.lim.value =
-    lim +
+/**
+ * Faintest magnitude a point source is drawn at: the sky's limiting magnitude shifted by the intro
+ * exposure (−4 EV → 0: brightest stars appear first), the photographic gain and the zoom boost.
+ * Point layers use the same value for picking, so whatever is drawn can be clicked.
+ */
+export function effectiveLimitMag(frame: SkyFrame, ctx: FrameContext): number {
+  return (
+    frame.limitingMag +
     2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) +
     PHOTO_BOOST * frame.darkness +
-    zoomLimitBoost(ctx.fovDeg, ctx.mode);
+    zoomLimitBoost(ctx.fovDeg, ctx.mode)
+  );
+}
+
+export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: FrameContext): void {
+  u.threshold.value = thresholdPeak(frame.limitingMag);
+  u.lim.value = effectiveLimitMag(frame, ctx);
   u.flicker.value = ctx.reducedMotion ? 0 : 1;
   u.time.value = ctx.time;
   u.pxPerRad.value = pxPerRadian(ctx);
