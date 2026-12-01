@@ -161,10 +161,16 @@ function createSun() {
   mesh.renderOrder = 20;
   mesh.name = "sun";
   const tmp = new Vector3();
+  // Background mode hides the bare daytime Sun (it would compete with the page content);
+  // explore mode shows it. Eased so mode switches and the airless transition don't pop.
+  let show = 1;
   return {
     mesh,
     update(frame: SkyFrame, ctx: FrameContext) {
       const s = frame.sun;
+      const target = ctx.mode === "explore" ? 1 : 1 - frame.airless;
+      show += (target - show) * Math.min(1, Math.min(ctx.dt, 0.1) * 4);
+      if (Math.abs(target - show) < 1e-3) show = target;
       tmp.set(s.dir[0], s.dir[1], s.dir[2]);
       uDir.value.copy(tmp);
       uRadius.value = (s.angularDiameter * DEG) / 2;
@@ -173,8 +179,8 @@ function createSun() {
       // No atmosphere → no reddening: the bare Sun is white.
       uTint.value.lerp(WHITE, frame.airless);
       uAirless.value = frame.airless;
-      uGain.value = ctx.exposure;
-      mesh.visible = s.alt > -2;
+      uGain.value = ctx.exposure * show;
+      mesh.visible = s.alt > -2 && show > 0;
       // Quad spans ±16° so the aureole fades out inside it.
       placeQuad(mesh, tmp, SKY_RADIUS, 32 * DEG);
     },
