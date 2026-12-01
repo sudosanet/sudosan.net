@@ -139,10 +139,16 @@ export function createExploreControls(
     },
     update(dt) {
       if (!cc.enabled) return false;
-      // Rotation speed follows the zoom so a drag moves the sky ~1:1 under the pointer.
-      const s = 0.6 / camera.zoom;
-      cc.azimuthRotateSpeed = s;
+      // Grab-the-sky drag: the point under the pointer stays under it. camera-controls turns
+      // by 2π·speed per element height, and the view spans the vertical FOV over that height,
+      // so speed = FOV / 2π (azimuth stretched by 1/cos alt, where a degree of azimuth is
+      // shorter on screen). Negative: camera-controls orbits the camera around its target,
+      // which for a camera at the centre of the sky turns the view *with* the pointer; a
+      // planetarium (Stellarium, a map) pulls the sky along with it instead.
+      const s = -(effectiveFov(base(), camera.zoom) * DEG) / (2 * Math.PI);
+      const alt = cc.polarAngle - Math.PI / 2;
       cc.polarRotateSpeed = s;
+      cc.azimuthRotateSpeed = s / Math.max(0.35, Math.cos(alt));
       return cc.update(dt);
     },
     dispose() {
