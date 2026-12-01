@@ -67,6 +67,7 @@ export function findComets(
       kind: "comet",
       time: new Date(at.ms).toISOString(),
       name: { ja: `${c.name} 最も明るい頃`, en: `${c.name} at its brightest` },
+      short: { ja: c.name, en: c.name },
       detail: visible
         ? {
             ja: `推定 ${m}等 · 高度 ${Math.round(at.alt)}°`,

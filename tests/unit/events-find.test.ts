@@ -248,7 +248,7 @@ describe("helpers", () => {
     const k = eventsCacheKey({ lat: 35.86123, lon: 139.64987 }, new Date("2027-01-01T05:00Z"), {
       sats: {},
     });
-    expect(k).toBe("sky-events:v1:35.9,139.6:2027-01-01:s");
+    expect(k).toBe("sky-events:v2:35.9,139.6:2027-01-01:s");
     expect(k).not.toContain("35.86");
     expect(roundCoord(-0.04)).toBeCloseTo(0, 10);
   });

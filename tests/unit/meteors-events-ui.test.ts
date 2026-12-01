@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { SkyEvent } from "../../src/sky/events/types";
-import { pickEvents } from "../../src/sky/events-ui";
+import { eventIcon, formatEventWhen, pickEvents } from "../../src/sky/events-ui";
 import { activeShower, type MeteorShowerFile } from "../../src/sky/layers/meteors";
 
 const file = JSON.parse(
@@ -53,5 +53,38 @@ describe("pickEvents", () => {
   it("falls back to the next event when none is visible", () => {
     const { next } = pickEvents([ev("2027-01-02T00:00:00Z", false, "x")], new Date("2027-01-01"));
     expect(next?.id).toBe("x");
+  });
+});
+
+describe("formatEventWhen (HUD NEXT)", () => {
+  // 2026-12-02 03:47 JST.
+  const now = new Date("2026-12-01T18:47:00Z");
+  const f = (iso: string, lang: "ja" | "en" = "ja") =>
+    formatEventWhen(iso, lang, now, "Asia/Tokyo");
+  it("night within 24 h → 今夜 / Tonight", () => {
+    expect(f("2026-12-01T19:18:00Z")).toBe("今夜 04:18");
+    expect(f("2026-12-02T12:30:00Z", "en")).toBe("Tonight 21:30");
+  });
+  it("daytime today / tomorrow", () => {
+    expect(f("2026-12-02T03:00:00Z")).toBe("今日 12:00");
+    expect(f("2026-12-03T03:00:00Z", "en")).toBe("Tomorrow 12:00");
+  });
+  it("later: date only", () => {
+    expect(f("2026-12-14T10:00:00Z")).toBe("12/14");
+  });
+});
+
+describe("eventIcon", () => {
+  it("returns a decorative SVG for every kind", () => {
+    for (const k of [
+      "meteor",
+      "lunar-eclipse",
+      "solar-eclipse",
+      "conjunction",
+      "occultation",
+      "sat-pass",
+      "comet",
+    ] as const)
+      expect(eventIcon(k)).toMatch(/^<svg class="ev-ico".*aria-hidden="true">.+<\/svg>$/);
   });
 });

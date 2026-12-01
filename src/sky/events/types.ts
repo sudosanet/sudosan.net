@@ -25,6 +25,8 @@ export interface SkyEvent {
   /** Optional ISO end (satellite set, occultation reappearance, eclipse last contact). */
   end?: string;
   name: Bilingual;
+  /** Compact label for the HUD (the kind is shown as an icon there); falls back to `name`. */
+  short?: Bilingual;
   detail?: Bilingual;
   /** Visible from the observer per the SPEC §5.8 rules (documented per finder). */
   visible: boolean;

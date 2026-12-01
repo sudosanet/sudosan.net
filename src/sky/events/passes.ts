@@ -32,6 +32,11 @@ const SAT_NAMES: Record<number, { ja: string; en: string }> = {
   25544: { ja: "ISS", en: "ISS" },
   48274: { ja: "Tiangong (CSS)", en: "Tiangong (CSS)" },
 };
+/** HUD labels (the event kind is an icon there). */
+const SAT_SHORT: Record<number, { ja: string; en: string }> = {
+  25544: { ja: "ISS", en: "ISS" },
+  48274: { ja: "天宮", en: "Tiangong" },
+};
 
 export function findSatPasses(
   sats: SatsResponse,
@@ -152,6 +157,7 @@ export function findSatPasses(
           ja: `${name.ja} 通過 (最大高度 ${maxA}°)`,
           en: `${name.en} pass (max alt ${maxA}°)`,
         },
+        short: SAT_SHORT[s.norad] ?? name,
         detail: {
           ja: `${from.ja}から${to.ja}へ · ${mins}分${magJa}`,
           en: `${from.en} → ${to.en} · ${mins} min${magEn}`,

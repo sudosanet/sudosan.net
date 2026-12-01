@@ -15,7 +15,7 @@ import { brightStarsFromCatalog } from "./stars";
 import type { MeteorShowersFile, SkyEvent } from "./types";
 
 const WINDOW_DAYS = 365;
-const CACHE_PREFIX = "sky-events:v1:";
+const CACHE_PREFIX = "sky-events:v2:"; // v2: SkyEvent.short
 
 export function roundCoord(x: number): number {
   return Math.round(x * 10) / 10;

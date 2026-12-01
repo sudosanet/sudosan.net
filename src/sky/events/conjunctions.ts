@@ -129,6 +129,7 @@ function evaluateCandidate(
       ja: `${na.ja}と${nb.ja}の接近 (${sep}°)`,
       en: `${na.en}–${nb.en} conjunction (${sep}°)`,
     },
+    short: { ja: `${na.ja}と${nb.ja}`, en: `${na.en} & ${nb.en}` },
     detail: {
       ja: `離角 ${sep}° · 高度 ${Math.round(best.a.alt)}° / ${Math.round(best.b.alt)}° · ${fmtMag(mag)}等`,
       en: `separation ${sep}° · alt ${Math.round(best.a.alt)}° / ${Math.round(best.b.alt)}° · mag ${fmtMag(mag)}`,

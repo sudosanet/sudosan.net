@@ -74,6 +74,7 @@ export function findMeteorShowers(
         kind: "meteor",
         time: new Date(timeMs).toISOString(),
         name: { ja: `${s.name.ja} 極大`, en: `${s.name.en} peak` },
+        short: s.name,
         detail: visible
           ? {
               ja: `ZHR ${s.zhr} · 放射点高度 ${Math.round(pos.alt)}°`,
