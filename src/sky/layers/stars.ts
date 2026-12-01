@@ -45,6 +45,7 @@ import {
   ClampToEdgeWrapping,
   DataTexture,
   DataUtils,
+  Group,
   HalfFloatType,
   InstancedBufferAttribute,
   LinearFilter,
@@ -118,7 +119,14 @@ export function refractNode(w: V3): V3 {
   return vec3(ha.cos().mul(hz.x), ha.sin(), ha.cos().mul(hz.y));
 }
 
-export function createStars(data: DecodedStars, lut: DataTexture): Layer {
+export interface StarsOptions {
+  /** Explore-mode picking (off for the unnamed faint backdrop). Default true. */
+  pickable?: boolean;
+  name?: string;
+}
+
+export function createStars(data: DecodedStars, lut: DataTexture, opts: StarsOptions = {}): Layer {
+  const pickable = opts.pickable ?? true;
   const n = data.count;
   const a0 = new Float32Array(n * 4); // x, y, z, mag
   const a1 = new Float32Array(n * 4); // bv, pmRa, pmDec, seed
@@ -188,7 +196,7 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
   sprite.count = n;
   sprite.frustumCulled = false;
   sprite.renderOrder = 0;
-  sprite.name = "stars";
+  sprite.name = opts.name ?? "stars";
 
   // Catalogue is sorted brightest first → the tier limit is a prefix of the buffer.
   const countFor = (lim: number): number => {
@@ -208,7 +216,7 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
   const eqj = new Vector3();
   const hor = new Vector3();
   return {
-    name: "stars",
+    name: opts.name ?? "stars",
     object: sprite,
     update(frame: SkyFrame, ctx: FrameContext) {
       m4.fromArray(frame.eqjToHor);
@@ -226,6 +234,7 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
       sprite.visible = pu.lim.value > (data.mag[0] ?? 0) - 1.5;
     },
     pick(ray, maxAngle, frame, ctx): PickHit | null {
+      if (!pickable) return null;
       grid ??= new SphereGrid(data.positions);
       rayToEqj(ray, frame, eqj);
       // Pickable = currently drawn: brighter than the tier limit and the sky's limit.
@@ -258,6 +267,31 @@ export function createStars(data: DecodedStars, lut: DataTexture): Layer {
     dispose() {
       mat.dispose();
       lut.dispose();
+    },
+  };
+}
+
+/**
+ * Faint backdrop (photographic look): stars-faint.v1.bin streamed in after boot, drawn with the
+ * same material; the tier's star limit decides how much of it is drawn.
+ */
+export function createFaintStars(data: Promise<DecodedStars | null>): Layer {
+  const group = new Group();
+  group.name = "stars-faint";
+  let inner: Layer | null = null;
+  void data.then((d) => {
+    if (!d || d.count === 0) return;
+    inner = createStars(d, createBlackbodyTexture(), { pickable: false, name: "stars-faint" });
+    group.add(inner.object);
+  });
+  return {
+    name: "stars-faint",
+    object: group,
+    update(frame, ctx) {
+      inner?.update(frame, ctx);
+    },
+    dispose() {
+      inner?.dispose();
     },
   };
 }

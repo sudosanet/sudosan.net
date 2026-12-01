@@ -24,6 +24,13 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   `'unsafe-eval'`; the site CSP stays strict. 4096×2048 (explore) and 2048×1024 (background)
   sRGB WebP, same values as the KTX2 would carry.
 
+- **Photographic sky look** (user decision 2026-12-01, "季節関係なく写真寄りにする"), deviating from
+  SPEC §5.1/§5.4's naked-eye model: tier star limits 8.0 / 7.5 / 5.0 (SPEC: 6.5 / 6.0 / 5.0) using
+  an extra `public/data/stars-faint.v1.bin` (HYG 6.5 < V ≤ 8.0, 32 567 stars, 158 KiB gz; star data
+  total ≈ 354 KiB gz, within the 400 KiB budget); a long-exposure gain of +1.5 mag on the point-source
+  limit scaled by sky darkness (`PHOTO_BOOST`, psf.ts); brighter, more saturated Milky Way. Positions
+  and timing stay physically accurate; only brightness/colour rendering is stylised.
+
 ## Dependencies
 
 | Package | Version |

@@ -78,6 +78,7 @@ export async function boot(): Promise<void> {
       : BACKGROUND_GROUPS.filter((g) => g !== "starlink");
     sl = await createLayers({
       hiRes: store.get().tier === "high",
+      faintStars: TIERS[store.get().tier].starLimitMag > 6.5,
       satellites: { url: satsUrl(groups), observer: () => store.get().observer },
       comets: fetchComets(),
     });

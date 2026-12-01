@@ -41,7 +41,7 @@ const HI = "/data/milkyway.v1.webp";
 const LO = "/data/milkyway-lo.v1.webp";
 
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
-export const MILKY_WAY_INTENSITY = 0.021; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
+export const MILKY_WAY_INTENSITY = 0.034; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
 
 async function loadTexture(url: string): Promise<Texture> {
   const tex = await new TextureLoader().loadAsync(url);
@@ -97,11 +97,13 @@ export function createMilkyWay(opts: { hiRes?: boolean } = {}): Layer {
   // Look: a gentle contrast curve (deepens the dust lanes, lifts the star clouds) and a chroma
   // lift (bright star clouds only; see below).
   const c = texNode.rgb;
-  const curved = pow(c, vec3(1.3)).mul(1.35);
+  // Photographic tone curve: near-linear with a slight toe (keeps the dust lanes dark) and a
+  // gain that brings the bright star clouds up to a long-exposure look.
+  const curved = pow(c, vec3(1.12)).mul(1.3);
   const lum = dot(curved, vec3(0.2126, 0.7152, 0.0722));
   // Chroma only where the band is bright (faint reddened regions would read as brown mud),
   // and a slight cool cast so the band sits naturally on the blue night sky.
-  const chroma = smoothstep(float(0.04), float(0.5), lum).mul(0.5).add(0.6);
+  const chroma = smoothstep(float(0.03), float(0.45), lum).mul(0.75).add(0.75);
   const graded = max(mix(vec3(lum), curved, chroma), vec3(0)).mul(vec3(0.96, 1.0, 1.07));
   mat.colorNode = graded.mul(gain).mul(altFade);
 

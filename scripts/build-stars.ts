@@ -1,6 +1,7 @@
 /**
  * pnpm data:stars [--refresh]
- * HYG Database v4.1 → public/data/stars.v1.bin + public/data/starnames.v1.json (SPEC §8).
+ * HYG Database v4.1 → public/data/stars.v1.bin + public/data/starnames.v1.json (SPEC §8), plus
+ * public/data/stars-faint.v1.bin: 6.5 < mag ≤ FAINT_LIMIT, compact, no names (photographic look).
  * Source: https://github.com/astronexus/HYG-Database (CC BY-SA 4.0).
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -8,7 +9,9 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { parse } from "csv-parse/sync";
 import {
+  encodeFaintStars,
   encodeStars,
+  type FaintStar,
   STARS_DEFAULT_BV,
   type StarNameEntry,
   type StarRecord,
@@ -18,6 +21,7 @@ import { cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
 const HYG_URL =
   "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv";
 const MAG_LIMIT = 6.5;
+const FAINT_LIMIT = 8.0;
 const OUT_DIR = join(ROOT, "public", "data");
 
 type Row = Record<string, string>;
@@ -41,12 +45,17 @@ interface Star extends StarRecord {
 }
 
 const stars: Star[] = [];
+const faint: FaintStar[] = [];
 for (const r of rows) {
   if (r.id === "0" || r.proper === "Sol") continue;
   const mag = num(r.mag);
   const raH = num(r.ra);
   const decD = num(r.dec);
-  if (mag === undefined || raH === undefined || decD === undefined || mag > MAG_LIMIT) continue;
+  if (mag === undefined || raH === undefined || decD === undefined || mag > FAINT_LIMIT) continue;
+  if (mag > MAG_LIMIT) {
+    faint.push({ raDeg: raH * 15, decDeg: decD, mag, bv: num(r.ci) ?? STARS_DEFAULT_BV });
+    continue;
+  }
   const ra = (raH * 15 * Math.PI) / 180; // HYG ra is in hours
   const dec = (decD * Math.PI) / 180;
   const name: StarNameEntry = {};
@@ -76,6 +85,8 @@ for (const r of rows) {
   });
 }
 stars.sort((a, b) => a.mag - b.mag);
+faint.sort((a, b) => a.mag - b.mag);
+const faintBin = Buffer.from(encodeFaintStars(faint));
 
 const bin = Buffer.from(encodeStars(stars));
 const names = JSON.stringify(stars.map((s) => s.name));
@@ -83,11 +94,15 @@ const names = JSON.stringify(stars.map((s) => s.name));
 await mkdir(OUT_DIR, { recursive: true });
 await writeFile(join(OUT_DIR, "stars.v1.bin"), bin);
 await writeFile(join(OUT_DIR, "starnames.v1.json"), names);
+await writeFile(join(OUT_DIR, "stars-faint.v1.bin"), faintBin);
 
 const kb = (n: number) => `${(n / 1024).toFixed(1)} KiB`;
 console.log(`stars: ${stars.length} (mag ≤ ${MAG_LIMIT}), brightest ${stars[0]?.name.proper}`);
 console.log(
   `stars.v1.bin       ${kb(bin.length)} raw, ${kb(gzipSync(bin, { level: 9 }).length)} gz`,
+);
+console.log(
+  `stars-faint.v1.bin ${faint.length} stars (${MAG_LIMIT} < mag ≤ ${FAINT_LIMIT}), ${kb(faintBin.length)} raw, ${kb(gzipSync(faintBin, { level: 9 }).length)} gz`,
 );
 console.log(
   `starnames.v1.json  ${kb(Buffer.byteLength(names))} raw, ${kb(gzipSync(names, { level: 9 }).length)} gz`,

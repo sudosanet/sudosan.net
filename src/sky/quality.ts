@@ -9,8 +9,9 @@ export interface TierSettings {
 }
 
 export const TIERS: Record<Tier, TierSettings> = {
-  high: { dprCap: 2, bloom: true, starLimitMag: 6.5, starlinkInBackground: true },
-  mid: { dprCap: 1.5, bloom: false, starLimitMag: 6.0, starlinkInBackground: true },
+  // Photographic look: high/mid also draw the faint HYG backdrop (stars-faint.v1.bin).
+  high: { dprCap: 2, bloom: true, starLimitMag: 8.0, starlinkInBackground: true },
+  mid: { dprCap: 1.5, bloom: false, starLimitMag: 7.5, starlinkInBackground: true },
   low: { dprCap: 1, bloom: false, starLimitMag: 5.0, starlinkInBackground: false },
 };
 

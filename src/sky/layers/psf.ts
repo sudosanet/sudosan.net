@@ -104,12 +104,21 @@ export function zoomLimitBoost(fovDeg: number, mode: FrameContext["mode"] = "exp
   return Math.min(ZOOM_BOOST_MAX, Math.max(0, 5 * Math.log10(ZOOM_REF_FOV / fovDeg)));
 }
 
+/**
+ * Photographic look (user decision 2026-12-01): a long-exposure-like gain of PHOTO_BOOST mag on
+ * the effective limit, scaled by sky darkness (no gain by day), so ~8 mag stars show at night.
+ */
+export const PHOTO_BOOST = 1.5;
+
 export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: FrameContext): void {
   const lim = frame.limitingMag;
   u.threshold.value = thresholdPeak(lim);
   // Intro exposure (−4 EV → 0) shifts the effective limit: brightest stars appear first.
   u.lim.value =
-    lim + 2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) + zoomLimitBoost(ctx.fovDeg, ctx.mode);
+    lim +
+    2.5 * Math.log10(Math.max(ctx.exposure, 1e-4)) +
+    PHOTO_BOOST * frame.darkness +
+    zoomLimitBoost(ctx.fovDeg, ctx.mode);
   u.flicker.value = ctx.reducedMotion ? 0 : 1;
   u.time.value = ctx.time;
   u.pxPerRad.value = pxPerRadian(ctx);

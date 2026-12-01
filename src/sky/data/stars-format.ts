@@ -111,3 +111,76 @@ export interface StarNameEntry {
   /** Distance, light years. */
   ly?: number;
 }
+
+/**
+ * Faint star backdrop (photographic look): `stars-faint.v1.bin`, mag (6.5, 8.0], no names, no
+ * proper motion. Struct-of-arrays for gzip: "SFT1", u32 count, then
+ *   u16 ra[n]   (RA / 360° · 65535)        ≈ 20″ steps
+ *   u16 dec[n]  ((Dec + 90°) / 180° · 65535) ≈ 10″ steps
+ *   u8  mag[n]  ((mag − 6) · 50)            0.02 mag steps
+ *   u8  bv[n]   ((B−V + 0.5) · 100)          0.01 steps, clamped to [−0.5, 2.05]
+ * Sorted by magnitude (brightest first), like stars.v1.bin.
+ */
+export const FAINT_MAGIC = "SFT1";
+
+export interface FaintStar {
+  raDeg: number;
+  decDeg: number;
+  mag: number;
+  bv: number;
+}
+
+export function encodeFaintStars(stars: readonly FaintStar[]): Uint8Array {
+  const n = stars.length;
+  const buf = new ArrayBuffer(8 + n * 6);
+  const u8 = new Uint8Array(buf);
+  const view = new DataView(buf);
+  for (let i = 0; i < 4; i++) u8[i] = FAINT_MAGIC.charCodeAt(i);
+  view.setUint32(4, n, true);
+  const ra = 8;
+  const dec = ra + n * 2;
+  const mag = dec + n * 2;
+  const bv = mag + n;
+  stars.forEach((s, i) => {
+    view.setUint16(ra + i * 2, Math.round(((((s.raDeg % 360) + 360) % 360) / 360) * 65535), true);
+    view.setUint16(dec + i * 2, Math.round(((s.decDeg + 90) / 180) * 65535), true);
+    u8[mag + i] = Math.max(0, Math.min(255, Math.round((s.mag - 6) * 50)));
+    u8[bv + i] = Math.max(0, Math.min(255, Math.round((s.bv + 0.5) * 100)));
+  });
+  return u8;
+}
+
+/** Decode into the DecodedStars shape (zero proper motion) so the bright-star layer code is reused. */
+export function decodeFaintStars(buffer: ArrayBuffer): DecodedStars {
+  const u8 = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== FAINT_MAGIC) {
+    throw new Error("stars-faint: bad magic");
+  }
+  const count = view.getUint32(4, true);
+  const ra = 8;
+  const dec = ra + count * 2;
+  const magO = dec + count * 2;
+  const bvO = magO + count;
+  const positions = new Float32Array(count * 3);
+  const mag = new Float32Array(count);
+  const bv = new Float32Array(count);
+  const D = Math.PI / 180;
+  for (let i = 0; i < count; i++) {
+    const a = (view.getUint16(ra + i * 2, true) / 65535) * 360 * D;
+    const d = ((view.getUint16(dec + i * 2, true) / 65535) * 180 - 90) * D;
+    positions[i * 3] = Math.cos(d) * Math.cos(a);
+    positions[i * 3 + 1] = Math.cos(d) * Math.sin(a);
+    positions[i * 3 + 2] = Math.sin(d);
+    mag[i] = u8[magO + i] / 50 + 6;
+    bv[i] = u8[bvO + i] / 100 - 0.5;
+  }
+  return {
+    count,
+    positions,
+    mag,
+    bv,
+    pmRa: new Float32Array(count),
+    pmDec: new Float32Array(count),
+  };
+}

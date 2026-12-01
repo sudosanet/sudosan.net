@@ -1,7 +1,7 @@
 import type { Texture } from "three/webgpu";
 import { SRGBColorSpace, TextureLoader } from "three/webgpu";
 import type { CometsResponse } from "../data/feeds";
-import { type DecodedStars, decodeStars } from "../data/stars-format";
+import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
 import { createGaia } from "./gaia";
@@ -10,7 +10,7 @@ import { createMeteors, type MeteorShowerFile } from "./meteors";
 import { createMilkyWay } from "./milkyway";
 import { createSatellites, type SatelliteSource, type SatellitesLayer } from "./satellites";
 import { createSolarSystem } from "./solarsystem";
-import { createBlackbodyTexture, createStars } from "./stars";
+import { createBlackbodyTexture, createFaintStars, createStars } from "./stars";
 import type { Layer } from "./types";
 
 const STARS_URL = "/data/stars.v1.bin";
@@ -21,6 +21,18 @@ async function loadShowers(): Promise<MeteorShowerFile | null> {
   try {
     const res = await fetch(SHOWERS_URL);
     return res.ok ? ((await res.json()) as MeteorShowerFile) : null;
+  } catch {
+    return null;
+  }
+}
+
+const FAINT_URL = "/data/stars-faint.v1.bin";
+
+/** Optional faint backdrop; skipped entirely when the tier would not draw it. */
+async function loadFaintStars(): Promise<DecodedStars | null> {
+  try {
+    const res = await fetch(FAINT_URL);
+    return res.ok ? decodeFaintStars(await res.arrayBuffer()) : null;
   } catch {
     return null;
   }
@@ -48,6 +60,8 @@ async function loadMoon(): Promise<Texture | null> {
 export interface LayerSources {
   /** Desktop `high` tier: full-resolution Milky Way from the start. */
   hiRes: boolean;
+  /** Tier draws stars fainter than 6.5 (photographic backdrop). */
+  faintStars: boolean;
   satellites: SatelliteSource;
   comets: Promise<CometsResponse | null>;
 }
@@ -71,6 +85,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
     list: [
       createAtmosphere(),
       createMilkyWay({ hiRes: src.hiRes }),
+      createFaintStars(src.faintStars ? loadFaintStars() : Promise.resolve(null)),
       createStars(stars, createBlackbodyTexture()),
       createGaia(),
       createSolarSystem(moonMap),
