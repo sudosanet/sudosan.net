@@ -90,9 +90,9 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 - **Moon apparent size in wide views** (user decision 2026-12-02; SPEC §5.4 true angular size):
   the textured disc is drawn at radius √(r² + 5²) CSS px (true r ≈ 2.9 px at FOV 70° → ≈ 5.8 px;
   within 3 % of true size once r ≥ 20 px, i.e. zoomed in), so it reads clearly larger than a
-  planet without blowing out the maria. The photographic halo and the aureole spread from the
-  lit part (centroid of the lit area), so a half or crescent Moon has no glowing ring around its
-  dark side; the halo veils the unlit part only faintly.
+  planet without blowing out the maria. The photographic halo and the aureole fall off with the
+  distance from the lit region (limb arc + terminator), with widths capped relative to the disc,
+  so a half or crescent Moon glows only from its bright side; the unlit part is barely veiled.
 
 ## Dependencies
 

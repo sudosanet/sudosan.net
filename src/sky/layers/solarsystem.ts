@@ -14,6 +14,7 @@
  *  - Planets: one instanced sprite (7) with the star PSF material and fixed colours.
  */
 import {
+  abs,
   atan,
   cameraPosition,
   dot,
@@ -21,12 +22,14 @@ import {
   instancedDynamicBufferAttribute,
   length,
   max,
+  min,
   mix,
   normalize,
   positionWorld,
   pow,
   smoothstep,
   sqrt,
+  step,
   texture,
   uniform,
   vec2,
@@ -240,6 +243,8 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   const uHalo = uniform(0);
   const uHaloOut = uniform(0);
   const uIllum = uniform(0.5);
+  const uHaloInPx = uniform(MOON_HALO_IN_PX);
+  const uHaloOutPx = uniform(MOON_HALO_OUT_PX);
 
   const d = viewDir();
   const off = d.sub(uDir.mul(dot(d, uDir)));
@@ -268,32 +273,44 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   );
   const above = smoothstep(-0.0008, 0.0004, d.y);
   const dark = float(1).sub(smoothstep(0, 0.2, mu0)); // unlit part of the disc
-  // Centroid of the lit part (disc radii, sky basis): the glare and aureole come from the
-  // lit area, not the whole disc (user feedback 2026-12-02).
+  // Distance to the lit part of the disc (user feedback 2026-12-02: glare must come from what
+  // is lit, not from the whole disc or a stand-in circle). In disc radii, in a sky basis with x
+  // toward the Sun and y along the terminator, the lit region is the disc cut by the
+  // terminator half-ellipse x = −cos i · √(1 − y²) (cos i = 2k − 1): gibbous = right half ∪
+  // ellipse, crescent = right half minus ellipse. Signed distances (approximate for the
+  // ellipse; exact to well under a pixel here) combine with min/max; outside the lit region
+  // the value is the distance to its nearest point (limb arc, terminator or cusp).
   const sSky = uSun.sub(uDir.mul(dot(uSun, uDir)));
   const sLen = length(sSky).add(1e-6);
   const sA = dot(sSky, uWest).div(sLen);
   const sB = dot(sSky, uNorth).div(sLen);
-  const cOff = float(1).sub(uIllum).mul(0.84); // centroid offset, in disc radii
-  const litR = max(sqrt(uIllum), 0.3);
-  const dLit = length(vec2(a.sub(sA.mul(cOff)), b.sub(sB.mul(cOff))));
-  // Aureole (forward scattering of moonlight in the air) — in front of the disc too, centred
-  // on the lit part.
-  const q = dLit.mul(uRadius).div(0.45 * DEG);
+  const px = a.mul(sA).add(b.mul(sB));
+  const py = b.mul(sA).sub(a.mul(sB));
+  const cosI = uIllum.mul(2).sub(1);
+  const ea = max(abs(cosI), 0.02);
+  const k0 = length(vec2(px.div(ea), py));
+  const k1 = length(vec2(px.div(ea.mul(ea)), py)).add(1e-5);
+  const sdEllipse = k0.mul(k0.sub(1)).div(k1); // < 0 inside
+  const sdHalf = px.negate(); // < 0 on the sunward half
+  const sdTerm = mix(max(sdHalf, sdEllipse.negate()), min(sdHalf, sdEllipse), step(0, cosI));
+  // Intersection of the disc and the terminator region: outside both, the nearest lit point is
+  // a cusp, so combine as a corner (a plain max would underestimate there and streak the glare
+  // out of the horns).
+  const outLit = length(max(vec2(r.sub(1), sdTerm), 0)).mul(uRadius); // rad outside the lit region
+  // Aureole (forward scattering of moonlight in the air) — from the lit part too.
+  const q = outLit.div(0.45 * DEG);
   const glow = pow(q.mul(q).add(1), -1.2)
     .mul(uGlow)
     // Off the disc, and faintly over its lit part (texture stays crisp); none over the dark part.
     .mul(float(1).sub(cover.mul(dark.mul(0.2).add(0.8))));
   // Photographic halo ∝ the Moon's actual brightness, so even a crescent Moon reads brighter
   // than Venus/Jupiter (point sprites); faded out inside the quad so its edge never shows.
-  // Lens halo, like a photograph: sized in screen px (optics), not sky angle. It spreads from
-  // the *lit* part only (user feedback 2026-12-02: a halo around the whole disc rings the dark
-  // side): modelled as glare from a disc of the lit area (radius R·√k) centred on the lit
-  // part's centroid (0.84·R·(1 − k) toward the Sun: 0.42 R for a half Moon), so it is strongest
-  // beyond the bright limb and fades across the dark side.
-  const tl = max(dLit.sub(litR), 0).mul(uRadius).div(uPx); // px outside the lit area
-  const qi = tl.div(MOON_HALO_IN_PX);
-  const qo = tl.div(MOON_HALO_OUT_PX);
+  // Lens halo, like a photograph: sized in screen px (optics), not sky angle, falling off with
+  // the distance from the lit region — strongest beyond the bright limb, fading across the
+  // dark side and past the cusps.
+  const tl = outLit.div(uPx); // px outside the lit region
+  const qi = tl.div(uHaloInPx);
+  const qo = tl.div(uHaloOutPx);
   const haloK = pow(qi.mul(qi).add(1), -2)
     .mul(uHalo)
     .add(pow(qo.mul(qo).add(1), -1.4).mul(uHaloOut));
@@ -360,6 +377,11 @@ function createMoon(mapPromise: Promise<Texture | null>) {
       uGlow.value = 0.22 * mo.illumination ** 2 * (0.25 + 0.75 * frame.darkness);
       // Photographic (compressive) response: halo ∝ √flux relative to the full Moon.
       const rel = 10 ** (-0.2 * (mo.mag - FULL_MOON_MAG));
+      // Halo widths capped relative to the disc: wider than the Moon, the glare from a half or
+      // crescent Moon would wrap round its dark side (user feedback 2026-12-02).
+      const rPx = radius * pxRad;
+      uHaloInPx.value = Math.min(MOON_HALO_IN_PX, 0.35 * rPx);
+      uHaloOutPx.value = Math.min(MOON_HALO_OUT_PX, 0.8 * rPx);
       uHalo.value = MOON_HALO_IN * rel;
       uHaloOut.value = MOON_HALO_OUT * rel;
       const vis = mo.alt > -2;
