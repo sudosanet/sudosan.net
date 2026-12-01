@@ -1,0 +1,60 @@
+{
+  "provenance": "CelesTrak GP data (https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=json and CATNR=48274), fetched 2026-12-01. Raw OMM JSON as served, plus the equivalent TLE lines for reference. Wrapped in the SatsResponse shape (src/sky/data/feeds.ts) with group \"stations\".",
+  "tle": {
+    "25544": [
+      "1 25544U 98067A   26334.68432877  .00004255  00000+0  83450-4 0  9992",
+      "2 25544  51.6305 196.1187 0007453  81.4450 278.7383 15.49662836597566"
+    ],
+    "48274": [
+      "1 48274U 21035A   26334.50299390  .00013447  00000+0  16604-3 0  9999",
+      "2 48274  41.4710  31.2381 0009306 324.7165  35.3057 15.59862325319145"
+    ]
+  },
+  "sats": {
+    "fetchedAt": {
+      "stations": "2026-12-01T00:00:00Z"
+    },
+    "sats": [
+      {
+        "OBJECT_NAME": "ISS (ZARYA)",
+        "OBJECT_ID": "1998-067A",
+        "EPOCH": "2026-11-30T16:25:26.005728",
+        "MEAN_MOTION": 15.49662836,
+        "ECCENTRICITY": 0.0007453,
+        "INCLINATION": 51.6305,
+        "RA_OF_ASC_NODE": 196.1187,
+        "ARG_OF_PERICENTER": 81.445,
+        "MEAN_ANOMALY": 278.7383,
+        "EPHEMERIS_TYPE": 0,
+        "CLASSIFICATION_TYPE": "U",
+        "NORAD_CAT_ID": 25544,
+        "ELEMENT_SET_NO": 999,
+        "REV_AT_EPOCH": 59756,
+        "BSTAR": 0.00008345,
+        "MEAN_MOTION_DOT": 0.00004255,
+        "MEAN_MOTION_DDOT": 0,
+        "group": "stations"
+      },
+      {
+        "OBJECT_NAME": "CSS (TIANHE)",
+        "OBJECT_ID": "2021-035A",
+        "EPOCH": "2026-11-30T12:04:18.672960",
+        "MEAN_MOTION": 15.59862325,
+        "ECCENTRICITY": 0.0009306,
+        "INCLINATION": 41.471,
+        "RA_OF_ASC_NODE": 31.2381,
+        "ARG_OF_PERICENTER": 324.7165,
+        "MEAN_ANOMALY": 35.3057,
+        "EPHEMERIS_TYPE": 0,
+        "CLASSIFICATION_TYPE": "U",
+        "NORAD_CAT_ID": 48274,
+        "ELEMENT_SET_NO": 999,
+        "REV_AT_EPOCH": 31914,
+        "BSTAR": 0.00016604,
+        "MEAN_MOTION_DOT": 0.00013447,
+        "MEAN_MOTION_DDOT": 0,
+        "group": "stations"
+      }
+    ]
+  }
+}

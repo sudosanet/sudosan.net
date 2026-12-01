@@ -13,8 +13,7 @@
       "!**/worker-configuration.d.ts",
       "!public/data",
       "!docs",
-      "!**/*.md",
-      "!public/basis"
+      "!**/*.md"
     ]
   },
   "formatter": {

@@ -11,7 +11,7 @@
     "dev": "wrangler types && astro dev",
     "build": "wrangler types && astro build",
     "preview": "astro preview",
-    "check": "biome check . && astro check",
+    "check": "biome check . && astro check && tsc -p workers/data-cron",
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "pnpm build && playwright test",
@@ -24,7 +24,8 @@
     "deploy": "astro build && wrangler deploy",
     "deploy:cron": "wrangler deploy -c workers/data-cron/wrangler.jsonc",
     "data:sources": "node scripts/gen-data-sources.ts",
-    "data:moon": "node scripts/build-moon.ts"
+    "data:moon": "node scripts/build-moon.ts",
+    "data:seed": "node scripts/dev/seed-kv.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",

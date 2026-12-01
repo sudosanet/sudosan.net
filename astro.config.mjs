@@ -21,7 +21,11 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
       ],
-      scriptDirective: { resources: ["'self'", "https://static.cloudflareinsights.com"] },
+      // 'wasm-unsafe-eval' permits WebAssembly compilation only (Basis/KTX2 transcoder for the
+      // Milky Way texture); it does not allow JS eval.
+      scriptDirective: {
+        resources: ["'self'", "'wasm-unsafe-eval'", "https://static.cloudflareinsights.com"],
+      },
       styleDirective: { resources: ["'self'"] },
     },
   },
@@ -32,5 +36,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
     // Never inline assets as data: URIs (keeps CSP font-src/img-src 'self' strict).
     build: { assetsInlineLimit: 0 },
+    // Module workers (sgp4/events): satellite.js ships a top-level-await WASM entry that the
+    // default `iife` worker format rejects. All target browsers support module workers.
+    worker: { format: "es" },
   },
 });

@@ -2,9 +2,13 @@ import { formatObs } from "../lib/sidereal";
 import { computeSkyFrame, computeStarTransform } from "./astro";
 import type { SkyFrame } from "./astro/types";
 import { markStatic, setRendererLabel } from "./capability";
+import { loadEvents } from "./events/client";
+import { mountEvents } from "./events-ui";
+import { fetchComets, fetchSats, satsUrl } from "./feeds";
 import { mountFooter } from "./footer";
 import { runIntro, typeInHud } from "./intro";
 import { createLayers } from "./layers";
+import { BACKGROUND_GROUPS } from "./layers/satellites";
 import type { FrameContext, Layer } from "./layers/types";
 import {
   loadObserver,
@@ -64,7 +68,15 @@ export async function boot(): Promise<void> {
 
   let layers: Layer[];
   try {
-    layers = await createLayers(sky);
+    const tier = TIERS[store.get().tier];
+    // Starlink is thousands of elements; skip the download entirely on `low`.
+    const groups = tier.starlinkInBackground
+      ? BACKGROUND_GROUPS
+      : BACKGROUND_GROUPS.filter((g) => g !== "starlink");
+    layers = await createLayers(sky, {
+      satellites: { url: satsUrl(groups), observer: () => store.get().observer },
+      comets: fetchComets(),
+    });
   } catch (err) {
     console.warn("[sky] layer init failed", err);
     sky.dispose();
@@ -117,10 +129,36 @@ export async function boot(): Promise<void> {
       announceObserver(o);
       aimCamera();
       frame = null;
+      refreshEvents();
     } catch (err) {
       console.info("[sky] geolocation unavailable", err);
     }
   });
+
+  // Events (SPEC §5.8): computed in a worker for the observer, after first paint; recomputed
+  // when the observer changes. Clicking one jumps the sim clock to it.
+  const eventsUi = mountEvents((e) => store.get().clock.jumpTo(new Date(e.time)));
+  let eventsRun = 0;
+  const refreshEvents = () => {
+    const run = ++eventsRun;
+    const o = store.get().observer;
+    const go = async () => {
+      try {
+        const [sats, comets] = await Promise.all([fetchSats(["stations"]), fetchComets()]);
+        const events = await loadEvents({ lat: o.lat, lon: o.lon, elevation: 0 }, new Date(), {
+          sats,
+          comets,
+        });
+        if (run === eventsRun) eventsUi.render(events);
+      } catch (err) {
+        console.info("[sky] events unavailable", err);
+        if (run === eventsRun) eventsUi.fail();
+      }
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(() => void go(), { timeout: 3000 });
+    else setTimeout(() => void go(), 500);
+  };
+  refreshEvents();
 
   const intro = { exposure: reducedMotion ? 1 : 2 ** -4, progress: reducedMotion ? 1 : 0 };
   typeInHud(reducedMotion);

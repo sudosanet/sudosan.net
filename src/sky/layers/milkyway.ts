@@ -1,4 +1,3 @@
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { float, positionWorld, smoothstep, texture, uniform, uv, vec2 } from "three/tsl";
 import {
   AdditiveBlending,
@@ -13,7 +12,6 @@ import {
   SRGBColorSpace,
   type Texture,
   TextureLoader,
-  type WebGPURenderer,
 } from "three/webgpu";
 import type { SkyFrame } from "../astro/types";
 import type { FrameContext, Layer, SkyMode } from "./types";
@@ -25,26 +23,18 @@ import { SKY_RADIUS } from "./types";
  * the top row (flipY=false). Values are linear relative surface brightness (1 ≈ Sagittarius cloud).
  * Rotated with the same EQJ→horizontal matrix as the stars; vanishes with sky darkness.
  */
-const HI = "/data/milkyway.v1.ktx2";
-const LO = "/data/milkyway-lo.v1.ktx2";
-const FALLBACK = "/data/milkyway-lo.v1.webp";
+// WebP rather than KTX2: the Basis transcoder needs CSP 'unsafe-eval' (scripts/build-milkyway.ts).
+const HI = "/data/milkyway.v1.webp";
+const LO = "/data/milkyway-lo.v1.webp";
 
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
 export const MILKY_WAY_INTENSITY = 0.016; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
 
-async function loadTexture(renderer: WebGPURenderer, url: string): Promise<Texture> {
-  try {
-    const loader = new KTX2Loader().setTranscoderPath("/basis/").detectSupport(renderer);
-    const tex = await loader.loadAsync(url);
-    loader.dispose();
-    return tex;
-  } catch (err) {
-    console.info("[sky] KTX2 unavailable, using WebP Milky Way", err);
-    const tex = await new TextureLoader().loadAsync(FALLBACK);
-    tex.colorSpace = SRGBColorSpace;
-    tex.flipY = false;
-    return tex;
-  }
+async function loadTexture(url: string): Promise<Texture> {
+  const tex = await new TextureLoader().loadAsync(url);
+  tex.colorSpace = SRGBColorSpace;
+  tex.flipY = false;
+  return tex;
 }
 
 /**
@@ -70,7 +60,7 @@ function eqjSphere(): SphereGeometry {
  * Returns immediately; the map streams in (low-res in background mode, high-res on first explore)
  * so star rendering never waits on the ~1 MB texture.
  */
-export function createMilkyWay(renderer: WebGPURenderer): Layer {
+export function createMilkyWay(): Layer {
   const setup = (t: Texture) => {
     t.wrapS = RepeatWrapping;
     t.wrapT = ClampToEdgeWrapping;
@@ -105,7 +95,7 @@ export function createMilkyWay(renderer: WebGPURenderer): Layer {
     tex = t;
     ready = true;
   };
-  void loadTexture(renderer, LO)
+  void loadTexture(LO)
     .then((t) => {
       if (!hiLoaded || !ready) swap(t);
     })
@@ -128,7 +118,7 @@ export function createMilkyWay(renderer: WebGPURenderer): Layer {
       // High-res map in explore mode (SPEC §5.6).
       if (mode === "explore" && !hiLoaded) {
         hiLoaded = true;
-        void loadTexture(renderer, HI)
+        void loadTexture(HI)
           .then(swap)
           .catch(() => {});
       }

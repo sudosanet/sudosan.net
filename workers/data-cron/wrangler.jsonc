@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // SPEC §10: separate Worker, Cron Triggers → KV SKYDATA (write). No HTTP-triggered fetches.
+  "name": "sudosan-data-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "triggers": {
+    // satellites (CelesTrak updates every 2 h) | comets (MPC, daily)
+    "crons": ["0 */2 * * *", "17 3 * * *"]
+  },
+  "observability": { "enabled": true, "logs": { "enabled": true } },
+  // USER (Phase 3): same KV namespace id as the root wrangler.jsonc
+  "kv_namespaces": [{ "binding": "SKYDATA", "id": "00000000000000000000000000000000" }]
+}

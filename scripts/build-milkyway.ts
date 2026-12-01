@@ -1,5 +1,5 @@
 /**
- * pnpm data:milkyway [--refresh] [--preview] [--no-ktx]
+ * pnpm data:milkyway [--refresh] [--preview] [--ktx]
  *
  * Gaia DR3 source-density HiPS (CDS) → Milky Way glow texture for the sky sphere (SPEC §5.4, §8).
  *
@@ -15,11 +15,11 @@
  * stars) are clamped against a local reference before smoothing.
  *
  * Output (public/data/):
- *   milkyway.v1.ktx2      4096×2048, UASTC + Zstandard, R8G8B8_SRGB, full mip chain
- *   milkyway-lo.v1.ktx2   2048×1024, same encoding
- *   milkyway-lo.v1.webp   2048×1024 lossy WebP fallback (sRGB-encoded, same values)
- * and copies three.js' Basis Universal transcoder (basis_transcoder.{js,wasm}, needed by
- * KTX2Loader for UASTC) to public/basis/ so it always matches the installed three version.
+ *   milkyway.v1.webp      4096×2048 WebP (explore mode), sRGB-encoded
+ *   milkyway-lo.v1.webp   2048×1024 WebP (background mode)
+ * WebP, not KTX2: three's Basis transcoder (Embind) needs `new Function`, i.e. CSP
+ * 'unsafe-eval', which the site does not allow (decided 2026-12-01, Phase 3). `--ktx` still
+ * writes UASTC KTX2 files to .cache/data/milkyway/ for experiments; they are not shipped.
  *
  * Map convention (see scripts/lib/equirect.ts): equirectangular, J2000 equatorial;
  *   u (column) = RA / 360°, RA increasing left → right, RA = 0h at the left edge;
@@ -29,7 +29,7 @@
  *   linear = (ρ / ρ_ref)^GAMMA, clipped to 1, where ρ = smoothed Gaia DR3 source density and
  *   ρ_ref = its solid-angle-weighted REF_PERCENTILE (≈ the bright Sagittarius/Scutum star clouds).
  */
-import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import * as hp from "@hscmap/healpix";
 import sharp from "sharp";
@@ -93,8 +93,8 @@ const SATURATION = 0.35;
 const OUT_DIR = join(ROOT, "public", "data");
 const WORK_DIR = join(ROOT, ".cache", "data", "milkyway");
 const preview = process.argv.includes("--preview");
-/** --no-ktx: only rebuild the WebP + intermediates (fast iteration on the image itself). */
-const skipKtx = process.argv.includes("--no-ktx");
+/** --ktx: also encode UASTC KTX2 into WORK_DIR (not shipped; see header). */
+const skipKtx = !process.argv.includes("--ktx");
 
 const D2R = Math.PI / 180;
 
@@ -320,6 +320,9 @@ await sharp(hi8, raw(W, H))
 await sharp(lo8, raw(W / 2, H / 2))
   .png({ compressionLevel: 6 })
   .toFile(join(WORK_DIR, "milkyway-2048.png"));
+await sharp(hi8, raw(W, H))
+  .webp({ quality: 95, smartSubsample: true, effort: 6 })
+  .toFile(join(OUT_DIR, "milkyway.v1.webp"));
 await sharp(lo8, raw(W / 2, H / 2))
   .webp({ quality: 95, smartSubsample: true, effort: 6 })
   .toFile(join(OUT_DIR, "milkyway-lo.v1.webp"));
@@ -354,16 +357,6 @@ if (!skipKtx) {
   console.log(`ktx create (KTX-Software v${KTX_VERSION}) …`);
   await ktxCreate(WORK_DIR, ktxArgs("milkyway-4096.png", "milkyway.v1.ktx2"));
   await ktxCreate(WORK_DIR, ktxArgs("milkyway-2048.png", "milkyway-lo.v1.ktx2"));
-  for (const f of ["milkyway.v1.ktx2", "milkyway-lo.v1.ktx2"]) {
-    await writeFile(join(OUT_DIR, f), await readFile(join(WORK_DIR, f)));
-  }
-}
-
-const BASIS_SRC = join(ROOT, "node_modules", "three", "examples", "jsm", "libs", "basis");
-const BASIS_DST = join(ROOT, "public", "basis");
-await mkdir(BASIS_DST, { recursive: true });
-for (const f of ["basis_transcoder.js", "basis_transcoder.wasm"]) {
-  await copyFile(join(BASIS_SRC, f), join(BASIS_DST, f));
 }
 
 // ------------------------------------------------------------------- preview
@@ -409,6 +402,6 @@ const size = async (f: string) => `${((await stat(join(OUT_DIR, f))).size / 1024
 console.log(
   `milkyway: ρ_ref = ${rhoRef.toPrecision(4)} (HiPS density units), γ = ${GAMMA}, floor ${floor.toPrecision(3)}`,
 );
-for (const f of ["milkyway.v1.ktx2", "milkyway-lo.v1.ktx2", "milkyway-lo.v1.webp"]) {
+for (const f of ["milkyway.v1.webp", "milkyway-lo.v1.webp"]) {
   console.log(`${f.padEnd(22)} ${await size(f)}`);
 }

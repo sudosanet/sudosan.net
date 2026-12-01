@@ -19,6 +19,11 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 - Content collection config lives at `src/content.config.ts` (Content Layer API; the legacy
   `src/content/config.ts` location is gone in Astro 6+).
 
+- **Milky Way texture is WebP, not KTX2** (SPEC §5.4/§8 say `milkyway.v1.ktx2`). three's Basis
+  Universal transcoder is Embind-generated and calls `new Function`, which needs CSP
+  `'unsafe-eval'`; the site CSP stays strict. 4096×2048 (explore) and 2048×1024 (background)
+  sRGB WebP, same values as the KTX2 would carry.
+
 ## Dependencies
 
 | Package | Version |
@@ -56,7 +61,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 
 | Tool | Version | Use |
 |---|---|---|
-| KTX-Software (`ktx create`) | v4.4.2, official Linux release in `debian:bookworm-slim` | Milky Way KTX2 (UASTC + Zstd) |
+| KTX-Software (`ktx create`) | v4.4.2, official Linux release in `debian:bookworm-slim` | optional `--ktx` experiments only (not shipped) |
 | Astropy / numpy / pyerfa | 8.0.3 / 2.5.5 / 2.0.1.5 in `python:3.12-slim` | astrometry reference fixtures only (not a runtime dep) |
 
 `zod` is used via `astro/zod` (zod 4, bundled with Astro) rather than as a direct dependency.
