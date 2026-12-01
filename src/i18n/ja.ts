@@ -6,8 +6,6 @@ export const ja = {
   "about.loc": "埼玉県",
   "about.locFull": "Saitama, Japan",
   "about.role": "freelance engineer",
-  "skills.ee": "電気電子工学",
-  "skills.dsp": "音響信号処理",
   explore: "EXPLORE SKY",
   precise: "正確な位置で見る",
   live: "LIVE",

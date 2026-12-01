@@ -121,6 +121,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | satellite.js | 7.2.0 |
 | gsap | 3.15.1 |
 | comlink | 4.4.2 |
+| simple-icons | 16.39.0 (skill icons in About.astro; CC0, SVG paths inlined at render time) |
 | @fontsource/jetbrains-mono | 5.3.0 |
 | @fontsource/noto-sans-jp | 5.3.1 (dev only: `scripts/build-og.ts`; the site uses OS Japanese fonts) |
 | @fontsource/share-tech-mono | 5.3.0 |

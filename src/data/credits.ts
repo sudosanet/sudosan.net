@@ -138,6 +138,7 @@ export const software: SoftwareCredit[] = [
     licence: "Apache-2.0",
     url: "https://github.com/sudosanet/ringomate-site",
   },
+  { name: "Simple Icons (skill icons)", licence: "CC0-1.0", url: "https://simpleicons.org" },
   { name: "JetBrains Mono", licence: "OFL-1.1", url: "https://github.com/JetBrains/JetBrainsMono" },
   {
     name: "Noto Sans JP (OGP image)",

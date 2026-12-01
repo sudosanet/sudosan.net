@@ -8,8 +8,6 @@ export const en: Strings = {
   "about.loc": "Saitama, JP",
   "about.locFull": "Saitama, Japan",
   "about.role": "freelance engineer",
-  "skills.ee": "Electrical & electronic eng.",
-  "skills.dsp": "Acoustic signal processing",
   explore: "EXPLORE SKY",
   precise: "Use precise location",
   live: "LIVE",

@@ -1,23 +1,108 @@
 ---
+import {
+  siApple,
+  siAstro,
+  siCloudflareworkers,
+  siDocker,
+  siDotnet,
+  siGithubactions,
+  siHono,
+  siNextdotjs,
+  siOllama,
+  siOnnx,
+  siPostgresql,
+  siPython,
+  siPytorch,
+  siReact,
+  siRuby,
+  siRubyonrails,
+  siRust,
+  siSwift,
+  siTanstack,
+  siTerraform,
+  siThreedotjs,
+  siTypescript,
+  siWebassembly,
+  siWebgpu,
+} from "simple-icons";
 import { type Lang, t } from "../i18n";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-// From the public repos on github.com/sudosanet; BACKGROUND is the university major / thesis.
-const skills: { key: string; items: string[] }[] = [
-  { key: "LANG", items: ["TypeScript", "Swift", "C# / .NET", "Python", "Rust", "C / C++"] },
-  { key: "WEB · 3D", items: ["WebGPU", "three.js", "WebAssembly", "Astro", "React"] },
+// From the public repos on github.com/sudosanet. Icons: Simple Icons (CC0), drawn in the panel's
+// single accent colour (no brand colours) and inlined at render time — no extra requests or JS.
+// Simple Icons has no C#, SwiftUI or Metal mark (trademarks): those get plain outline glyphs.
+const HEXAGON = {
+  path: "M12 1.5 21.1 6.75v10.5L12 22.5l-9.1-5.25V6.75Zm0 2.3L4.9 7.9v8.2l7.1 4.1 7.1-4.1V7.9Z",
+};
+const ROUNDED_SQUARE = {
+  path: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2Z",
+};
+const TRIANGLE = {
+  path: "M12 2 23 21H1Zm0 4.4L4.8 18.8h14.4Z",
+};
+type Skill = { label: string; icon: { path: string } };
+type Group = { key: string; items: Skill[] };
+// Grouped by role (what kind of work), languages placed where they are used.
+const skills: Group[] = [
   {
-    key: "AI",
-    items: ["Core AI", "ONNX Runtime Web", "Local LLM", "PyTorch → Core AI / ONNX"],
+    key: "FRONTEND",
+    items: [
+      { label: "TypeScript", icon: siTypescript },
+      { label: "React", icon: siReact },
+      { label: "Next.js", icon: siNextdotjs },
+      { label: "TanStack", icon: siTanstack },
+      { label: "Astro", icon: siAstro },
+      { label: "three.js", icon: siThreedotjs },
+      { label: "WebGPU", icon: siWebgpu },
+      { label: "WebAssembly", icon: siWebassembly },
+    ],
   },
-  { key: "INFRA", items: ["Cloudflare Workers", "Docker", "PostgreSQL", "GitHub Actions"] },
-  { key: "BACKGROUND", items: [t(lang, "skills.ee"), t(lang, "skills.dsp")] },
+  {
+    key: "BACKEND",
+    items: [
+      { label: "C#", icon: HEXAGON },
+      { label: "ASP.NET", icon: siDotnet },
+      { label: "Python", icon: siPython },
+      { label: "Ruby", icon: siRuby },
+      { label: "Rails", icon: siRubyonrails },
+      { label: "Hono", icon: siHono },
+      { label: "PostgreSQL", icon: siPostgresql },
+    ],
+  },
+  {
+    key: "NATIVE",
+    items: [
+      { label: "Swift", icon: siSwift },
+      { label: "SwiftUI", icon: ROUNDED_SQUARE },
+      { label: "Metal", icon: TRIANGLE },
+      { label: "Rust", icon: siRust },
+    ],
+  },
+  {
+    key: "AI · ML",
+    items: [
+      { label: "Core AI", icon: siApple },
+      { label: "PyTorch", icon: siPytorch },
+      { label: "ONNX Runtime", icon: siOnnx },
+      { label: "Ollama", icon: siOllama },
+    ],
+  },
+  {
+    key: "INFRA",
+    items: [
+      { label: "Cloudflare Workers", icon: siCloudflareworkers },
+      { label: "Docker", icon: siDocker },
+      { label: "Terraform", icon: siTerraform },
+      { label: "GitHub Actions", icon: siGithubactions },
+    ],
+  },
 ];
 ---
 <section id="about" class="content wrap" aria-labelledby="about-title">
+  <h2 id="about-title" class="label">01 / ABOUT</h2>
   <div class="panel about-grid">
     <div class="col col-id">
       {/* GitHub avatar, fetched at build time by scripts/build-avatar.ts. */}
@@ -28,54 +113,87 @@ const skills: { key: string; items: string[] }[] = [
         <div><dt>ROLE</dt> <dd>{t(lang, "about.role")}</dd></div>
       </dl>
     </div>
-    <div class="col">
-      <h2 id="about-title" class="label">01 / ABOUT</h2>
+    <div class="col col-body">
       <p class="body">{t(lang, "about.body")}</p>
     </div>
     <div class="col col-skills">
-      <h2 class="label">02 / SKILLS</h2>
-      <dl class="mono skills">
-        {
-          skills.map((g) => (
-            <div class="group">
-              <dt class="gk">{g.key}</dt>
-              <dd>
-                <ul class="tags">
-                  {g.items.map((s) => (
-                    <li class="tag">{s}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ))
-        }
-      </dl>
+      <h3 class="sub">SKILLS</h3>
+    {/* Spec-table rows: group key (with count) in a fixed column, skills flowing inline. */}
+    <dl class="mono skills">
+      {
+        skills.map((g) => (
+          <div class="row">
+            <dt class="gk">
+              {g.key}
+              <span class="n" aria-hidden="true">{String(g.items.length).padStart(2, "0")}</span>
+            </dt>
+            <dd>
+              <ul class="list">
+                {g.items.map((s) => (
+                  <li>
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={s.icon.path} />
+                    </svg>
+                    {s.label}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
     </div>
   </div>
 </section>
 
 <style>
+  /* Section rhythm shared with Works / Links: label above the panel, 96 px to the next. */
   .wrap {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 40px 80px;
+    padding: 0 40px 96px;
+  }
+  .label {
+    margin-bottom: 20px;
   }
   .about-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
   .col {
-    padding: 28px;
+    padding: 24px 28px;
+  }
+  .col-id {
     border-right: 1px solid var(--line-soft);
   }
-  .col:nth-child(2) {
-    border-right: 0;
+  .col-body {
+    display: flex;
+    align-items: center;
   }
-  /* Skills: a full-width row under ID / About, one column per group. */
+  /* Skills: a full-width band of the same panel, under ID | About. */
   .col-skills {
     grid-column: 1 / -1;
-    border-right: 0;
+    padding: 18px 28px 14px;
     border-top: 1px solid var(--line-soft);
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    color: var(--accent);
+  }
+  .sub::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--accent);
+    transform: rotate(45deg);
   }
   .col-id {
     display: flex;
@@ -103,9 +221,6 @@ const skills: { key: string; items: string[] }[] = [
   .meta dd {
     color: var(--text);
   }
-  .label {
-    margin-bottom: 12px;
-  }
   .body {
     margin: 0;
     font-size: 15px;
@@ -114,30 +229,80 @@ const skills: { key: string; items: string[] }[] = [
   .skills {
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 16px 24px;
   }
-  .group {
+  .row {
     display: grid;
-    gap: 8px;
-    align-content: start;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 16px;
+    padding: 9px 0;
+    border-top: 1px dashed var(--line-soft);
+  }
+  .row:first-child {
+    border-top: 0;
+    padding-top: 2px;
   }
   .gk {
+    display: flex;
+    justify-content: space-between;
     font-size: 10px;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     color: var(--muted);
   }
-  .skills dd {
+  .n {
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    opacity: 0.8;
+  }
+  .row dd {
     margin: 0;
   }
-  .tags {
+  .list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    font-size: 11.5px;
+    gap: 6px 20px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color 0.2s ease;
+  }
+  .ico {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    fill: var(--accent);
+    opacity: 0.65;
+    transition: opacity 0.2s ease;
+  }
+  .list li:hover {
+    color: var(--text-hi);
+  }
+  .list li:hover .ico {
+    opacity: 1;
+  }
+  @media (max-width: 767px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px 0;
+    }
+    .gk {
+      justify-content: flex-start;
+      gap: 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .list li,
+    .ico {
+      transition: none;
+    }
   }
   @media (max-width: 767px) {
     .wrap {
@@ -146,13 +311,19 @@ const skills: { key: string; items: string[] }[] = [
     .about-grid {
       grid-template-columns: 1fr;
     }
+    .label {
+      margin-bottom: 16px;
+    }
     .col {
+      padding: 20px;
+    }
+    .col-id {
       border-right: 0;
       border-bottom: 1px solid var(--line-soft);
     }
     .col-skills {
+      padding: 16px 20px 8px;
       border-top: 0;
-      border-bottom: 0;
     }
   }
 </style>
