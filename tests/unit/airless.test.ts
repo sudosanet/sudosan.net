@@ -10,10 +10,11 @@ import { computeSkyFrame } from "../../src/sky/astro/frame";
 const saitama = { lat: 35.86, lon: 139.65, elevation: 0 };
 
 describe("airless daytime sky", () => {
-  it("switches at one Sun altitude: real sky below +6°, airless above", () => {
+  it("switches just after sunset: real twilight below −1°, airless above", () => {
     expect(airlessTarget(-10)).toBe(0);
-    expect(airlessTarget(5.9)).toBe(0);
-    expect(airlessTarget(6)).toBe(1);
+    expect(airlessTarget(-1.1)).toBe(0);
+    expect(airlessTarget(-1)).toBe(1);
+    expect(airlessTarget(5)).toBe(1);
     expect(airlessTarget(60)).toBe(1);
   });
   it("crossfades in real time over AIRLESS_FADE_S, instantly under reduced motion", () => {

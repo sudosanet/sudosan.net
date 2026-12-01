@@ -280,7 +280,8 @@ export async function boot(): Promise<void> {
     frame = applyAirless(base, airlessShown);
     const airlessNow = target === 1;
     // Bright real sky (twilight/low Sun) → day legibility styles; airless daytime is dark.
-    const dayNow = base.sun.altGeometric > -6 && !airlessNow;
+    // Only the brightest twilight (Sun just below the switch) needs the panels.
+    const dayNow = base.sun.altGeometric > -3.5 && !airlessNow;
     const classKey = (airlessNow ? 2 : 0) + (dayNow ? 1 : 0);
     if (classKey !== skyClass) {
       skyClass = classKey;

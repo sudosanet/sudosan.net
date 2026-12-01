@@ -34,9 +34,9 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 - **Airless daytime sky** (user decision 2026-12-01, option "C"), replacing SPEC §1 "Daytime
   visitors: render the actual daytime sky": while the Sun is up the sky is drawn as if Earth had no
   atmosphere (black sky, bare white Sun with lens glare, stars/Milky Way/planets/satellites visible,
-  no meteors). Twilight and the golden hour stay real; the view switches at Sun altitude +6° with a
-  1.5 s crossfade (a blend over a range of altitudes left a murky, starless grey sky for most
-  of an hour) (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
+  no meteors). Twilight stays real; the view switches just after sunset / before sunrise (Sun
+  altitude −1°) with a 1.5 s crossfade. A blend over a range of altitudes, or any switch with the
+  Sun still up, left a dull, starless grey-blue sky with day panels (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
 
 ## Dependencies
 

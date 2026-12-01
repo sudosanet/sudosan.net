@@ -1,19 +1,21 @@
 /**
  * "Airless" daytime sky (user decision 2026-12-01, replaces SPEC §1 "render the actual daytime
  * sky"): while the Sun is up, the sky is drawn as if Earth had no atmosphere — black sky, the
- * Sun as a bare disc, stars/planets/Moon visible, no scattering, airglow or meteors. Twilight and
- * the low-Sun golden hour stay real.
+ * Sun as a bare disc, stars/planets/Moon visible, no scattering, airglow or meteors. Twilight
+ * (Sun below AIRLESS_ALT: just after sunset / before sunrise) stays real.
  *
  * The switch happens at one Sun altitude (AIRLESS_ALT) with a short real-time crossfade
  * (AIRLESS_FADE_S), not a blend over a range of altitudes: a half-faded atmosphere is a murky
  * grey sky that is neither day nor night (no stars, yet too bright for the dark page styling),
- * and with the Sun climbing ≈ 0.15°/min that state lasted the better part of an hour.
+ * and with the Sun climbing ≈ 0.15°/min that state lasted the better part of an hour. The
+ * rendered real sky with the Sun up (even at +5°) is itself a dull, starless grey-blue, so the
+ * switch sits just below the horizon: whenever the Sun is up the sky is airless.
  * Positions are unchanged; only sky brightness inputs are overridden.
  */
 import type { SkyFrame } from "./types";
 
 /** Sun altitude (deg, geometric) above which the airless sky is shown. */
-export const AIRLESS_ALT = 6;
+export const AIRLESS_ALT = -1;
 /** Real-time crossfade when the Sun crosses AIRLESS_ALT (s). */
 export const AIRLESS_FADE_S = 1.5;
 const NIGHT_LIMIT = 6.5;
