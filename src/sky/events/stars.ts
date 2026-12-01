@@ -9,7 +9,7 @@ import { applyProperMotion } from "../astro/stars";
 import type { DecodedStars, StarNameEntry } from "../data/stars-format";
 import type { BrightStar } from "./types";
 
-export const OCCULTATION_STAR_MAG = 3.5;
+const OCCULTATION_STAR_MAG = 3.5;
 
 /** Bayer/Flamsteed "16Alp Boo" → "α Boo". */
 const GREEK: Record<string, string> = {

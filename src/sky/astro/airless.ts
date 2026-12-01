@@ -17,7 +17,7 @@ import { smoothstep } from "./coords";
 import type { SkyFrame } from "./types";
 
 /** Sun altitude (deg, geometric) above which the airless sky is shown. */
-export const AIRLESS_ALT = -1;
+const AIRLESS_ALT = -1;
 /** Real-time crossfade when the Sun crosses AIRLESS_ALT (s). */
 export const AIRLESS_FADE_S = 1.5;
 const NIGHT_LIMIT = 6.5;

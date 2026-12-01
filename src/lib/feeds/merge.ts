@@ -37,7 +37,7 @@ export function parseGroupsParam(param: string | null): SatGroup[] | null {
  * Cheap shape check of a stored `sats:{group}` text without parsing it: every writer
  * (cron refresh, seed script) serialises the record with `group` first and `omm` last.
  */
-export function looksLikeSatRecord(text: string | null, group: SatGroup): text is string {
+function looksLikeSatRecord(text: string | null, group: SatGroup): text is string {
   return (
     typeof text === "string" &&
     text.startsWith(`{"group":"${group}","fetchedAt":"`) &&

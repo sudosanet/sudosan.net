@@ -24,7 +24,7 @@ import {
 import { DEG } from "../astro/coords";
 
 export const GAIA_HIPS_URL = "https://hipscat.cds.unistra.fr/HiPSCatService/I/355/gaiadr3";
-export const HIPS_ORDER_MIN = 1;
+const HIPS_ORDER_MIN = 1;
 export const HIPS_ORDER_MAX = 11;
 /** Upper bound on cells at the chosen order covering the view (SPEC: "~10–40 tiles"). */
 export const MAX_VIEW_TILES = 40;

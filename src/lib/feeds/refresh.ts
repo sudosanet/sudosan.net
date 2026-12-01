@@ -22,11 +22,11 @@ export const CRON_SATS = "0 */2 * * *";
 export const CRON_COMETS = "17 3 * * *";
 
 /** Per-request upstream timeout (Starlink is ~5 MB). */
-export const FETCH_TIMEOUT_MS = 30_000;
+const FETCH_TIMEOUT_MS = 30_000;
 /** Wait before the single retry of a transient failure (5xx, network, timeout). */
 export const RETRY_DELAY_MS = 10_000;
 
-export class HttpError extends Error {
+class HttpError extends Error {
   readonly status: number;
   constructor(url: string, status: number) {
     super(`GET ${url} → HTTP ${status}`);
@@ -77,7 +77,7 @@ export async function getText(url: string, deps: Omit<RefreshDeps, "kv"> = {}): 
 }
 
 /** fetchedAt per key from KV list metadata (no large value reads). */
-export async function fetchedAtByKey(kv: KVNamespace): Promise<Record<string, string>> {
+async function fetchedAtByKey(kv: KVNamespace): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const list = await kv.list<FeedMeta>();
   for (const k of list.keys) if (k.metadata?.fetchedAt) out[k.name] = k.metadata.fetchedAt;

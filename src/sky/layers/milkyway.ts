@@ -44,7 +44,7 @@ const LO = "/data/milkyway-lo.v2.webp"; // 2048×1024
 const HI8K_DELAY_MS = 4000;
 
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
-export const MILKY_WAY_INTENSITY = 0.034; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
+const MILKY_WAY_INTENSITY = 0.034; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
 
 const loadTexture = (url: string): Promise<Texture> => loadImageTexture(url, { flipY: false });
 

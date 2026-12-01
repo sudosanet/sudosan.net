@@ -17,7 +17,7 @@ import {
   satInfoFromOmm,
 } from "../astro/satellites";
 
-export const HIDDEN_MAG = 99;
+const HIDDEN_MAG = 99;
 /**
  * Above the horizon but in Earth's shadow: direction is written, magnitude = SHADOW_MAG +
  * intrinsic (standard) magnitude. Far beyond any limit, so the sprite never draws it; the tag
@@ -126,11 +126,6 @@ const api = {
       markers = [];
     }
     return markers.length;
-  },
-  init(omm: (Omm & { group: SatGroup })[]): SatIndex {
-    sats = build(omm);
-    resetHolds();
-    return indexOf(sats);
   },
   /**
    * Sample all satellites at `timeMs` for the observer. Groups in `hide` are skipped

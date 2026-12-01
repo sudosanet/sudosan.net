@@ -37,9 +37,9 @@ type V3 = Node<"vec3">;
 // dark-adapted eye does see; 0.011 keeps the faint star field legible on ordinary displays.
 export const T_NIGHT = 0.011;
 /** Limiting magnitude the night threshold refers to (dark-sky NELM). */
-export const LIM_NIGHT = 6.5;
+const LIM_NIGHT = 6.5;
 /** Fraction (in magnitudes) of the sky-brightness change the "eye" adapts to (0 = fixed exposure). */
-export const ADAPTATION = 0.6;
+const ADAPTATION = 0.6;
 /** V-band extinction coefficient, mag/airmass (SPEC §5.4) and per-channel R,G,B for reddening. */
 export const K_V = 0.2;
 export const K_RGB: [number, number, number] = [0.13, 0.2, 0.34];
@@ -133,7 +133,7 @@ export function zoomLimitBoost(fovDeg: number, mode: FrameContext["mode"] = "exp
  * Photographic look (user decision 2026-12-01): a long-exposure-like gain of PHOTO_BOOST mag on
  * the effective limit, scaled by sky darkness (no gain by day), so ~8 mag stars show at night.
  */
-export const PHOTO_BOOST = 1.5;
+const PHOTO_BOOST = 1.5;
 
 /**
  * Faintest magnitude a point source is drawn at: the sky's limiting magnitude shifted by the intro
@@ -159,13 +159,13 @@ export function updatePointUniforms(u: PointUniforms, frame: SkyFrame, ctx: Fram
 }
 
 /** Kasten & Young (1989) relative airmass; altitude in degrees, clamped ≥ 0. */
-export function airmassNode(altDeg: F): F {
+function airmassNode(altDeg: F): F {
   const h = max(altDeg, 0);
   return float(1).div(sin(h.mul(DEG)).add(pow(h.add(6.07995), -1.6364).mul(0.50572)));
 }
 
 /** Per-channel transmission relative to the zenith for airmass X (mild reddening). */
-export function transmissionNode(x: F): V3 {
+function transmissionNode(x: F): V3 {
   const dx = x.sub(1);
   return pow(vec3(10), vec3(K_RGB[0], K_RGB[1], K_RGB[2]).mul(dx).mul(-0.4));
 }

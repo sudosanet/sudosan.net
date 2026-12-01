@@ -23,8 +23,8 @@ import type { Observer } from "../astro/types";
 import { bisect, DARK_SUN_ALT, DAY_MS, eventId, fmtMag, sunAlt } from "./geom";
 import type { SkyEvent } from "./types";
 
-export const PASS_DAYS = 10;
-export const MIN_MAX_ALT = 20;
+const PASS_DAYS = 10;
+const MIN_MAX_ALT = 20;
 const COARSE_MS = 30_000;
 const FINE_MS = 1000;
 

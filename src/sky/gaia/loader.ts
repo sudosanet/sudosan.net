@@ -12,8 +12,8 @@ import { GAIA_HIPS_URL, type TileRef, tileKey, tileUrl } from "./hips";
 import { LRU } from "./lru";
 import { emptyTile, type GaiaTile, parseHipsTsv } from "./parse";
 
-export const TILE_CACHE_SIZE = 200;
-export const MAX_CONCURRENT = 6;
+const TILE_CACHE_SIZE = 200;
+const MAX_CONCURRENT = 6;
 const RETRY_MS = 30_000;
 const BREAKER_FAILS = 6;
 const BREAKER_MS = 120_000;

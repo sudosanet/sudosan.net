@@ -11,7 +11,7 @@ import type { EventKind, SkyEvent } from "./events/types";
 /** Relative times ("in 3 h", 今夜) go stale: re-render this often. */
 const REFRESH_MS = 60_000;
 
-export function formatEventTime(iso: string, lang: Lang, now = new Date()): string {
+function formatEventTime(iso: string, lang: Lang, now = new Date()): string {
   const d = new Date(iso);
   const sameYear = d.getFullYear() === now.getFullYear();
   return new Intl.DateTimeFormat(lang === "ja" ? "ja-JP" : "en-GB", {

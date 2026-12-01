@@ -62,10 +62,10 @@ import { SKY_RADIUS } from "./types";
 type V3 = Node<"vec3">;
 
 /** Gaia is drawn below this vertical FOV (deg), fading in over the last 4°. */
-export const GAIA_FOV_MAX = 20;
+const GAIA_FOV_MAX = 20;
 const FADE_FOV = 16;
 /** Max sources in the GPU buffer (24 B each → 3 MB). Deeper tiles are dropped first. */
-export const GAIA_CAPACITY = 1 << 17;
+const GAIA_CAPACITY = 1 << 17;
 
 export interface GaiaOptions {
   /** HiPS base URL override (tests / proxy). */

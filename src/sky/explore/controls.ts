@@ -23,7 +23,7 @@ import {
 import { DEG } from "../astro/coords";
 
 const EPS = 0.01;
-export const FOV_MAX = 120;
+const FOV_MAX = 120;
 /** 6′: a small telescope's high-power field — planets show as discs (layers/planet-discs.ts). */
 export const FOV_MIN = 0.1;
 /** Lowest look altitude (a little below the horizon so the ground edge is visible). */

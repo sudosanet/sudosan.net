@@ -15,7 +15,7 @@ import type { Observer } from "../astro/types";
 import { DAY_MS, DEEP_DARK_SUN_ALT, eventId, fmtMag, HOUR_MS, NOT_VISIBLE, sunAlt } from "./geom";
 import type { SkyEvent } from "./types";
 
-export const MAX_COMET_MAG = 8;
+const MAX_COMET_MAG = 8;
 const MIN_ALT = 10;
 const STEP_MS = 20 * 60_000;
 

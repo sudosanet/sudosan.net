@@ -37,7 +37,7 @@ const other: Lang = lang === "ja" ? "en" : "ja";
   </div>
   <div class="hud-cell hud-local">
     <span class="hud-key">LOCAL</span>
-    <span class="hud-val" data-local data-tz={tz}>{formatLocal(now, tz)}</span>
+    <span class="hud-val" data-local>{formatLocal(now, tz)}</span>
   </div>
   <div class="hud-cell hud-lst" title={t(lang, "lst.title")}>
     <span class="hud-key">LST</span>

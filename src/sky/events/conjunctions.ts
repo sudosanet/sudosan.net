@@ -43,7 +43,7 @@ import {
 } from "./geom";
 import type { SkyEvent } from "./types";
 
-export const MAX_SEP = 2;
+const MAX_SEP = 2;
 export const MIN_ALT = 10;
 const SCAN_HALF_MS = 12 * HOUR_MS;
 const SCAN_STEP_MS = 20 * 60_000;

@@ -46,7 +46,7 @@ export function applyProperMotion(u0: Vec3, pmRa: number, pmDec: number, years: 
 }
 
 /** First-order annual aberration: u' = normalize(u + β). */
-export function applyAberration(u: Vec3, beta: readonly [number, number, number]): Vec3 {
+function applyAberration(u: Vec3, beta: readonly [number, number, number]): Vec3 {
   return normalize([u[0] + beta[0], u[1] + beta[1], u[2] + beta[2]]);
 }
 

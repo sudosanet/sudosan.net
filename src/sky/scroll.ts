@@ -21,7 +21,6 @@ export function setupScrollDim(): () => boolean {
       state.dim = 0.45 * self.progress;
       root.style.setProperty("--sky-dim", state.dim.toFixed(3));
     },
-    onToggle: () => {},
   });
   ScrollTrigger.create({
     trigger: hero,

@@ -5,7 +5,6 @@ export type Lang = "ja" | "en";
 export type StringKey = keyof typeof ja;
 export type Strings = { readonly [K in StringKey]: string };
 
-export const LANGS: readonly Lang[] = ["ja", "en"];
 export const dict: Record<Lang, Strings> = { ja, en };
 
 export function t(lang: Lang, key: StringKey): string {

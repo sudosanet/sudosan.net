@@ -27,8 +27,8 @@ import {
 } from "./geom";
 import type { MeteorShowersFile, SkyEvent } from "./types";
 
-export const MIN_ZHR = 10;
-export const MIN_RADIANT_ALT = 20;
+const MIN_ZHR = 10;
+const MIN_RADIANT_ALT = 20;
 const HALF_WINDOW_MS = 18 * HOUR_MS;
 const STEP_MS = 15 * 60_000;
 const HALF_LIFE_MS = 12 * HOUR_MS;

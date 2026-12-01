@@ -114,10 +114,6 @@
     background: var(--accent-hi);
     color: var(--on-accent);
   }
-  .tag {
-    padding: 4px 10px;
-    border: 1px solid rgba(127, 227, 196, 0.3);
-  }
   .hud-key {
     color: var(--muted);
   }

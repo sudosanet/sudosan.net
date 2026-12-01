@@ -4,8 +4,8 @@
  */
 
 /** B−V range accepted by {@link bvToTemperature} (the formula diverges at B−V ≈ −0.674). */
-export const BV_MIN = -0.4;
-export const BV_MAX = 2.0;
+const BV_MIN = -0.4;
+const BV_MAX = 2.0;
 
 /**
  * Ballesteros (2012), EPL 97, 34008:
@@ -28,7 +28,7 @@ function g(l: number, mu: number, s1: number, s2: number): number {
  * Wyman, Sloan & Shirley (2013), JCGT 2(2) "Simple Analytic Approximations to the CIE XYZ
  * Color Matching Functions". λ in nm.
  */
-export function cie1931(l: number): [number, number, number] {
+function cie1931(l: number): [number, number, number] {
   const x =
     1.056 * g(l, 599.8, 37.9, 31.0) +
     0.362 * g(l, 442.0, 16.0, 26.7) -
@@ -47,7 +47,7 @@ function planck(lNm: number, t: number): number {
 }
 
 /** Blackbody at T → CIE XYZ (unnormalised), 380–780 nm in 5 nm steps. */
-export function blackbodyToXYZ(t: number): [number, number, number] {
+function blackbodyToXYZ(t: number): [number, number, number] {
   let X = 0;
   let Y = 0;
   let Z = 0;
@@ -62,7 +62,7 @@ export function blackbodyToXYZ(t: number): [number, number, number] {
 }
 
 /** CIE XYZ → linear sRGB (D65, IEC 61966-2-1). */
-export function xyzToLinearSRGB(x: number, y: number, z: number): [number, number, number] {
+function xyzToLinearSRGB(x: number, y: number, z: number): [number, number, number] {
   return [
     3.2404542 * x - 1.5371385 * y - 0.4985314 * z,
     -0.969266 * x + 1.8760108 * y + 0.041556 * z,

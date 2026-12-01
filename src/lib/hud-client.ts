@@ -9,8 +9,7 @@ export function initHud(): void {
   const lstEl = document.querySelector<HTMLElement>("[data-lst]");
   const localEl = document.querySelector<HTMLElement>("[data-local]");
   // The visitor's own clock zone (the server guess is only for the no-JS render).
-  const tz =
-    Intl.DateTimeFormat().resolvedOptions().timeZone ?? localEl?.dataset.tz ?? "Asia/Tokyo";
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const obsBtn = document.querySelector<HTMLButtonElement>("[data-obs]");
   const pop = document.getElementById("obs-pop");
 

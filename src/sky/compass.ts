@@ -13,7 +13,7 @@ type OrientationEventCtor = typeof DeviceOrientationEvent & {
 };
 type CompassEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
 
-export function compassSupported(): boolean {
+function compassSupported(): boolean {
   return (
     typeof window !== "undefined" &&
     "DeviceOrientationEvent" in window &&

@@ -14,8 +14,8 @@ export interface ConstSettings {
   holdSec: number;
 }
 
-export const HOLD_MIN = 8;
-export const HOLD_MAX = 60;
+const HOLD_MIN = 8;
+const HOLD_MAX = 60;
 export const BACKGROUND_CONST: ConstSettings = { mode: "cycle", holdSec: 20 };
 
 export const constSettings = createPrefs<ConstSettings>("sky.const.v1", (v) => {

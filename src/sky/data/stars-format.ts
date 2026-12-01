@@ -24,7 +24,7 @@
 
 export const STARS_MAGIC = "STR1";
 export const STARS_HEADER_BYTES = 12;
-export const STARS_FIELDS = ["x", "y", "z", "mag", "bv", "pmRa", "pmDec"] as const;
+const STARS_FIELDS = ["x", "y", "z", "mag", "bv", "pmRa", "pmDec"] as const;
 export const STARS_STRIDE = STARS_FIELDS.length * 4;
 /** B−V used when the catalogue has no colour index (≈ solar). */
 export const STARS_DEFAULT_BV = 0.65;
@@ -121,7 +121,7 @@ export interface StarNameEntry {
  *   u8  bv[n]   ((B−V + 0.5) · 100)          0.01 steps, clamped to [−0.5, 2.05]
  * Sorted by magnitude (brightest first), like stars.v1.bin.
  */
-export const FAINT_MAGIC = "SFT1";
+const FAINT_MAGIC = "SFT1";
 
 export interface FaintStar {
   raDeg: number;

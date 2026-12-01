@@ -14,7 +14,7 @@ import type { CometElements } from "./types.ts";
 export const MPC_COMETELS_URL = "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt";
 export const COMET_MIN_REFETCH_MS = 20 * 60 * 60 * 1000;
 /** Drop comets whose perihelion is further than this from "now" (payload size). */
-export const COMET_MAX_PERIHELION_YEARS = 10;
+const COMET_MAX_PERIHELION_YEARS = 10;
 
 const DAY_MS = 86_400_000;
 const YEAR_MS = 365.25 * DAY_MS;

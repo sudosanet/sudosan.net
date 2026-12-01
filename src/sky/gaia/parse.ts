@@ -20,7 +20,7 @@ import { lutCoord } from "../astro/color";
 import { DEG, MAS_TO_RAD } from "../astro/coords";
 import { bpRpToTeff, DEFAULT_BP_RP, gToV } from "./photometry";
 
-export const GAIA_REF_EPOCH = 2016.0;
+const GAIA_REF_EPOCH = 2016.0;
 /** HYG (bright-star layer) covers V ≤ 6.5; skip Gaia sources with V estimate brighter. */
 export const GAIA_MIN_V = 6.5;
 

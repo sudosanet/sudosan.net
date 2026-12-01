@@ -87,7 +87,7 @@ type F = Node<"float">;
 type V3 = Node<"vec3">;
 
 /** Disc radius (CSS px) over which the disc fades in and the point sprite fades out. */
-export const DISC_FADE_PX: [number, number] = [1.2, 3.5];
+const DISC_FADE_PX: [number, number] = [1.2, 3.5];
 /** Re-evaluate orientation / moons when the sim clock moved this far (Jupiter: 0.02°). */
 const GEOMETRY_REFRESH_MS = 2000;
 const DIST = SKY_RADIUS * 0.9;
@@ -456,7 +456,6 @@ export function createPlanetDiscs(): PlanetDiscsLayer {
         mattr0.needsUpdate = true;
       }
     },
-    setMode() {},
     dispose() {
       for (const d of discs) {
         d.mesh.geometry.dispose();

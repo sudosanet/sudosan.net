@@ -21,7 +21,7 @@ export const RAD = 180 / Math.PI;
 export const MAS_TO_RAD = DEG / 3.6e6;
 /** J2000.0 = 2000-01-01T12:00 TT, taken as UTC (≤ 64 s; irrelevant for proper motion). */
 export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-export const JULIAN_YEAR_MS = 365.25 * 86_400_000;
+const JULIAN_YEAR_MS = 365.25 * 86_400_000;
 
 /** Julian years since J2000.0. */
 export const yearsSinceJ2000 = (date: Date): number => (date.getTime() - J2000_MS) / JULIAN_YEAR_MS;

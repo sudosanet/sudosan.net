@@ -7,7 +7,6 @@ import {
   aeToRowMajor,
   altAzToWorld,
   cross,
-  DEG,
   dot,
   horToWorld,
   normalize,
@@ -79,17 +78,6 @@ function computeBody(id: BodyId, time: Astronomy.AstroTime, obs: Astronomy.Obser
     },
     eqdVec: [eq.vec.x, eq.vec.y, eq.vec.z],
   };
-}
-
-/** Apparent topocentric state of the Sun or a planet. */
-export function bodyState(id: Exclude<BodyId, "Moon">, date: Date, obs: Observer): BodyState {
-  return computeBody(id, Astronomy.MakeTime(date), toAeObserver(obs)).state;
-}
-
-export function planetStates(date: Date, obs: Observer): BodyState[] {
-  const t = Astronomy.MakeTime(date);
-  const o = toAeObserver(obs);
-  return PLANETS.map((p) => computeBody(p, t, o).state);
 }
 
 // Cache of the last new moon so per-second calls don't repeat the search.
@@ -179,15 +167,4 @@ export function computeBodies(
     sunDirFromMoon,
   };
   return { sun: sun.state, moon: moonState, planets };
-}
-
-/** Moon state only. */
-export function moonState(date: Date, obs: Observer): MoonState {
-  return computeBodies(date, obs).moon;
-}
-
-/** Unit-free helper: degrees between two WORLD directions. */
-export function separationDeg(a: Vec3, b: Vec3): number {
-  const c = dot(normalize(a), normalize(b));
-  return Math.acos(Math.max(-1, Math.min(1, c))) / DEG;
 }
