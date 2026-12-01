@@ -92,7 +92,9 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   within 3 % of true size once r ≥ 20 px, i.e. zoomed in), so it reads clearly larger than a
   planet without blowing out the maria. The photographic halo and the aureole fall off with the
   distance from the lit region (limb arc + terminator), with widths capped relative to the disc,
-  so a half or crescent Moon glows only from its bright side; the unlit part is barely veiled.
+  so a half or crescent Moon glows only from its bright side. The glare lies over the unlit
+  part exactly as over the sky beside it, so the dark side blends into the sky instead of
+  reading as a black hemisphere.
 
 ## Dependencies
 

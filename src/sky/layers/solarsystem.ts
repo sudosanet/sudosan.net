@@ -89,10 +89,8 @@ const MOON_HALO_OUT_PX = 9;
  * so at FOV 70° (true r ≈ 2.9 px, maria unreadable) it reads clearly larger than a planet, and
  * it converges to the true size as the view zooms in (r = 20 px → +3 %). */
 const MOON_MIN_R_PX = 5;
-/** Glare veiling the unlit part of the disc, relative to the halo at the limb: in a photo the
- * glare lies over the dark side too, so it never shows as a black hole inside a bright ring.
- * The lit part (the texture) is left untouched. */
-const MOON_DARK_VEIL = 0.08;
+/** Chords approximating the terminator for the glare distance (< 1 % of R off the curve). */
+const TERM_SEGS = 12;
 const FULL_MOON_MAG = -12.7;
 /** Mean linear albedo of moon.v1.webp (normalises the texture). */
 const MOON_TEX_MEAN = 0.5;
@@ -272,14 +270,17 @@ function createMoon(mapPromise: Promise<Texture | null>) {
     smoothstep(uRadius.sub(uPx.mul(0.5)), uRadius.add(uPx.mul(0.5)), theta),
   );
   const above = smoothstep(-0.0008, 0.0004, d.y);
-  const dark = float(1).sub(smoothstep(0, 0.2, mu0)); // unlit part of the disc
+  // Glare (aureole + lens halo) lies in front of the Moon, so over the unlit part it is the same
+  // as over the sky right beside it: the dark side then matches its surroundings instead of
+  // reading as a black hemisphere pasted on the sky (user feedback 2026-12-02). It is left off
+  // the bright surface only, so the texture stays crisp; the weight follows the surface
+  // brightness so there is no seam at the terminator.
+  const glare = float(1).sub(smoothstep(0.02, 0.35, ls));
   // Distance to the lit part of the disc (user feedback 2026-12-02: glare must come from what
   // is lit, not from the whole disc or a stand-in circle). In disc radii, in a sky basis with x
-  // toward the Sun and y along the terminator, the lit region is the disc cut by the
-  // terminator half-ellipse x = −cos i · √(1 − y²) (cos i = 2k − 1): gibbous = right half ∪
-  // ellipse, crescent = right half minus ellipse. Signed distances (approximate for the
-  // ellipse; exact to well under a pixel here) combine with min/max; outside the lit region
-  // the value is the distance to its nearest point (limb arc, terminator or cusp).
+  // toward the Sun and y along the terminator, the lit region is the part of the disc with
+  // x ≥ x_t(y), the terminator half-ellipse (cos i = 2k − 1). Outside the lit region the value
+  // is the distance to its nearest point (limb arc, terminator or cusp).
   const sSky = uSun.sub(uDir.mul(dot(uSun, uDir)));
   const sLen = length(sSky).add(1e-6);
   const sA = dot(sSky, uWest).div(sLen);
@@ -287,22 +288,41 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   const px = a.mul(sA).add(b.mul(sB));
   const py = b.mul(sA).sub(a.mul(sB));
   const cosI = uIllum.mul(2).sub(1);
-  const ea = max(abs(cosI), 0.02);
-  const k0 = length(vec2(px.div(ea), py));
-  const k1 = length(vec2(px.div(ea.mul(ea)), py)).add(1e-5);
-  const sdEllipse = k0.mul(k0.sub(1)).div(k1); // < 0 inside
-  const sdHalf = px.negate(); // < 0 on the sunward half
-  const sdTerm = mix(max(sdHalf, sdEllipse.negate()), min(sdHalf, sdEllipse), step(0, cosI));
-  // Intersection of the disc and the terminator region: outside both, the nearest lit point is
-  // a cusp, so combine as a corner (a plain max would underestimate there and streak the glare
-  // out of the horns).
-  const outLit = length(max(vec2(r.sub(1), sdTerm), 0)).mul(uRadius); // rad outside the lit region
+  // Terminator x_t(y) = −cos i·√(1 − y²): lit where x ≥ x_t inside the disc.
+  const yc = py.clamp(-1, 1);
+  const xt = cosI.negate().mul(sqrt(float(1).sub(yc.mul(yc))));
+  const insideLit = step(r, 1).mul(step(xt, px));
+  // Distance to the lit region's outline: the lit half of the limb (x ≥ 0; beyond it the
+  // nearest limb point is a cusp) and the terminator, measured exactly against a polyline of
+  // TERM_SEGS chords of the half-ellipse (closed forms streak out of the cusps or the dark
+  // side). 0 inside.
+  const dCusp = length(vec2(px, abs(py).sub(1)));
+  const dLimb = mix(dCusp, abs(r.sub(1)), step(0, px));
+  const p2 = vec2(px, py);
+  let dTerm: ReturnType<typeof length> | null = null;
+  for (let k = 0; k < TERM_SEGS; k++) {
+    const t0 = -Math.PI / 2 + (Math.PI * k) / TERM_SEGS;
+    const t1 = -Math.PI / 2 + (Math.PI * (k + 1)) / TERM_SEGS;
+    const pa = vec2(cosI.negate().mul(Math.cos(t0)), Math.sin(t0));
+    const pb = vec2(cosI.negate().mul(Math.cos(t1)), Math.sin(t1));
+    const ba = pb.sub(pa);
+    const ap = p2.sub(pa);
+    const h = dot(ap, ba).div(dot(ba, ba).add(1e-6)).clamp(0, 1);
+    const dk = length(ap.sub(ba.mul(h)));
+    dTerm = dTerm ? min(dTerm, dk) : dk;
+  }
+  const dTermN = dTerm as NonNullable<typeof dTerm>;
+  const outLit = float(1).sub(insideLit).mul(min(dLimb, dTermN)).mul(uRadius); // rad
   // Aureole (forward scattering of moonlight in the air) — from the lit part too.
   const q = outLit.div(0.45 * DEG);
   const glow = pow(q.mul(q).add(1), -1.2)
     .mul(uGlow)
-    // Off the disc, and faintly over its lit part (texture stays crisp); none over the dark part.
-    .mul(float(1).sub(cover.mul(dark.mul(0.2).add(0.8))));
+    // Off the disc and over its unlit part as over the sky; faintly over the bright surface.
+    .mul(
+      float(1)
+        .sub(cover)
+        .add(cover.mul(mix(float(0.2), float(1), glare))),
+    );
   // Photographic halo ∝ the Moon's actual brightness, so even a crescent Moon reads brighter
   // than Venus/Jupiter (point sprites); faded out inside the quad so its edge never shows.
   // Lens halo, like a photograph: sized in screen px (optics), not sky angle, falling off with
@@ -317,7 +337,7 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   // Outside the limb: the halo. Over the disc: a faint veil of it on the unlit part only (the
   // lit part keeps its texture).
   const halo = haloK
-    .mul(float(1).sub(cover).add(cover.mul(dark).mul(MOON_DARK_VEIL)))
+    .mul(float(1).sub(cover).add(cover.mul(glare)))
     // Smooth window to 0 well inside the quad (half-size 6°): a hard cut there showed as a
     // grey circle with an edge around the Moon in wide views (user feedback 2026-12-02).
     .mul(pow(max(float(1).sub(theta.div(5.5 * DEG).pow(2)), 0), 3));
