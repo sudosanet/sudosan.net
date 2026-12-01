@@ -1,0 +1,226 @@
+---
+/**
+ * OBJ-002 Device Rank Check cover (8 s loop, SVG + CSS only): a targeting reticle scans the
+ * device, CPU/GPU gauges fill, the reading counts up and lands on a POWER LEVEL. The static
+ * (reduced-motion / paused) state is the final reading. Runs only while `.cover.is-on`.
+ */
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+// Count-up frames (shown one after another), the last one is the result.
+const readings = ["000,000", "012,840", "038,215", "071,906", "104,377", "121,950", "128,400"];
+const ticks = Array.from({ length: 24 }, (_, i) => i);
+---
+<svg class="cover media" viewBox="0 0 320 200" role="img" aria-label={label}>
+  <defs>
+    <pattern id="ws-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" class="grid" />
+    </pattern>
+  </defs>
+  <rect width="320" height="200" fill="url(#ws-grid)" />
+
+  <!-- reticle -->
+  <g class="reticle">
+    <circle class="ring" cx="92" cy="100" r="62" />
+    <circle class="ring thin" cx="92" cy="100" r="44" />
+    <g class="ticks">
+      {
+        ticks.map((i) => (
+          <line
+            class="tick"
+            x1="92"
+            y1="34"
+            x2="92"
+            y2={i % 6 === 0 ? 44 : 39}
+            transform={`rotate(${i * 15} 92 100)`}
+          />
+        ))
+      }
+    </g>
+    <circle class="sweep" cx="92" cy="100" r="53" />
+    <line class="cross" x1="92" y1="84" x2="92" y2="116" />
+    <line class="cross" x1="76" y1="100" x2="108" y2="100" />
+    <!-- target: a tiny chip -->
+    <rect class="chipbox" x="80" y="88" width="24" height="24" rx="2" />
+    <g class="pins">
+      <line x1="84" y1="84" x2="84" y2="88" /><line x1="92" y1="84" x2="92" y2="88" /><line x1="100" y1="84" x2="100" y2="88" />
+      <line x1="84" y1="112" x2="84" y2="116" /><line x1="92" y1="112" x2="92" y2="116" /><line x1="100" y1="112" x2="100" y2="116" />
+    </g>
+    <circle class="lock" cx="92" cy="100" r="30" />
+  </g>
+
+  <!-- gauges -->
+  <g class="gauges">
+    <text class="k" x="176" y="44">CPU</text>
+    <rect class="track" x="200" y="37" width="104" height="8" />
+    <rect class="fill fill-cpu" x="200" y="37" width="88" height="8" />
+    <text class="k" x="176" y="64">GPU</text>
+    <rect class="track" x="200" y="57" width="104" height="8" />
+    <rect class="fill fill-gpu" x="200" y="57" width="98" height="8" />
+  </g>
+
+  <!-- reading -->
+  <text class="k" x="176" y="100">POWER LEVEL</text>
+  <g class="readings">
+    {
+      readings.map((r, i) => (
+        <text class={`num n-${i}${i === readings.length - 1 ? " final" : ""}`} x="176" y="130">
+          {r}
+        </text>
+      ))
+    }
+  </g>
+  <rect class="flash" x="170" y="108" width="140" height="30" />
+  <text class="rank" x="176" y="158">RANK  S</text>
+  <text class="scan" x="176" y="182">SCANNING…</text>
+</svg>
+
+<style>
+  .cover {
+    background: rgba(2, 10, 10, 0.6);
+    font-family: var(--font-mono);
+  }
+  .grid {
+    fill: none;
+    stroke: rgba(127, 227, 196, 0.06);
+  }
+  .ring,
+  .tick,
+  .cross,
+  .chipbox,
+  .pins line,
+  .lock {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.2;
+  }
+  .ring.thin,
+  .tick {
+    stroke: var(--line-strong);
+  }
+  .cross {
+    stroke: var(--line);
+  }
+  .chipbox {
+    fill: rgba(127, 227, 196, 0.08);
+  }
+  .ticks {
+    transform-box: view-box;
+    transform-origin: 92px 100px;
+    animation: spin 8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  /* Radar sweep: a short arc running round the ring. */
+  .sweep {
+    fill: none;
+    stroke: var(--accent-hi);
+    stroke-width: 3;
+    stroke-dasharray: 40 293;
+    opacity: 0;
+    transform-box: view-box;
+    transform-origin: 92px 100px;
+    animation: sweep 8s linear infinite;
+  }
+  @keyframes sweep {
+    0% { opacity: 0.9; transform: rotate(0deg); }
+    55% { opacity: 0.9; transform: rotate(990deg); }
+    60%, 100% { opacity: 0; transform: rotate(1080deg); }
+  }
+  /* Lock-on ring snaps in when the reading lands. */
+  .lock {
+    stroke: var(--accent-hi);
+    stroke-width: 1.6;
+    transform-box: view-box;
+    transform-origin: 92px 100px;
+    animation: lock 8s ease-out infinite;
+  }
+  @keyframes lock {
+    0%, 60% { opacity: 0; transform: scale(1.8); }
+    66%, 94% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; }
+  }
+  .k {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    fill: var(--muted);
+  }
+  .track {
+    fill: rgba(127, 227, 196, 0.07);
+    stroke: var(--line);
+  }
+  .fill {
+    fill: var(--accent);
+    transform-box: fill-box;
+    transform-origin: left;
+  }
+  .fill-cpu { animation: gauge 8s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; }
+  .fill-gpu { animation: gauge 8s cubic-bezier(0.3, 0.7, 0.4, 1) 0.25s infinite; }
+  @keyframes gauge {
+    0%, 4% { transform: scaleX(0); }
+    20% { transform: scaleX(0.45); }
+    34% { transform: scaleX(0.7); }
+    52%, 100% { transform: scaleX(1); }
+  }
+  .num {
+    font-size: 24px;
+    font-weight: 500;
+    fill: var(--text-hi);
+    letter-spacing: 0.04em;
+    opacity: 0;
+  }
+  .num.final {
+    opacity: 1;
+    fill: var(--accent-hi);
+  }
+  /* Count-up: each reading shows for a slice of 8–58 %, the final one from 58 % on. */
+  .n-0 { animation: r0 8s steps(1) infinite; }
+  .n-1 { animation: r1 8s steps(1) infinite; }
+  .n-2 { animation: r2 8s steps(1) infinite; }
+  .n-3 { animation: r3 8s steps(1) infinite; }
+  .n-4 { animation: r4 8s steps(1) infinite; }
+  .n-5 { animation: r5 8s steps(1) infinite; }
+  .n-6 { animation: r6 8s steps(1) infinite; }
+  @keyframes r0 { 0%, 10% { opacity: 1; } 10.01%, 100% { opacity: 0; } }
+  @keyframes r1 { 0%, 10% { opacity: 0; } 10.01%, 20% { opacity: 1; } 20.01%, 100% { opacity: 0; } }
+  @keyframes r2 { 0%, 20% { opacity: 0; } 20.01%, 30% { opacity: 1; } 30.01%, 100% { opacity: 0; } }
+  @keyframes r3 { 0%, 30% { opacity: 0; } 30.01%, 40% { opacity: 1; } 40.01%, 100% { opacity: 0; } }
+  @keyframes r4 { 0%, 40% { opacity: 0; } 40.01%, 48% { opacity: 1; } 48.01%, 100% { opacity: 0; } }
+  @keyframes r5 { 0%, 48% { opacity: 0; } 48.01%, 56% { opacity: 1; } 56.01%, 100% { opacity: 0; } }
+  @keyframes r6 { 0%, 56% { opacity: 0; } 56.01%, 96% { opacity: 1; } 96.01%, 100% { opacity: 0; } }
+  .flash {
+    fill: var(--accent);
+    opacity: 0;
+    animation: flash 8s ease-out infinite;
+  }
+  @keyframes flash {
+    0%, 56% { opacity: 0; }
+    57% { opacity: 0.35; }
+    66%, 100% { opacity: 0; }
+  }
+  .rank {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    fill: var(--accent);
+    white-space: pre;
+    animation: rank 8s steps(1) infinite;
+  }
+  @keyframes rank {
+    0%, 60% { opacity: 0; }
+    61%, 96% { opacity: 1; }
+    97%, 100% { opacity: 0; }
+  }
+  .scan {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    fill: var(--muted);
+    opacity: 0;
+    animation: scan 8s steps(1) infinite;
+  }
+  @keyframes scan {
+    0%, 55% { opacity: 1; }
+    56%, 100% { opacity: 0; }
+  }
+</style>

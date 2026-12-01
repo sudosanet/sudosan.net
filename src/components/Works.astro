@@ -33,6 +33,14 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
     });
     for (const v of document.querySelectorAll<HTMLVideoElement>("video[data-autoplay]")) io.observe(v);
   }
+  // Animated SVG covers: CSS animations run only while on screen (.is-on); paused otherwise.
+  // Under reduced motion they never start and show their final frame.
+  if (!reduce) {
+    const co = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle("is-on", e.isIntersecting);
+    });
+    for (const c of document.querySelectorAll(".cover")) co.observe(c);
+  }
 </script>
 
 <style>

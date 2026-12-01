@@ -269,6 +269,26 @@
   transition: opacity 0.6s;
 }
 
+/*
+ * Animated work covers (src/components/covers/): paused while off screen (Works.astro sets
+ * .is-on), and static — their final frame — under reduced motion or without JS. The :root
+ * prefixes out-rank the components' scoped (class + attribute) animation rules.
+ */
+:root.no-js .cover,
+:root.no-js .cover * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root .cover,
+  :root:root .cover * {
+    animation: none;
+  }
+}
+:root:not(.no-js) .cover:not(.is-on),
+:root:not(.no-js) .cover:not(.is-on) * {
+  animation-play-state: paused;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

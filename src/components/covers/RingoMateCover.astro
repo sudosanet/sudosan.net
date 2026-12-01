@@ -1,0 +1,230 @@
+---
+/**
+ * OBJ-001 RingoMate cover (8 s loop, SVG + CSS only): a mascot on a Mac desktop bobs to an
+ * equaliser, then a chat bubble types an on-device AI reply. The un-animated state (reduced
+ * motion / paused) is the final frame. Animations run only while `.cover.is-on` (Works.astro).
+ */
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+const bars = Array.from({ length: 14 }, (_, i) => i);
+---
+<svg class="cover media" viewBox="0 0 320 200" role="img" aria-label={label}>
+  <defs>
+    <pattern id="rm-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" class="grid" />
+    </pattern>
+    <clipPath id="rm-type">
+      <rect class="type-mask" x="150" y="52" width="140" height="22" />
+    </clipPath>
+  </defs>
+  <rect width="320" height="200" fill="url(#rm-grid)" />
+  <!-- menu bar -->
+  <rect class="bar" x="0" y="0" width="320" height="12" />
+  <circle class="dot" cx="10" cy="6" r="2" />
+  <text class="mb" x="20" y="9">RingoMate</text>
+  <text class="mb dim" x="290" y="9" text-anchor="end">♪ NOW PLAYING</text>
+
+  <!-- equaliser -->
+  <g class="eq">
+    {
+      bars.map((i) => (
+        <rect class={`eqb eqb-${i % 7}`} x={22 + i * 8} y="150" width="5" height="34" />
+      ))
+    }
+  </g>
+  <line class="base" x1="16" y1="184.5" x2="140" y2="184.5" />
+
+  <!-- mascot (simple line silhouette: twin tails, head, dress) -->
+  <g class="mascot">
+    <g class="bob">
+      <circle class="tail tail-l" cx="58" cy="78" r="13" />
+      <circle class="tail tail-r" cx="110" cy="78" r="13" />
+      <circle class="head" cx="84" cy="70" r="24" />
+      <path class="fringe" d="M62 64 Q84 44 106 64" />
+      <circle class="eye" cx="76" cy="74" r="2.6" />
+      <circle class="eye" cx="92" cy="74" r="2.6" />
+      <path class="mouth" d="M80 84 Q84 87 88 84" />
+      <path class="body" d="M70 96 L98 96 L108 136 L60 136 Z" />
+      <path class="arm arm-l" d="M70 102 L56 118" />
+      <path class="arm arm-r" d="M98 102 L112 118" />
+    </g>
+  </g>
+
+  <!-- chat bubble -->
+  <g class="bubble">
+    <path class="bub" d="M142 40 H300 a6 6 0 0 1 6 6 V78 a6 6 0 0 1 -6 6 H160 L148 94 L150 84 H142 a6 6 0 0 1 -6 -6 V46 a6 6 0 0 1 6 -6 Z" />
+    <g class="typing">
+      <circle class="td td-1" cx="158" cy="62" r="2.4" />
+      <circle class="td td-2" cx="167" cy="62" r="2.4" />
+      <circle class="td td-3" cx="176" cy="62" r="2.4" />
+    </g>
+    <g clip-path="url(#rm-type)">
+      <text class="reply" x="150" y="59">Hi! I'm running</text>
+      <text class="reply" x="150" y="72">entirely on your Mac.</text>
+    </g>
+  </g>
+
+  <!-- status -->
+  <g class="status">
+    <rect class="chip" x="206" y="168" width="100" height="18" />
+    <circle class="led" cx="216" cy="177" r="3" />
+    <text class="chip-t" x="224" y="181">ON-DEVICE AI</text>
+  </g>
+</svg>
+
+<style>
+  .cover {
+    background: rgba(2, 10, 10, 0.6);
+    font-family: var(--font-mono);
+  }
+  .grid {
+    fill: none;
+    stroke: rgba(127, 227, 196, 0.06);
+    stroke-width: 1;
+  }
+  .bar {
+    fill: rgba(127, 227, 196, 0.08);
+  }
+  .dot {
+    fill: var(--accent);
+  }
+  .mb {
+    font-size: 7px;
+    fill: var(--text-2);
+  }
+  .dim {
+    fill: var(--muted);
+  }
+  .eqb {
+    fill: var(--accent);
+    opacity: 0.55;
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transform: scaleY(0.35);
+    animation: eq 0.52s ease-in-out infinite alternate;
+  }
+  .eqb-1 { animation-duration: 0.41s; }
+  .eqb-2 { animation-duration: 0.63s; }
+  .eqb-3 { animation-duration: 0.47s; }
+  .eqb-4 { animation-duration: 0.58s; }
+  .eqb-5 { animation-duration: 0.37s; }
+  .eqb-6 { animation-duration: 0.69s; }
+  @keyframes eq {
+    from { transform: scaleY(0.15); }
+    to { transform: scaleY(1); }
+  }
+  .base,
+  .head,
+  .tail,
+  .fringe,
+  .body,
+  .arm,
+  .mouth,
+  .bub {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .base {
+    stroke: var(--line);
+  }
+  .head,
+  .body {
+    fill: rgba(127, 227, 196, 0.07);
+  }
+  .tail {
+    fill: rgba(255, 170, 200, 0.12);
+    stroke: #f4a7c4;
+  }
+  .eye {
+    fill: var(--text-hi);
+  }
+  /* Bob to the beat (≈ 120 bpm) for the first 60 % of the loop, then settle while replying. */
+  .bob {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bob 8s linear infinite;
+  }
+  @keyframes bob {
+    0%, 6%, 12%, 18%, 24%, 30%, 36%, 42%, 48%, 54% { transform: translateY(0) rotate(-3deg); }
+    3%, 9%, 15%, 21%, 27%, 33%, 39%, 45%, 51%, 57% { transform: translateY(-4px) rotate(3deg); }
+    60%, 100% { transform: none; }
+  }
+  .arm-l {
+    transform-box: fill-box;
+    transform-origin: 100% 0%;
+    animation: wave 8s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%, 62% { transform: none; }
+    66%, 74% { transform: rotate(28deg); }
+    70% { transform: rotate(10deg); }
+    80%, 100% { transform: none; }
+  }
+  .bub {
+    fill: rgba(2, 10, 10, 0.75);
+    stroke: var(--line-strong);
+  }
+  .bubble {
+    animation: bubble 8s ease-out infinite;
+  }
+  @keyframes bubble {
+    0%, 56% { opacity: 0; transform: translateY(6px); }
+    60%, 94% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  .td {
+    fill: var(--accent);
+    opacity: 0; /* only visible while animating (the static final frame shows the reply) */
+    animation: td 8s steps(1) infinite;
+  }
+  @keyframes td {
+    0%, 59% { opacity: 0; }
+    60%, 72% { opacity: 1; }
+    73%, 100% { opacity: 0; }
+  }
+  .td-2 { animation-name: td2; }
+  .td-3 { animation-name: td3; }
+  @keyframes td2 {
+    0%, 62% { opacity: 0; }
+    63%, 72% { opacity: 1; }
+    73%, 100% { opacity: 0; }
+  }
+  @keyframes td3 {
+    0%, 65% { opacity: 0; }
+    66%, 72% { opacity: 1; }
+    73%, 100% { opacity: 0; }
+  }
+  .reply {
+    font-size: 9px;
+    fill: var(--text-hi);
+  }
+  /* Reply types in (mask widens in character steps). */
+  .type-mask {
+    animation: type 8s steps(22) infinite;
+  }
+  @keyframes type {
+    0%, 73% { width: 0; }
+    86%, 100% { width: 140px; }
+  }
+  .chip {
+    fill: rgba(127, 227, 196, 0.08);
+    stroke: var(--line);
+  }
+  .chip-t {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    fill: var(--accent);
+  }
+  .led {
+    fill: var(--accent);
+    animation: led 1.2s steps(1) infinite;
+  }
+  @keyframes led {
+    50% { opacity: 0.25; }
+  }
+</style>

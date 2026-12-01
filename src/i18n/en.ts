@@ -30,6 +30,7 @@ export const en: Strings = {
   "explore.summary.none": "none",
   "explore.region": "Sky viewer",
   "explore.time": "Time (±12 h)",
+  "cover.label": "{name}: animated illustration of what it does",
   "explore.layers": "Display settings",
   "explore.const": "CONSTELLATIONS",
   "explore.const.hold": "Seconds each constellation stays visible",

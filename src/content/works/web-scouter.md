@@ -10,4 +10,5 @@ desc:
 stack: ["WebAssembly", "WebGPU"]
 env: ["Browser"]
 url: https://web-scouter.sudosan.net
+cover: web-scouter
 ---

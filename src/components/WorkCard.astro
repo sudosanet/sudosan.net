@@ -1,6 +1,9 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { type Lang, t } from "../i18n";
+import Pic2measCover from "./covers/Pic2measCover.astro";
+import RingoMateCover from "./covers/RingoMateCover.astro";
+import WebScouterCover from "./covers/WebScouterCover.astro";
 
 interface Props {
   lang: Lang;
@@ -9,6 +12,7 @@ interface Props {
 const { lang, work } = Astro.props;
 const name = work.name[lang];
 const titleId = `${work.id}-title`;
+const coverLabel = t(lang, "cover.label").replace("{name}", name);
 ---
 <article class="card panel" aria-labelledby={titleId}>
   {
@@ -28,6 +32,12 @@ const titleId = `${work.id}-title`;
         {work.video.webm && <source src={work.video.webm} type="video/webm" />}
         <source src={work.video.mp4} type="video/mp4" />
       </video>
+    ) : work.cover === "ringomate" ? (
+      <RingoMateCover label={coverLabel} />
+    ) : work.cover === "web-scouter" ? (
+      <WebScouterCover label={coverLabel} />
+    ) : work.cover === "pic2meas" ? (
+      <Pic2measCover label={coverLabel} />
     ) : (
       <div class="media media-ph mono" role="img" aria-label={`${name} — demo`}>
         {t(lang, "demo.placeholder")}
@@ -58,7 +68,8 @@ const titleId = `${work.id}-title`;
     display: flex;
     flex-direction: column;
   }
-  .media {
+  .media,
+  .card :global(.cover) {
     display: block;
     width: 100%;
     height: auto;

@@ -28,6 +28,7 @@ export const ja = {
   "explore.summary.none": "なし",
   "explore.region": "星空ビューア",
   "explore.time": "時刻 (±12時間)",
+  "cover.label": "{name}：機能を表すアニメーション図解",
   "explore.layers": "表示設定",
   "explore.const": "星座",
   "explore.const.hold": "星座1つを表示しておく秒数",

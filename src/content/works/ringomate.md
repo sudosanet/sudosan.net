@@ -10,4 +10,5 @@ desc:
 stack: ["On-device AI", "3D (VRM/PMX/GLB)"]
 env: ["macOS", "Apple silicon"]
 url: https://ringomate.sudosan.net
+cover: ringomate
 ---

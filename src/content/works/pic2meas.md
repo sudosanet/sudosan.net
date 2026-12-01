@@ -10,4 +10,5 @@ desc:
 stack: ["In-browser ML"]
 env: ["Browser"]
 url: https://pic2meas.sudosan.net
+cover: pic2meas
 ---
