@@ -67,13 +67,20 @@ const DEG = Math.PI / 180;
 const SUN_DISC = 40;
 /** Aureole amplitude at the limb and angular scale. */
 const SUN_GLOW = 1.4;
-/** Airless daytime: disc peak and a tight halo so the Sun outshines Venus (PEAK_MAX sprite). */
+/** Airless daytime: disc peak and a tight halo so the Sun outshines Venus (knee-compressed point sprite). */
 const SUN_DISC_AIRLESS = 800;
 const SUN_AIRLESS_HALO = 6;
 const SUN_AIRLESS_HALO_DEG = 0.7;
 const SUN_GLOW_DEG = 0.35;
 /** Lit full-Moon highlands ≈ 1.5 (AgX ≈ 214), maria ≈ 0.7 (≈ 185): albedo stays readable. */
 const MOON_GAIN = 1.25;
+/** Photographic halo around the Moon: amplitude at full Moon (scaled by its flux) and radius. */
+const MOON_HALO = 9;
+const MOON_HALO_DEG = 1.0;
+/** Below this disc radius (CSS px) the texture is unreadable: the disc brightens and the halo
+ * grows so the Moon still reads as the brightest night object; zoomed in, both fade out. */
+const MOON_SMALL_PX = 18;
+const FULL_MOON_MAG = -12.7;
 /** Mean linear albedo of moon.v1.webp (normalises the texture). */
 const MOON_TEX_MEAN = 0.5;
 /** Earthshine relative to MOON_GAIN at new moon. */
@@ -151,7 +158,7 @@ function createSun() {
     .mul(0.5)
     .mul(float(1).sub(smoothstep(9 * DEG, 14 * DEG, theta)));
   // Airless: the Sun must still clearly outshine Venus, whose point-source sprite is capped at
-  // PEAK_MAX with a wide halo. A much hotter disc (bloom spreads it) plus a tight corona-like halo
+  // a knee-compressed peak and a wide halo. A much hotter disc (bloom spreads it) plus a tight corona-like halo
   // keep the Sun the brightest thing in the sky.
   const qh = theta.div(SUN_AIRLESS_HALO_DEG * DEG);
   const airlessHalo = pow(qh.mul(qh).add(1), -2)
@@ -220,6 +227,8 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   const uGain = uniform(1);
   const uEarth = uniform(0);
   const uGlow = uniform(0);
+  const uHalo = uniform(0);
+  const uDiscBoost = uniform(1);
 
   const d = viewDir();
   const off = d.sub(uDir.mul(dot(d, uDir)));
@@ -250,7 +259,21 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   // Aureole (forward scattering of moonlight in the air) — in front of the disc too.
   const q = theta.div(0.45 * DEG);
   const glow = pow(q.mul(q).add(1), -1.2).mul(uGlow);
-  const rgb = albedo.mul(lit).mul(cover).add(glow).mul(uTint).mul(uGain).mul(above);
+  // Photographic halo ∝ the Moon's actual brightness, so even a crescent Moon reads brighter
+  // than Venus/Jupiter (point sprites); faded out inside the quad so its edge never shows.
+  const qh = theta.div(MOON_HALO_DEG * DEG);
+  const halo = pow(qh.mul(qh).add(1), -1.5)
+    .mul(uHalo)
+    .mul(float(1).sub(smoothstep(4 * DEG, 5.5 * DEG, theta)));
+  const rgb = albedo
+    .mul(lit)
+    .mul(cover)
+    .mul(uDiscBoost)
+    .add(glow)
+    .add(halo)
+    .mul(uTint)
+    .mul(uGain)
+    .mul(above);
   // No depth test: coplanar with its occluder (would z-fight); nothing is in front of it.
   const mat = new MeshBasicNodeMaterial({
     transparent: true,
@@ -301,10 +324,16 @@ function createMoon(mapPromise: Promise<Texture | null>) {
       // Earthshine ∝ Earth's phase seen from the Moon ≈ 1 − k; stronger near new moon.
       uEarth.value = EARTHSHINE * (1 - mo.illumination) ** 1.5;
       uGlow.value = 0.22 * mo.illumination ** 2 * (0.25 + 0.75 * frame.darkness);
+      // Photographic (compressive) response: halo ∝ √flux relative to the full Moon.
+      const rel = 10 ** (-0.2 * (mo.mag - FULL_MOON_MAG));
+      const radiusPx = (mo.angularDiameter * DEG * pxPerRadian(ctx)) / 2;
+      const small = Math.min(1, Math.max(0, (MOON_SMALL_PX * 2 - radiusPx) / MOON_SMALL_PX));
+      uHalo.value = MOON_HALO * rel * small;
+      uDiscBoost.value = 1 + small * rel * 12;
       const vis = mo.alt > -2;
       mesh.visible = vis;
       occluder.visible = vis;
-      placeQuad(mesh, m, MOON_DIST, Math.max(radius * 2 * 12, 8 * DEG));
+      placeQuad(mesh, m, MOON_DIST, 12 * DEG);
       occluder.position.copy(mesh.position);
       const s = 2 * MOON_DIST * Math.tan(radius * 1.05);
       occluder.scale.set(s, s, 1);

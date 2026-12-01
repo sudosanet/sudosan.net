@@ -7,6 +7,7 @@ import {
   exp,
   float,
   length,
+  log,
   log2,
   max,
   min,
@@ -42,8 +43,12 @@ export const ADAPTATION = 0.6;
 /** V-band extinction coefficient, mag/airmass (SPEC §5.4) and per-channel R,G,B for reddening. */
 export const K_V = 0.2;
 export const K_RGB: [number, number, number] = [0.13, 0.2, 0.34];
-/** Point sources never exceed this peak (keeps Venus/Jupiter from becoming blobs). */
-const PEAK_MAX = 60;
+/**
+ * Peaks above PEAK_KNEE are compressed logarithmically, K·(1 + ln(raw/K)), instead of clipped:
+ * Venus/Jupiter don't become blobs, yet Venus > Jupiter > Sirius stay in order (a hard cap
+ * made every source brighter than ≈ −1.3 mag identical).
+ */
+const PEAK_KNEE = 24;
 /** PSF core σ in CSS px for faint sources; floor keeps sub-pixel stars from aliasing. */
 const SIGMA0 = 0.75;
 /** Halo (wide Moffat wing) amplitude relative to peak and its core radius in CSS px. */
@@ -185,7 +190,12 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
     .mul(pow(float(10), delta.mul(0.4)))
     .mul(vis)
     .mul(wobble.mul(scintAmp).add(1));
-  const peak = min(peakRaw, PEAK_MAX);
+  const peak = min(
+    peakRaw,
+    log(max(peakRaw.div(PEAK_KNEE), 1))
+      .add(1)
+      .mul(PEAK_KNEE),
+  );
   const l2 = log2(max(peak.mul(4), 1)); // grows above F ≈ 0.25 (≈ 2.5 mag at night)
   const sigma = min(float(SIGMA0).mul(l2.mul(0.55).add(1)), 4.5);
   const halo = peak.mul(HALO_AMP);
