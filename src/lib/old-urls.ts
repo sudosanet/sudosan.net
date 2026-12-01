@@ -2,7 +2,7 @@
 // docs/old-urls.txt (from the user-run Contentful backup) is the reference list; add any
 // non-matching paths from it to OLD_EXACT.
 const OLD_PREFIXES = ["/blog", "/tags", "/category", "/posts", "/page"];
-const OLD_EXACT = new Set<string>(["/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/404"]);
+const OLD_EXACT = new Set<string>(["/rss.xml", "/sitemap-index.xml", "/404"]);
 
 export function isOldBlogPath(pathname: string): boolean {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;

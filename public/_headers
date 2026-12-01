@@ -31,3 +31,11 @@
   Cache-Control: public, max-age=31536000, immutable
 /data/dso/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Agent discovery files (SPEC §14): readable from any origin.
+/.well-known/*
+  Access-Control-Allow-Origin: *
+/llms.txt
+  Access-Control-Allow-Origin: *
+/llms-full.txt
+  Access-Control-Allow-Origin: *

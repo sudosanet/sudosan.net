@@ -1,10 +1,21 @@
 import { defineMiddleware } from "astro:middleware";
+import { CONTENT_SIGNAL } from "./data/profile";
 import { negotiateLang } from "./i18n";
+import { buildPageMarkdown, estimateTokens, wantsMarkdown } from "./lib/agent-markdown";
 import { isOldBlogPath } from "./lib/old-urls";
 import { securityHeaders } from "./lib/security-headers";
 import { observerFromCf } from "./lib/server-observer";
+import { loadWorks } from "./lib/works";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
+
+// Agent discovery on `/` (SPEC §14, RFC 8288).
+const LINK_HEADER = [
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  '</.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</>; rel="alternate"; type="text/markdown"',
+].join(", ");
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, cookies, url } = context;
@@ -38,11 +49,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const cf = (request as { cf?: unknown }).cf as Parameters<typeof observerFromCf>[0];
   context.locals.serverObserver = observerFromCf(cf);
 
-  const response = await next();
+  // Markdown for agents (SPEC §14): the same page, as Markdown, in the negotiated language.
+  const isHome = url.pathname === "/" && (request.method === "GET" || request.method === "HEAD");
+  const response =
+    isHome && wantsMarkdown(request.headers.get("accept"))
+      ? markdownResponse(buildPageMarkdown(lang, await loadWorks()), lang, request.method)
+      : await next();
   const type = response.headers.get("content-type") ?? "";
-  if (type.includes("text/html")) {
+  if (isHome) response.headers.set("Link", LINK_HEADER);
+  if (type.includes("text/html") || type.includes("text/markdown")) {
     response.headers.set("Content-Language", lang);
-    response.headers.set("Vary", "Accept-Language, Cookie");
+    response.headers.set("Vary", "Accept, Accept-Language, Cookie");
     // HTML varies by language and carries per-visitor coarse location → never shared caches.
     response.headers.set("Cache-Control", "private, no-cache");
   }
@@ -53,3 +70,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   return response;
 });
+
+function markdownResponse(body: string, lang: string, method: string): Response {
+  return new Response(method === "HEAD" ? null : body, {
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Content-Language": lang,
+      "x-markdown-tokens": String(estimateTokens(body)),
+      "Content-Signal": CONTENT_SIGNAL,
+    },
+  });
+}

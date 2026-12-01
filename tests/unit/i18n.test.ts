@@ -37,12 +37,11 @@ describe("dictionaries", () => {
     // Hero.astro types it with a fixed `--n: 44` (CSP forbids inline styles).
     expect(dict.en.tagline).toHaveLength(44);
   });
-  it("meta description keeps the descriptive copy (SPEC §6.1)", () => {
-    expect(dict.ja["meta.description"]).toBe(
-      "フリーランスのエンジニア。趣味でオンデバイスなものを作っています。",
-    );
-    expect(dict.en["meta.description"]).toBe(
-      "Freelance engineer, building on-device things for fun.",
-    );
+  it("meta title and description name the person and the work (SPEC §14)", () => {
+    for (const lang of ["ja", "en"] as const) {
+      expect(dict[lang]["meta.title"]).toMatch(/^sudosan — /);
+      expect(dict[lang]["meta.description"]).toContain("sudosan");
+      expect(dict[lang]["meta.description"].length).toBeLessThanOrEqual(160);
+    }
   });
 });

@@ -1,4 +1,5 @@
 ---
+import { PROFILE_LINKS } from "../data/profile";
 import type { Lang } from "../i18n";
 
 interface Props {
@@ -6,10 +7,7 @@ interface Props {
 }
 // Same language as the footer tiles and work cards: a diamond-keyed label, the handle large,
 // the address small. The whole tile is the link.
-const links = [
-  { key: "GITHUB", handle: "sudosanet", url: "https://github.com/sudosanet" },
-  { key: "X", handle: "@sudosan", url: "https://x.com/sudosan" },
-];
+const links = PROFILE_LINKS;
 ---
 <section id="links" class="content section" aria-labelledby="links-title">
   <h2 id="links-title" class="label">03 / LINKS</h2>

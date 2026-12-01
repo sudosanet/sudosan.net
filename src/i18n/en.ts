@@ -2,7 +2,13 @@ import type { Strings } from "./index";
 
 export const en: Strings = {
   tagline: "Freelance engineer // compute where you are.",
-  "meta.description": "Freelance engineer, building on-device things for fun.",
+  "meta.title": "sudosan — Freelance engineer",
+  "meta.description":
+    "sudosan, a freelance engineer based in Saitama, Japan. Traveling the world and building web services, apps, and things with 3D and AI.",
+  "meta.ogImageAlt": "sudosan — Freelance engineer // compute where you are.",
+  "404.title": "Page not found",
+  "404.body": "The page you are looking for does not exist or has moved.",
+  "404.home": "Back to the top",
   "about.body":
     "A freelance engineer based in Saitama, Japan. I travel around the world and build things for fun — web services, apps, and things with 3D and AI. I love music.",
   "about.loc": "Saitama, JP",

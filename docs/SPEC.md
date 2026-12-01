@@ -399,6 +399,10 @@ Allowed custom implementations: star PSF/blackbody/extinction TSL nodes; EQJ→h
 - camera-controls, picking, info panel, time slider, GEO/QZSS markers, Gaia HiPS deep zoom, hi-res Milky Way, keyboard/a11y.
 - Accept: E2E explore tests; Gaia tiles load when zoomed < 20° FOV; memory stays < 400 MB after 5 min of zooming (desktop).
 
+**Phase 5 — SEO & agent readiness** (§14)
+- robots.txt, sitemap.xml, llms.txt / llms-full.txt, Markdown negotiation on `/`, Link headers, Agent Skills index, JSON-LD, meta polish, real 404.
+- Accept: E2E `seo.spec.ts` passes; after cutover, isitagentready.com scan reports level ≥ 4.
+
 ---
 
 ## 13. Open items needing the user (`USER`)
@@ -409,3 +413,18 @@ Allowed custom implementations: star PSF/blackbody/extinction TSL nodes; EQJ→h
 5. Optional: Japanese star-name table review.
 
 Ask for these only when the phase that needs them begins; build everything else first.
+
+---
+
+## 14. SEO & agent readiness
+
+Decided 2026-12-02 (user). Single URL `/` and no hreflang stay as in §6.3.
+
+- **Target**: isitagentready.com level 4 (Agent-Integrated) through an Agent Skills index. No fake auth/OAuth/Web Bot Auth/MCP to chase level 5.
+- **Content Signals**: `search=yes, ai-input=yes, ai-train=yes` (robots.txt and the Markdown response header). Explicit `User-agent` groups for AI search and training crawlers, all allowed. `/api/` disallowed.
+- **Files** (prerendered endpoints, one source of truth `src/data/profile.ts` + i18n + works collection, built by `src/lib/agent-markdown.ts`): `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/.well-known/agent-skills/index.json` + `/.well-known/agent-skills/sudosan-profile/SKILL.md` (digest = sha256 of the served SKILL.md).
+- **Markdown negotiation**: `GET /` with `Accept: text/markdown` → the page as Markdown in the negotiated language (`Content-Type: text/markdown`, `x-markdown-tokens`, `Vary: Accept, Accept-Language, Cookie`). Implemented in middleware (works on the Free plan).
+- **Link header** on `/`: llms.txt, the agent-skills index, the sitemap.
+- **Head**: descriptive title, description = current tagline copy, `og:locale` (+ alternate), `og:image:alt`, `twitter:creator`, apple-touch-icon, JSON-LD `@graph` (WebSite, ProfilePage, Person with `sameAs` = rel=me links and `knowsAbout` = skills, one SoftwareApplication per work).
+- **404**: `src/pages/404.astro`, status 404, `noindex`. `/sitemap.xml` is no longer an old-URL redirect; `/sitemap-index.xml` and `/rss.xml` still 301 to `/`.
+- **Copy**: `meta.title` = "sudosan — Freelance engineer" / "sudosan — フリーランスエンジニア"; `meta.description` describes the current About copy (supersedes the §6.1 "on-device" line, which no longer matches the About text).

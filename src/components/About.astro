@@ -25,6 +25,7 @@ import {
   siWebassembly,
   siWebgpu,
 } from "simple-icons";
+import { SKILL_GROUPS, type SkillLabel } from "../data/profile";
 import { type Lang, t } from "../i18n";
 
 interface Props {
@@ -43,63 +44,41 @@ const ROUNDED_SQUARE = {
 const TRIANGLE = {
   path: "M12 2 23 21H1Zm0 4.4L4.8 18.8h14.4Z",
 };
-type Skill = { label: string; icon: { path: string } };
-type Group = { key: string; items: Skill[] };
-// Grouped by role (what kind of work), languages placed where they are used.
-const skills: Group[] = [
-  {
-    key: "FRONTEND",
-    items: [
-      { label: "TypeScript", icon: siTypescript },
-      { label: "React", icon: siReact },
-      { label: "Next.js", icon: siNextdotjs },
-      { label: "TanStack", icon: siTanstack },
-      { label: "Astro", icon: siAstro },
-      { label: "three.js", icon: siThreedotjs },
-      { label: "WebGPU", icon: siWebgpu },
-      { label: "WebAssembly", icon: siWebassembly },
-    ],
-  },
-  {
-    key: "BACKEND",
-    items: [
-      { label: "C#", icon: HEXAGON },
-      { label: "ASP.NET", icon: siDotnet },
-      { label: "Python", icon: siPython },
-      { label: "Ruby", icon: siRuby },
-      { label: "Rails", icon: siRubyonrails },
-      { label: "Hono", icon: siHono },
-      { label: "PostgreSQL", icon: siPostgresql },
-    ],
-  },
-  {
-    key: "NATIVE",
-    items: [
-      { label: "Swift", icon: siSwift },
-      { label: "SwiftUI", icon: ROUNDED_SQUARE },
-      { label: "Metal", icon: TRIANGLE },
-      { label: "Rust", icon: siRust },
-    ],
-  },
-  {
-    key: "AI · ML",
-    items: [
-      { label: "Core AI", icon: siApple },
-      { label: "PyTorch", icon: siPytorch },
-      { label: "ONNX Runtime", icon: siOnnx },
-      { label: "Ollama", icon: siOllama },
-    ],
-  },
-  {
-    key: "INFRA",
-    items: [
-      { label: "Cloudflare Workers", icon: siCloudflareworkers },
-      { label: "Docker", icon: siDocker },
-      { label: "Terraform", icon: siTerraform },
-      { label: "GitHub Actions", icon: siGithubactions },
-    ],
-  },
-];
+// Grouped by role (what kind of work), languages placed where they are used. Labels live in
+// src/data/profile.ts (shared with JSON-LD and the Markdown outputs); icons are added here.
+const ICONS: Record<SkillLabel, { path: string }> = {
+  TypeScript: siTypescript,
+  React: siReact,
+  "Next.js": siNextdotjs,
+  TanStack: siTanstack,
+  Astro: siAstro,
+  "three.js": siThreedotjs,
+  WebGPU: siWebgpu,
+  WebAssembly: siWebassembly,
+  "C#": HEXAGON,
+  "ASP.NET": siDotnet,
+  Python: siPython,
+  Ruby: siRuby,
+  Rails: siRubyonrails,
+  Hono: siHono,
+  PostgreSQL: siPostgresql,
+  Swift: siSwift,
+  SwiftUI: ROUNDED_SQUARE,
+  Metal: TRIANGLE,
+  Rust: siRust,
+  "Core AI": siApple,
+  PyTorch: siPytorch,
+  "ONNX Runtime": siOnnx,
+  Ollama: siOllama,
+  "Cloudflare Workers": siCloudflareworkers,
+  Docker: siDocker,
+  Terraform: siTerraform,
+  "GitHub Actions": siGithubactions,
+};
+const skills = SKILL_GROUPS.map((g) => ({
+  key: g.key,
+  items: g.items.map((label) => ({ label, icon: ICONS[label] })),
+}));
 ---
 <section id="about" class="content section" aria-labelledby="about-title">
   <h2 id="about-title" class="label">01 / ABOUT</h2>

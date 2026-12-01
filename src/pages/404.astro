@@ -1,0 +1,24 @@
+---
+import { t } from "../i18n";
+import Base from "../layouts/Base.astro";
+
+// SPEC §14: a real 404 (status from Astro), kept out of the index.
+const lang = Astro.locals.lang ?? "en";
+---
+<Base lang={lang} title={`${t(lang, "404.title")} — sudosan`} noindex>
+  <main id="main" class="content section notfound">
+    <p class="mono label">404</p>
+    <h1 class="mono">{t(lang, "404.title")}</h1>
+    <p>{t(lang, "404.body")}</p>
+    <p><a class="btn" href="/">[ {t(lang, "404.home")} ]</a></p>
+  </main>
+</Base>
+
+<style>
+  .notfound {
+    min-height: 70vh;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+  }
+</style>

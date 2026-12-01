@@ -1,6 +1,12 @@
 export const ja = {
   tagline: "Freelance engineer // compute where you are.",
-  "meta.description": "フリーランスのエンジニア。趣味でオンデバイスなものを作っています。",
+  "meta.title": "sudosan — フリーランスエンジニア",
+  "meta.description":
+    "埼玉県在住のフリーランスエンジニア sudosan のサイト。世界を旅しながら、Webサービスやアプリ、3DやAIを使ったものを作っています。",
+  "meta.ogImageAlt": "sudosan — Freelance engineer // compute where you are.",
+  "404.title": "ページが見つかりません",
+  "404.body": "お探しのページは存在しないか、移動しました。",
+  "404.home": "トップへ戻る",
   "about.body":
     "埼玉県在住のフリーランスのエンジニアです。世界各地を旅しながら、Webサービスやアプリ、3DやAIを使ったものなどを趣味で作っています。好きなものは音楽。",
   "about.loc": "埼玉県",
