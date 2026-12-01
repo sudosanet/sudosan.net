@@ -36,7 +36,9 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   atmosphere (black sky, bare white Sun with lens glare, stars/Milky Way/planets/satellites visible,
   no meteors). Twilight stays real; the view switches just after sunset / before sunrise (Sun
   altitude −1°) with a 1.5 s crossfade. A blend over a range of altitudes, or any switch with the
-  Sun still up, left a dull, starless grey-blue sky with day panels (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
+  Sun still up, left a dull, starless grey-blue sky with day panels. The real sky now only appears
+  when it is already dark, so the daytime veil and text panels (`html.sky-day`) were removed
+  (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
 
 ## Dependencies
 

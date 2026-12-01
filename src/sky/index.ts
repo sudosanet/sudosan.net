@@ -229,7 +229,7 @@ export async function boot(): Promise<void> {
   let frameAt = 0;
   /** Shown airless factor (eased in real time toward the target); null until the first frame. */
   let airlessShown: number | null = null;
-  let skyClass = -1;
+  let airlessClass: boolean | null = null;
   let last = performance.now();
   let lastRender = 0;
   const t0 = last;
@@ -279,15 +279,9 @@ export async function boot(): Promise<void> {
       airlessShown === null ? target : stepAirless(airlessShown, target, dt / 1000, reducedMotion);
     frame = applyAirless(base, airlessShown);
     const airlessNow = target === 1;
-    // Bright real sky (twilight/low Sun) → day legibility styles; airless daytime is dark.
-    // Only the brightest twilight (Sun just below the switch) needs the panels.
-    const dayNow = base.sun.altGeometric > -3.5 && !airlessNow;
-    const classKey = (airlessNow ? 2 : 0) + (dayNow ? 1 : 0);
-    if (classKey !== skyClass) {
-      skyClass = classKey;
-      const html = document.documentElement.classList;
-      html.toggle("sky-day", dayNow);
-      html.toggle("sky-airless", airlessNow);
+    if (airlessNow !== airlessClass) {
+      airlessClass = airlessNow;
+      document.documentElement.classList.toggle("sky-airless", airlessNow);
     }
     if (s.mode === "explore") controls.update(dt / 1000);
     ctx.time = (now - t0) / 1000;
