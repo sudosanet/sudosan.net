@@ -37,7 +37,7 @@ const works: WorkInfo[] = [
 describe("buildPageMarkdown", () => {
   it("has the page sections in the requested language, works in order", () => {
     const en = buildPageMarkdown("en", works);
-    expect(en).toMatch(/^---\ntitle: sudosan — Freelance engineer/);
+    expect(en).toMatch(/^---\ntitle: sudosan\n/);
     for (const h of ["# sudosan", "## About", "### Skills", "## Works", "## Links"]) {
       expect(en).toContain(h);
     }

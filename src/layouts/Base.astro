@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { NAME } from "../data/profile";
 import type { Lang } from "../i18n";
 import { t } from "../i18n";
 import { buildJsonLd, jsonLdScript } from "../lib/agent-markdown";
@@ -12,7 +13,7 @@ interface Props {
   /** Leave the page out of search results (404). */
   noindex?: boolean;
 }
-const { lang, title = t(lang, "meta.title"), noindex = false } = Astro.props;
+const { lang, title = NAME, noindex = false } = Astro.props;
 const description = t(lang, "meta.description");
 const jsonLd = noindex ? undefined : jsonLdScript(buildJsonLd(lang, await loadWorks()));
 const ogImage = new URL("/og.png", Astro.site).href;

@@ -41,7 +41,7 @@ export function buildPageMarkdown(lang: Lang, works: readonly WorkInfo[]): strin
   const skills = SKILL_GROUPS.map((g) => `- ${g.key}: ${g.items.join(", ")}`).join("\n");
   const links = PROFILE_LINKS.map((l) => `- ${l.key}: [${l.handle}](${l.url})`).join("\n");
   return `---
-title: ${t(lang, "meta.title")}
+title: ${NAME}
 description: ${t(lang, "meta.description")}
 url: ${SITE_URL}/
 lang: ${lang}
@@ -183,7 +183,7 @@ export function buildJsonLd(lang: Lang, works: readonly WorkInfo[]): object {
         "@type": "ProfilePage",
         "@id": `${SITE_URL}/#profile`,
         url: `${SITE_URL}/`,
-        name: t(lang, "meta.title"),
+        name: NAME,
         description: t(lang, "meta.description"),
         inLanguage: lang,
         isPartOf: { "@id": `${SITE_URL}/#website` },

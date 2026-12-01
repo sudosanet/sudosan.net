@@ -37,9 +37,8 @@ describe("dictionaries", () => {
     // Hero.astro types it with a fixed `--n: 44` (CSP forbids inline styles).
     expect(dict.en.tagline).toHaveLength(44);
   });
-  it("meta title and description name the person and the work (SPEC §14)", () => {
+  it("meta description names the person and the work (SPEC §14)", () => {
     for (const lang of ["ja", "en"] as const) {
-      expect(dict[lang]["meta.title"]).toMatch(/^sudosan — /);
       expect(dict[lang]["meta.description"]).toContain("sudosan");
       expect(dict[lang]["meta.description"].length).toBeLessThanOrEqual(160);
     }

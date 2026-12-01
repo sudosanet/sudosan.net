@@ -2,7 +2,6 @@ import type { Strings } from "./index";
 
 export const en: Strings = {
   tagline: "Freelance engineer // compute where you are.",
-  "meta.title": "sudosan — Freelance engineer",
   "meta.description":
     "sudosan, a freelance engineer based in Saitama, Japan. Traveling the world and building web services, apps, and things with 3D and AI.",
   "meta.ogImageAlt": "sudosan — Freelance engineer // compute where you are.",

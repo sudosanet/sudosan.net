@@ -56,7 +56,7 @@ test("HTML / has Link headers, meta and JSON-LD", async ({ page, request }) => {
   expect(link).toContain('rel="sitemap"');
 
   await page.goto("/");
-  await expect(page).toHaveTitle(/^sudosan — /);
+  await expect(page).toHaveTitle("sudosan");
   await expect(page.locator('meta[property="og:locale"]')).toHaveCount(1);
   await expect(page.locator('meta[property="og:image:alt"]')).toHaveCount(1);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
