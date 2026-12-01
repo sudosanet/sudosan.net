@@ -220,6 +220,11 @@
   letter-spacing: 0.25em;
   color: var(--st-c);
 }
+/* Tracked but in Earth's shadow (not visible): a quieter, dashed-looking tag. */
+#sky-tags .st-shadow {
+  opacity: 0.55;
+  --st-c: rgba(127, 227, 196, 0.7);
+}
 #sky-tags .st-anon .st-name {
   display: none;
 }

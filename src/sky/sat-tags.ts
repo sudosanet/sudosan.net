@@ -10,7 +10,7 @@
 import { Vector3 } from "three/webgpu";
 import type { SatLabel } from "./layers/satellites";
 import type { FrameContext } from "./layers/types";
-import { type SatTagSettings, tagVisible } from "./sat-settings";
+import { pickTagged, type SatTagSettings } from "./sat-settings";
 
 const MAX_TAGS = 120;
 /** Approximate name advance per character (Share Tech Mono 11px + tracking), CSS px. */
@@ -58,8 +58,15 @@ export function createSatTags(root: HTMLElement): SatTags {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const shown = new Set<number>();
-      // Brightest first: they win name collisions and the MAX_TAGS cut.
-      const sorted = list.filter((s) => tagVisible(s, settings)).sort((a, b) => a.mag - b.mag);
+      // Only what is in view competes (so the night-time top-up shows up on screen), brightest
+      // first: they win name collisions and the MAX_TAGS cut.
+      const inView = list.filter((s) => {
+        const [x0, y0, z0] = s.dir;
+        if (x0 * fwd.x + y0 * fwd.y + z0 * fwd.z <= 0.05) return false;
+        v.set(x0, y0, z0).multiplyScalar(500).project(cam);
+        return Math.abs(v.x) <= 1.05 && Math.abs(v.y) <= 1.05;
+      });
+      const sorted = pickTagged(inView, settings);
       rects.length = 0;
       for (const s of sorted) {
         if (shown.size >= MAX_TAGS) break;
@@ -75,6 +82,7 @@ export function createSatTags(root: HTMLElement): SatTags {
         const x = ((v.x + 1) / 2) * w;
         const y = ((1 - v.y) / 2) * h;
         entry.el.style.setProperty("--st-size", `${size}px`);
+        entry.el.classList.toggle("st-shadow", !!s.inShadow);
         // Name rectangle (right of the box); fainter overlapping names are hidden, box stays.
         const nx0 = x + size / 2 + 10;
         const ny0 = y - size / 2 - 7;

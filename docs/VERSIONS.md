@@ -77,6 +77,17 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   credit and terms link under the works grid and in the data credits. CSP `connect-src` gains
   `blob:` (GLTFLoader's embedded textures).
 
+- **Background direction** (user request 2026-12-01; SPEC §5.3 fixed south/north view): on the
+  first frame the background camera faces the most interesting azimuth for the place and time
+  (bright stars, Milky Way weighted toward the galactic centre, planets, Moon —
+  `src/sky/best-view.ts`). On phones/tablets where the visitor granted precise location, it
+  follows the device compass instead (`src/sky/compass.ts`; iOS permission asked in the same click;
+  nothing stored).
+- **Satellite tags at night**: if fewer than 5 satellites in view pass the brightness limit, the
+  brightest remaining ones fill up to 5 — including ones in Earth's shadow (tracked, not drawn;
+  dimmer tags). The SGP4 worker now reports shadowed satellites above the horizon with
+  magnitude 60 + standard magnitude, which the sprite never draws.
+
 ## Dependencies
 
 | Package | Version |

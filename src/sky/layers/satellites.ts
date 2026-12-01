@@ -33,6 +33,8 @@ type V4 = Node<"vec4">;
 /** Groups drawn in background mode. */
 export const BACKGROUND_GROUPS: readonly SatGroup[] = ["stations", "visual", "starlink"];
 const HIDDEN = 99;
+/** Mirrors SHADOW_MAG in sgp4.worker.ts. */
+const SHADOW = 60;
 /** How many integer seconds ahead of the sim clock to keep requested. */
 const LOOKAHEAD = 2;
 
@@ -47,6 +49,8 @@ export interface SatLabel {
   norad: number;
   name: string;
   group: SatGroup;
+  /** In Earth's shadow (not drawn); `mag` is then the intrinsic standard magnitude. */
+  inShadow?: boolean;
   dir: [number, number, number];
   mag: number;
 }
@@ -244,13 +248,18 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       if (!sprite?.visible) return out;
       for (let i = 0; i < n; i++) {
         const c = current(i);
-        if (!c || c.mag > lim) continue;
+        if (!c) continue;
+        // Shadow codes interpolate between two shadowed samples only; a lit↔shadow mix is skipped.
+        const shadow = c.mag >= SHADOW - 6;
+        if (shadow && (c.mag < SHADOW - 5 || c.dir[1] <= 0)) continue;
+        if (!shadow && c.mag > lim) continue;
         out.push({
           norad: index.norad[i],
           name: index.name[i],
           group: index.group[i],
+          inShadow: shadow || undefined,
           dir: c.dir,
-          mag: c.mag,
+          mag: shadow ? c.mag - SHADOW : c.mag,
         });
       }
       return out;

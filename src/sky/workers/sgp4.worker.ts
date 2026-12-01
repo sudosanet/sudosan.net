@@ -17,6 +17,12 @@ import { mergeSatGroups, type Omm, type SatGroup, type SatsBundle } from "../dat
 
 const RAD = Math.PI / 180;
 export const HIDDEN_MAG = 99;
+/**
+ * Above the horizon but in Earth's shadow: direction is written, magnitude = SHADOW_MAG +
+ * intrinsic (standard) magnitude. Far beyond any limit, so the sprite never draws it; the tag
+ * overlay may still track a few of them on a quiet night (sat-settings.ts pickTagged).
+ */
+export const SHADOW_MAG = 60;
 
 let sats: SatInfo[] = [];
 let markers: SatInfo[] = [];
@@ -125,13 +131,15 @@ const api = {
       out[i * 4 + 1] = -1;
       if (hidden.has(s.group) || !Number.isFinite(s.stdMag)) continue;
       const o = observeSat(s, t, -1);
-      if (!o?.sunlit || !Number.isFinite(o.mag)) continue;
+      if (!o) continue;
+      const lit = o.sunlit && Number.isFinite(o.mag);
+      if (!lit && o.alt <= 0) continue;
       const a = o.alt * RAD;
       const z = o.az * RAD;
       out[i * 4] = Math.cos(a) * Math.sin(z);
       out[i * 4 + 1] = Math.sin(a);
       out[i * 4 + 2] = -Math.cos(a) * Math.cos(z);
-      out[i * 4 + 3] = o.mag;
+      out[i * 4 + 3] = lit ? o.mag : SHADOW_MAG + Math.min(20, Math.max(-5, s.stdMag));
     }
     return transfer(out, [out.buffer]);
   },

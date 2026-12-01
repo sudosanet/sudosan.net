@@ -2,7 +2,9 @@ import { formatObs } from "../lib/sidereal";
 import { computeSkyFrame, computeStarTransform } from "./astro";
 import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
 import type { SkyFrame } from "./astro/types";
+import { bestAzimuth, type ViewTarget } from "./best-view";
 import { markStatic, setRendererLabel } from "./capability";
+import { requestCompass } from "./compass";
 import type { StarNameEntry } from "./data/stars-format";
 import { loadEvents } from "./events/client";
 import { mountEvents } from "./events-ui";
@@ -124,10 +126,16 @@ export async function boot(): Promise<void> {
   const layers: Layer[] = sl.list;
   for (const l of layers) sky.scene.add(l.object);
 
-  // Background camera: alt 35°, south (N hemisphere) / north (S hemisphere). FOV 70° / 80° portrait.
+  // Background camera: alt 35°, FOV 70° / 80° portrait. Azimuth: the compass heading when the
+  // visitor enabled it (phones, with precise location), else the most interesting direction for
+  // this place and time (best-view.ts, chosen on the first frame), else south / north.
+  let bgAz: number | null = null;
+  let compassOn = false;
+  let compassTarget: number | null = null;
+  let compassAz: number | null = null;
   const aimCamera = () => {
     const o = store.get().observer;
-    const az = o.lat >= 0 ? 180 : 0;
+    const az = compassOn && compassAz !== null ? compassAz : (bgAz ?? (o.lat >= 0 ? 180 : 0));
     const alt = 35;
     const a = (alt * Math.PI) / 180;
     const z = (az * Math.PI) / 180;
@@ -206,6 +214,12 @@ export async function boot(): Promise<void> {
 
   // Precise geolocation (user-initiated).
   document.addEventListener("sky:request-precise", async () => {
+    // Compass permission must be requested inside the click (iOS), before any await.
+    void requestCompass((h) => {
+      compassTarget = h;
+    }).then((ok) => {
+      compassOn = ok;
+    });
     try {
       const p = await requestPreciseLocation();
       const o = resolveObserver({
@@ -214,6 +228,7 @@ export async function boot(): Promise<void> {
       });
       store.set("observer", o);
       announceObserver(o);
+      bgAz = null; // re-pick the best direction for the new place
       aimCamera();
       frame = null;
       refreshEvents();
@@ -313,6 +328,24 @@ export async function boot(): Promise<void> {
     airlessShown =
       airlessShown === null ? target : stepAirless(airlessShown, target, dt / 1000, reducedMotion);
     frame = applyAirless(base, airlessShown);
+    if (s.mode === "background") {
+      if (bgAz === null && !compassOn) {
+        // Most interesting direction for this place/time (once; again after a location change).
+        const extras: ViewTarget[] = [];
+        const mo = base.moon;
+        if (mo.alt > 5) extras.push({ dir: mo.dir, weight: 6 * mo.illumination + 2 });
+        for (const p of base.planets) if (p.mag < 1.5) extras.push({ dir: p.dir, weight: 3 });
+        bgAz = bestAzimuth(sl.stars, base.eqjToHor, extras);
+        aimCamera();
+      }
+      if (compassOn && compassTarget !== null) {
+        // Follow the compass smoothly (shortest way round).
+        const cur = compassAz ?? compassTarget;
+        const d = ((compassTarget - cur + 540) % 360) - 180;
+        compassAz = (cur + d * (1 - Math.exp(-(dt / 1000) * 6)) + 360) % 360;
+        aimCamera();
+      }
+    }
     const airlessNow = target === 1;
     if (airlessNow !== airlessClass) {
       airlessClass = airlessNow;
