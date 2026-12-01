@@ -46,6 +46,7 @@ export interface SatelliteSource {
 export interface SatLabel {
   norad: number;
   name: string;
+  group: SatGroup;
   dir: [number, number, number];
   mag: number;
 }
@@ -244,7 +245,13 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       for (let i = 0; i < n; i++) {
         const c = current(i);
         if (!c || c.mag > lim) continue;
-        out.push({ norad: index.norad[i], name: index.name[i], dir: c.dir, mag: c.mag });
+        out.push({
+          norad: index.norad[i],
+          name: index.name[i],
+          group: index.group[i],
+          dir: c.dir,
+          mag: c.mag,
+        });
       }
       return out;
     },

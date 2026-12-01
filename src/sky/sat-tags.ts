@@ -1,7 +1,7 @@
 /**
- * Satellite tags: every satellite currently drawn on the sky (sunlit and bright enough,
- * Starlink included) gets a sci-fi tracking box — corner brackets around the dot — and its
- * designation in the "cyber" code face. Shown in background and explore mode alike.
+ * Satellite tags: satellites currently drawn on the sky (sunlit and bright enough) get a sci-fi tracking box — corner brackets around the dot — and its
+ * designation in the "cyber" code face, in background and explore mode. Which ones: see
+ * sat-settings.ts (by brightness; background fixed, explore set by the visitor).
  *
  * DOM, not WebGL: a pooled absolutely-positioned div per satellite, moved with a transform each
  * rendered frame (≤ MAX_TAGS, brightest first). The container sits between the canvas and
@@ -10,6 +10,7 @@
 import { Vector3 } from "three/webgpu";
 import type { SatLabel } from "./layers/satellites";
 import type { FrameContext } from "./layers/types";
+import { type SatTagSettings, tagVisible } from "./sat-settings";
 
 const MAX_TAGS = 120;
 /** Approximate name advance per character (Share Tech Mono 11px + tracking), CSS px. */
@@ -19,7 +20,12 @@ const BOX_MIN = 14;
 const BOX_MAX = 22;
 
 export interface SatTags {
-  update(list: SatLabel[], ctx: FrameContext, canvas: HTMLCanvasElement): void;
+  update(
+    list: SatLabel[],
+    ctx: FrameContext,
+    canvas: HTMLCanvasElement,
+    settings: SatTagSettings,
+  ): void;
   clear(): void;
 }
 
@@ -46,14 +52,14 @@ export function createSatTags(root: HTMLElement): SatTags {
   };
 
   return {
-    update(list, ctx, canvas) {
+    update(list, ctx, canvas, settings) {
       const cam = ctx.camera;
       cam.getWorldDirection(fwd);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const shown = new Set<number>();
       // Brightest first: they win name collisions and the MAX_TAGS cut.
-      const sorted = [...list].sort((a, b) => a.mag - b.mag);
+      const sorted = list.filter((s) => tagVisible(s, settings)).sort((a, b) => a.mag - b.mag);
       rects.length = 0;
       for (const s of sorted) {
         if (shown.size >= MAX_TAGS) break;
@@ -73,7 +79,9 @@ export function createSatTags(root: HTMLElement): SatTags {
         const nx0 = x + size / 2 + 10;
         const ny0 = y - size / 2 - 7;
         const r = { x0: nx0, y0: ny0, x1: nx0 + 22 + s.name.length * CHAR_W, y1: ny0 + 13 };
-        const clash = rects.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+        const clash =
+          !settings.names ||
+          rects.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
         entry.el.classList.toggle("st-anon", clash);
         if (!clash) rects.push(r);
         entry.el.style.transform = `translate(${Math.round(x - size / 2)}px, ${Math.round(y - size / 2)}px)`;

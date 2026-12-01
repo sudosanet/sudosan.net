@@ -5,6 +5,7 @@
  * Also owns: click picking → info panel, DOM labels (satellites, GEO/QZSS markers, event
  * target, selection reticle), keyboard control and the live text summary for screen readers.
  */
+
 import { gsap } from "gsap";
 import { Vector3 } from "three/webgpu";
 import { type Lang, t } from "../../i18n";
@@ -17,6 +18,7 @@ import type { FrameContext, Layer, PickHit } from "../layers/types";
 import type { SkyStore } from "../state";
 import type { ExploreControls } from "./controls";
 import { describePick, type PanelDeps, renderPanel } from "./panel";
+import { mountSatSettingsUi } from "./sat-settings-ui";
 
 const PICK_PX = 12;
 const SUMMARY_MS = 2000;
@@ -71,6 +73,7 @@ export function createExplore(d: ExploreDeps) {
   const panel = q<HTMLElement>("[data-explore-panel]");
   const summary = q<HTMLElement>("[data-explore-summary]");
   const labels = q<HTMLElement>("[data-explore-labels]");
+  const satUi = root ? mountSatSettingsUi(root) : null;
   const content = [document.getElementById("main"), document.querySelector(".sky-footer")].filter(
     (e): e is HTMLElement => !!e,
   );
@@ -128,6 +131,7 @@ export function createExplore(d: ExploreDeps) {
     pushed = false;
     target = null;
     closePanel();
+    satUi?.close();
     hudObserver?.disconnect();
     document.documentElement.classList.remove("sky-explore");
     for (const el of content) el.inert = false;
@@ -197,7 +201,8 @@ export function createExplore(d: ExploreDeps) {
     const inSlider = tag === "INPUT";
     switch (e.key) {
       case "Escape":
-        if (panel && !panel.hidden) closePanel();
+        if (satUi?.isOpen()) satUi.close(true);
+        else if (panel && !panel.hidden) closePanel();
         else exit();
         e.preventDefault();
         return;
