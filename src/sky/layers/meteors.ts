@@ -9,8 +9,12 @@
  *             the apex of Earth's way (ecliptic longitude λ☉ − 90°). Radiants are drawn on the
  *             sphere weighted toward the apex; apex meteors are fast (≈ 55–70 km/s), the rest
  *             slow (≈ 20–35 km/s). r = 3.0.
- *   Rate drawn in the VIEW = hourly rate · sin(radiant alt)⁺ · r^(lim − 6.5) — the whole-sky rate
- *   concentrated into the view (a documented, mild exaggeration so visitors actually see some).
+ *   Rate drawn in the VIEW = min(VIEW_BOOST · hourly rate · sin(radiant alt)⁺ · r^(lim − 6.5),
+ *   MAX_PER_HOUR), with lim the photographic limit the stars are drawn with (naked-eye limit +
+ *   PHOTO_BOOST · darkness): the whole-sky rate concentrated into the view and multiplied so a
+ *   visitor sees one within a minute or two on a dark night (user decision 2026-12-02; the
+ *   natural rate, ≈ 0.5 clearly visible per hour in the evening, is never seen in a visit).
+ *   Twilight and the Moon act only through lim (no extra darkness factor).
  *
  * Physics of one meteor (flat-Earth geometry, ablation height H ≈ 100 km)
  *   distance      D = H / sin(alt)  (≤ 1000 km)
@@ -40,7 +44,7 @@ import {
 import { DEG } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import type { MeteorShower, MeteorShowersFile } from "../events/types";
-import { K_V, pxPerRadian, thresholdPeak } from "./psf";
+import { K_V, PHOTO_BOOST, pxPerRadian, thresholdPeak } from "./psf";
 import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
 
@@ -53,6 +57,10 @@ const MAX_QUADS = MAX_LIVE * (SEG + 1);
 const TRAIN_COLOR: [number, number, number] = [0.55, 1.15, 0.8];
 const H_KM = 100;
 const SPORADIC_R = 3.0;
+/** Display exaggeration of the meteor rate (see header). */
+const VIEW_BOOST = 5;
+/** Cap on the spawn rate in view (a shower peak would otherwise reach thousands per hour). */
+const MAX_PER_HOUR = 1200;
 
 /** The strongest shower active at `date`, with its current ZHR and radiant (J2000, deg). */
 export function activeShower(
@@ -259,7 +267,18 @@ export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer
     apexEqj.set(v.x, v.y, v.z);
   };
 
-  const spawn = (ctx: FrameContext, rad: Vector3, vKms: number, r: number, lim: number): void => {
+  /**
+   * `lim`: photographic limit meteors are drawn to; `limEye`: the naked-eye limit, which sets the
+   * visibility threshold exactly as for the stars (psf.updatePointUniforms).
+   */
+  const spawn = (
+    ctx: FrameContext,
+    rad: Vector3,
+    vKms: number,
+    r: number,
+    lim: number,
+    limEye: number,
+  ): void => {
     // Random point in view (NDC → world direction).
     ndc.set(Math.random() * 2 - 1, Math.random() * 2 - 1, 0.5).unproject(ctx.camera);
     const p0 = ndc.clone().sub(ctx.camera.position).normalize();
@@ -290,7 +309,7 @@ export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer
       if (head.y > Math.sin(1 * DEG)) break;
       lengthRad *= 0.6;
     }
-    const peak = Math.min(thresholdPeak(lim) * 10 ** (0.4 * (lim - m)) * 0.6, 10);
+    const peak = Math.min(thresholdPeak(limEye) * 10 ** (0.4 * (lim - m)) * 0.6, 10);
     live.push({
       p0,
       axis,
@@ -320,24 +339,27 @@ export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer
       const enabled = !ctx.reducedMotion && frame.darkness > 0.3 && frame.airless < 0.5;
       m4.fromArray(frame.eqjToHor);
       if (enabled && live.length < MAX_LIVE) {
-        const lim = frame.limitingMag;
+        const limEye = frame.limitingMag;
+        const lim = limEye + PHOTO_BOOST * frame.darkness;
+        const chance = (perHour: number) =>
+          Math.random() < (Math.min(perHour * VIEW_BOOST, MAX_PER_HOUR) * devBoost * dt) / 3600;
         // Showers.
         const a = file ? activeShower(file, frame.date) : null;
         if (a) {
           eqjDir(a.ra, a.dec, radiant);
           const sinAlt = radiant.y;
           if (sinAlt > 0) {
-            const perHour = a.zhr * sinAlt * frame.darkness * a.shower.r ** (lim - 6.5);
-            if (Math.random() < ((perHour * devBoost) / 3600) * dt)
-              spawn(ctx, radiant.clone(), a.shower.velocity, a.shower.r, lim);
+            const perHour = a.zhr * sinAlt * a.shower.r ** (lim - 6.5);
+            if (chance(perHour))
+              spawn(ctx, radiant.clone(), a.shower.velocity, a.shower.r, lim, limEye);
           }
         }
         // Sporadics.
         updateApex(frame.date);
         apex.copy(apexEqj).applyMatrix4(m4).normalize();
         const apexAlt = Math.asin(Math.min(1, Math.max(-1, apex.y))) / DEG;
-        const perHour = sporadicHourlyRate(apexAlt) * frame.darkness * SPORADIC_R ** (lim - 6.5);
-        if (Math.random() < ((perHour * devBoost) / 3600) * dt) {
+        const perHour = sporadicHourlyRate(apexAlt) * SPORADIC_R ** (lim - 6.5);
+        if (chance(perHour)) {
           // Radiant: random on the sphere, weighted toward the apex; must be above −10°.
           for (let k = 0; k < 8; k++) {
             const z = Math.random() * 2 - 1;
@@ -349,7 +371,7 @@ export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer
             const w = ((1 + c) / 2) ** 2;
             const v = 20 + 45 * w + (Math.random() - 0.5) * 10;
             // Radiant below the horizon still works (meteors climb up from it).
-            spawn(ctx, radiant.clone(), Math.min(71, Math.max(12, v)), SPORADIC_R, lim);
+            spawn(ctx, radiant.clone(), Math.min(71, Math.max(12, v)), SPORADIC_R, lim, limEye);
             break;
           }
         }

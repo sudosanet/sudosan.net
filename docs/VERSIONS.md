@@ -110,6 +110,11 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   part exactly as over the sky beside it, so the dark side blends into the sky instead of
   reading as a black hemisphere.
 
+- **Meteor rate exaggerated for display** (user decision 2026-12-02): meteors use the same
+  photographic limit as the stars (naked-eye + 1.5 mag × darkness), twilight/Moon act only through
+  that limit, and the rate in view is × 5 (capped at 1200/h). Dark moonless evening ≈ 1 clearly
+  visible meteor per minute; Geminids peak ≈ 18/min; twilight with the Moon ≈ 3/h
+  (`src/sky/layers/meteors.ts`). The natural rate (≈ 0.5/h clearly visible) was never seen in a visit.
 - **Diffraction spikes on bright stars** (user decision 2026-12-02; SPEC §5.4 says no cross
   spikes): part of the photographic look (`src/sky/layers/psf.ts`). Keep them.
 - **Custom code outside SPEC §9, kept on purpose** (review 2026-12-02):

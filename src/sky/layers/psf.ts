@@ -133,7 +133,7 @@ export function zoomLimitBoost(fovDeg: number, mode: FrameContext["mode"] = "exp
  * Photographic look (user decision 2026-12-01): a long-exposure-like gain of PHOTO_BOOST mag on
  * the effective limit, scaled by sky darkness (no gain by day), so ~8 mag stars show at night.
  */
-const PHOTO_BOOST = 1.5;
+export const PHOTO_BOOST = 1.5;
 
 /**
  * Faintest magnitude a point source is drawn at: the sky's limiting magnitude shifted by the intro
