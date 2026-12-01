@@ -15,9 +15,9 @@ export interface SatTagSettings {
 
 export const MAG_LIMIT_MIN = 1;
 export const MAG_LIMIT_MAX = 7;
-/** Default limit: ISS/Tiangong, bright rocket bodies and fresh Starlink trains; most of the
- *  Starlink swarm (≈ 4.5–6 mag) stays untagged. */
-export const DEFAULT_MAG_LIMIT = 4;
+/** Default limit (user choice): only the bright ones — ISS/Tiangong, bright rocket bodies and
+ *  the occasional brilliant Starlink; the swarm (≈ 4.5–6 mag) stays untagged. */
+export const DEFAULT_MAG_LIMIT = 2.5;
 
 export const BACKGROUND_TAGS: SatTagSettings = {
   tags: true,

@@ -9,7 +9,8 @@ import {
 describe("satellite tag settings", () => {
   it("tags by brightness only (Starlink or not)", () => {
     expect(tagVisible({ mag: -1.8 }, BACKGROUND_TAGS)).toBe(true); // ISS
-    expect(tagVisible({ mag: 4 }, BACKGROUND_TAGS)).toBe(true);
+    expect(tagVisible({ mag: 2.5 }, BACKGROUND_TAGS)).toBe(true);
+    expect(tagVisible({ mag: 3 }, BACKGROUND_TAGS)).toBe(false);
     expect(tagVisible({ mag: 5.2 }, BACKGROUND_TAGS)).toBe(false); // typical Starlink
     expect(tagVisible({ mag: 5.2 }, { ...BACKGROUND_TAGS, magLimit: 6 })).toBe(true);
     expect(tagVisible({ mag: -3 }, { ...BACKGROUND_TAGS, tags: false })).toBe(false);
