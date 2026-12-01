@@ -61,8 +61,8 @@ const HALO1_R0 = 1.8;
 const HALO2_AMP = 0.004;
 const HALO2_R0 = 6;
 /** Diffraction spikes (+, screen-aligned like a camera's): amplitude / peak, only for the
- *  brightest handful (fades in between log2(4F) = 5 and 9, i.e. ≈ Vega … Venus). */
-const SPIKE_AMP = 0.045;
+ *  brightest handful (fades in between log2(4F) = 6 and 10, i.e. ≈ Vega … Venus). */
+const SPIKE_AMP = 0.02;
 /** Intensity below which the PSF is cut (sizes the sprite). */
 const EPS = 0.0012;
 /** Spikes are cut where they fall below this (thin lines need more than EPS to show). */
@@ -217,7 +217,7 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   const rh1 = l2.mul(0.35).add(1).mul(HALO1_R0);
   const a2 = peak.mul(HALO2_AMP);
   const rh2 = l2.mul(0.2).add(0.6).mul(HALO2_R0);
-  const spikeW = smoothstep(5, 9, l2);
+  const spikeW = smoothstep(6, 10, l2);
   const aS = peak.mul(SPIKE_AMP).mul(spikeW);
   const ls = l2.mul(0.9).add(2);
   // Sprite radius: where each component drops below its cut.

@@ -76,9 +76,9 @@ const SUN_GLOW_DEG = 0.35;
 const MOON_GAIN = 1.25;
 /** Photographic halo around the Moon, measured from the limb (never over the disc, so the
  * texture stays readable): a tight bright rim glow and a wide faint glow, at full Moon. */
-const MOON_HALO_IN = 1.6;
+const MOON_HALO_IN = 2.6;
 const MOON_HALO_IN_PX = 3.5;
-const MOON_HALO_OUT = 0.2;
+const MOON_HALO_OUT = 0.32;
 const MOON_HALO_OUT_PX = 20;
 /** Below this disc radius (CSS px) the Moon is tiny on screen (texture unreadable anyway): the
  * disc brightens a little so it still reads as the brightest night object. */
@@ -342,7 +342,7 @@ function createMoon(mapPromise: Promise<Texture | null>) {
       const small = Math.min(1, Math.max(0, (MOON_SMALL_PX - radiusPx) / (MOON_SMALL_PX / 2)));
       uHalo.value = MOON_HALO_IN * rel;
       uHaloOut.value = MOON_HALO_OUT * rel;
-      uDiscBoost.value = 1 + small * rel * 1.5;
+      uDiscBoost.value = 1 + small * rel * 2.5;
       const vis = mo.alt > -2;
       mesh.visible = vis;
       occluder.visible = vis;
