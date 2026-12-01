@@ -58,11 +58,11 @@ const SIGMA0_DEV = 0.62;
 /** The σ the photometry was tuned for (CSS px): a narrower core gets its peak raised so a faint
  *  star keeps the same total light (capped so the faint field doesn't turn into white dots). */
 const SIGMA_REF = 0.75;
-const CORE_GAIN_MAX = 3;
+const CORE_GAIN_MAX = 2;
 /** Core σ cap (CSS px): the saturated centre of a bright star stays a tight point. */
 const SIGMA_MAX = 1.8;
 /** Inner halo (lens scatter): Moffat β = 2, amplitude / peak, radius. */
-const HALO1_AMP = 0.05;
+const HALO1_AMP = 0.035;
 const HALO1_R0 = 1.8;
 /** Outer glow (wide, faint, coloured): Moffat β = 1.4 ≈ r^−2.8, amplitude / peak, radius. */
 const HALO2_AMP = 0.004;
@@ -224,17 +224,26 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   // slowly, a soft inner halo, a wide faint glow carrying the star's colour, and thin diffraction
   // spikes on the very brightest sources.
   const sigma0 = float(SIGMA0_DEV).div(u.dpr);
-  const sigma = min(sigma0.mul(l2.mul(0.45).add(1)), SIGMA_MAX);
-  const coreGain = min(pow(float(SIGMA_REF).div(sigma0), 2), CORE_GAIN_MAX);
+  // Everything else (core cap, halo radii, spike length) shrinks with the core so bright stars
+  // keep their proportion to the faint ones (≈ 0.55× on a 2× screen, ≈ 0.9× at 1×).
+  const sz = pow(sigma0.div(SIGMA_REF), 0.7);
+  // Core grows smoothly with brightness so 2–4 mag stars get intermediate sizes.
+  const sigma = min(sigma0.mul(l2.mul(0.6).add(1)), sz.mul(SIGMA_MAX));
+  // The narrow-core gain is for faint points only; it fades out by log2(4F) ≈ 5.
+  const coreGain = mix(
+    min(pow(float(SIGMA_REF).div(sigma0), 2), CORE_GAIN_MAX),
+    float(1),
+    smoothstep(1, 5, l2),
+  );
   const corePeak = peak.mul(coreGain);
   // Halos belong to bright stars only; faint ones stay clean points.
   const a1 = peak.mul(HALO1_AMP).mul(smoothstep(1, 4, l2));
-  const rh1 = l2.mul(0.35).add(1).mul(HALO1_R0);
+  const rh1 = l2.mul(0.35).add(1).mul(HALO1_R0).mul(sz);
   const a2 = peak.mul(HALO2_AMP).mul(smoothstep(2, 6, l2));
-  const rh2 = l2.mul(0.2).add(0.6).mul(HALO2_R0);
+  const rh2 = l2.mul(0.2).add(0.6).mul(HALO2_R0).mul(sz);
   const spikeW = smoothstep(6, 10, l2);
   const aS = peak.mul(SPIKE_AMP).mul(spikeW);
-  const ls = l2.mul(0.9).add(2);
+  const ls = l2.mul(0.9).add(2).mul(sz);
   // Sprite radius: where each component drops below its cut.
   const rCore = sigma.mul(sqrt(max(log2(max(corePeak, EPS).div(EPS)).mul(2 * Math.LN2), 0)));
   const rH1 = rh1.mul(sqrt(max(pow(max(a1, EPS).div(EPS), 1 / 2).sub(1), 0)));
@@ -248,7 +257,9 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   const tr = transmissionNode(x);
   const trV = pow(float(10), x.sub(1).mul(K_V).mul(-0.4));
   const tint = tr.div(trV);
-  const base = color.mul(tint);
+  // Faint stars: a little extra chroma, since their small cores read paler than big ones.
+  const cSat = mix(float(1.35), float(1), smoothstep(0, 4, l2));
+  const base = max(color.sub(1).mul(cSat).add(1), vec3(0)).mul(tint);
   // Halo colour: more saturated than the (AgX-whitened) core, as star halos look in photos.
   const hc = pow(max(base, 1e-4), vec3(1.6));
   const hLum = hc.x.mul(0.2126).add(hc.y.mul(0.7152)).add(hc.z.mul(0.0722));
