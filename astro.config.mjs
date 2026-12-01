@@ -31,7 +31,7 @@ export default defineConfig({
   output: "server",
   session: false,
   // CSP with automatic hashes for Astro's inlined scripts/styles (SPEC §10).
-  // frame-ancestors can't live in <meta>; it is sent as a header by middleware.
+  // Sent as a response header (server output); frame-ancestors is appended by middleware.
   security: {
     csp: {
       directives: [
@@ -45,10 +45,10 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
       ],
-      // 'wasm-unsafe-eval' permits WebAssembly compilation only (Basis/KTX2 transcoder for the
-      // Milky Way texture); it does not allow JS eval.
+      // No 'wasm-unsafe-eval': nothing shipped compiles WebAssembly (the Milky Way is WebP, not
+      // KTX2, and satellite.js's WASM propagator is not imported).
       scriptDirective: {
-        resources: ["'self'", "'wasm-unsafe-eval'", "https://static.cloudflareinsights.com"],
+        resources: ["'self'", "https://static.cloudflareinsights.com"],
       },
       styleDirective: { resources: ["'self'"] },
     },

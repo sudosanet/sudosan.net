@@ -9,7 +9,8 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, cookies, url } = context;
 
-  // www → apex (SPEC §10).
+  // www → apex (SPEC §10). Only reaches Worker-handled paths: static files on www are served
+  // before the Worker, so production also needs a zone Redirect Rule (see wrangler.jsonc).
   if (url.hostname === "www.sudosan.net") {
     const to = new URL(url);
     to.hostname = "sudosan.net";
@@ -46,7 +47,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.set("Cache-Control", "private, no-cache");
   }
   for (const [k, v] of Object.entries(securityHeaders)) {
-    // Astro already sets the hashed CSP header for HTML; add ours as a second policy.
+    // Astro already sets the hashed CSP header on pages; append ours as a second policy.
     if (k === "Content-Security-Policy") response.headers.append(k, v);
     else response.headers.set(k, v);
   }

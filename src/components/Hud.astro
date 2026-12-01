@@ -55,7 +55,8 @@ const other: Lang = lang === "ja" ? "en" : "ja";
   </p>
 </header>
 
-<script id="obs" type="application/json" set:html={JSON.stringify(observer ?? null)} />
+<!-- `<` escaped so a value can never close the script element (city names come from request.cf). -->
+<script id="obs" type="application/json" set:html={JSON.stringify(observer ?? null).replace(/</g, "\\u003c")} />
 
 <style>
   .hud {

@@ -16,7 +16,9 @@
   "kv_namespaces": [{ "binding": "SKYDATA" }]
   // USER (Phase 1/2): uncomment once the R2 buckets exist
   // "r2_buckets": [{ "binding": "SITEMEDIA", "bucket_name": "sitemedia" }],
-  // USER (production): routes for sudosan.net / www.sudosan.net
+  // USER (production): routes for sudosan.net / www.sudosan.net. Also add a zone Redirect Rule
+  // www.sudosan.net/* → https://sudosan.net/${1} (301): static assets never reach the Worker's
+  // www → apex redirect in src/middleware.ts.
   // "routes": [
   //   { "pattern": "sudosan.net", "custom_domain": true },
   //   { "pattern": "www.sudosan.net", "custom_domain": true }

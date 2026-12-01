@@ -1,0 +1,33 @@
+# Static assets are served before the Worker runs, so middleware headers never reach them.
+# Cloudflare merges these with the adapter's injected `/_astro/*` immutable rule.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Versioned data (the file name changes with the content: *.v1.*, *.v2.*): cache for a year.
+# Unversioned files (city-by-tz.json, meteor-showers.json, icon/og, the cover model) keep the
+# default revalidation. Add new versioned files here.
+/data/stars.v1.bin
+  Cache-Control: public, max-age=31536000, immutable
+/data/stars-faint.v1.bin
+  Cache-Control: public, max-age=31536000, immutable
+/data/starnames.v1.json
+  Cache-Control: public, max-age=31536000, immutable
+/data/constellations.v1.json
+  Cache-Control: public, max-age=31536000, immutable
+/data/dso.v1.json
+  Cache-Control: public, max-age=31536000, immutable
+/data/moon.v1.webp
+  Cache-Control: public, max-age=31536000, immutable
+/data/milkyway.v2.webp
+  Cache-Control: public, max-age=31536000, immutable
+/data/milkyway-hi.v2.webp
+  Cache-Control: public, max-age=31536000, immutable
+/data/milkyway-lo.v2.webp
+  Cache-Control: public, max-age=31536000, immutable
+/data/planets/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/dso/*
+  Cache-Control: public, max-age=31536000, immutable
