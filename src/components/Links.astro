@@ -1,19 +1,34 @@
 ---
-import { type Lang, t } from "../i18n";
+import type { Lang } from "../i18n";
 
 interface Props {
   lang: Lang;
 }
-const { lang } = Astro.props;
+// Same language as the footer tiles and work cards: a diamond-keyed label, the handle large,
+// the address small. The whole tile is the link.
+const links = [
+  { key: "GITHUB", handle: "sudosanet", url: "https://github.com/sudosanet" },
+  { key: "X", handle: "@sudosan", url: "https://x.com/sudosan" },
+];
 ---
 <section id="links" class="content wrap" aria-labelledby="links-title">
-  <div class="panel row mono">
-    <h2 id="links-title" class="label">04 / LINKS</h2>
-    <ul>
-      <li><a href="https://github.com/sudosanet" rel="me">github.com/sudosanet</a></li>
-      <li><a href="https://x.com/sudosan" rel="me">{t(lang, "links.x")}</a></li>
-    </ul>
-  </div>
+  <h2 id="links-title" class="label">04 / LINKS</h2>
+  <ul class="grid mono">
+    {
+      links.map((l) => (
+        <li>
+          <a class="panel link" href={l.url} rel="me">
+            <span class="k">{l.key}</span>
+            <span class="v">{l.handle}</span>
+            <span class="u">
+              {l.url.replace("https://", "")}
+              <span class="arrow" aria-hidden="true">↗</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </section>
 
 <style>
@@ -22,35 +37,76 @@ const { lang } = Astro.props;
     margin: 0 auto;
     padding: 0 40px 64px;
   }
-  .row {
-    padding: 24px 28px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    font-size: 14px;
+  .label {
+    margin-bottom: 24px;
   }
-  ul {
+  .grid {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 32px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
   }
-  a {
-    display: inline-flex;
+  .link {
+    display: grid;
+    gap: 6px;
+    padding: 20px 24px;
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+  .link:hover,
+  .link:focus-visible {
+    border-color: var(--line-strong);
+  }
+  .k {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    display: flex;
     align-items: center;
-    min-height: 44px;
+    gap: 8px;
+  }
+  .k::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+  .v {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-hi);
+  }
+  .u {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .arrow {
+    transition: transform 0.2s ease;
+  }
+  .link:hover .arrow,
+  .link:focus-visible .arrow {
+    transform: translate(2px, -2px);
   }
   @media (max-width: 767px) {
     .wrap {
       padding: 0 20px 48px;
     }
-    ul {
-      flex-direction: column;
-      gap: 0;
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .link,
+    .arrow {
+      transition: none;
     }
   }
 </style>

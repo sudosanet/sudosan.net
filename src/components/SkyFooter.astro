@@ -1,7 +1,7 @@
 ---
 import { credits, software } from "../data/credits";
 import { type Lang, t } from "../i18n";
-import { formatMoon, moonPath, planetChips } from "../lib/footer-format";
+import { formatMoon, moonPath, planetChips, planetIcon } from "../lib/footer-format";
 import type { ServerObserver } from "../lib/server-observer";
 import { moonSummary, planetsSummary } from "../sky/astro/summary";
 
@@ -13,7 +13,7 @@ const { lang, observer } = Astro.props;
 // Server-side values so the footer is meaningful without JS; the sky engine keeps them live.
 const now = new Date();
 const obs = observer ?? { lat: 35.68, lon: 139.77, timezone: "Asia/Tokyo" };
-let chips: { name: string; where: string }[] = [];
+let chips: ReturnType<typeof planetChips> = [];
 let tonight = false;
 let moonText = "—";
 let moonD = moonPath(90, 9);
@@ -41,6 +41,7 @@ const year = now.getFullYear();
             ? t(lang, "footer.planets.none")
             : chips.map((c) => (
                 <li class="chip">
+                  <Fragment set:html={planetIcon(c.id)} />
                   <span class="chip-n">{c.name}</span>
                   <span class="chip-w">{c.where}</span>
                 </li>
@@ -180,11 +181,17 @@ const year = now.getFullYear();
   }
   .chips :global(.chip) {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
     padding: 3px 9px;
     border: 1px solid var(--line);
     background: rgba(127, 227, 196, 0.04);
+  }
+  .chips :global(.chip-i) {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    overflow: visible;
   }
   .chips :global(.chip-n) {
     color: var(--text-hi);

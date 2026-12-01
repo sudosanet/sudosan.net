@@ -5,7 +5,17 @@ interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const skills = ["TypeScript", "C#", "WebGPU", "Core AI", "Local LLM"];
+// From the public repos on github.com/sudosanet; BACKGROUND is the university major / thesis.
+const skills: { key: string; items: string[] }[] = [
+  { key: "LANG", items: ["TypeScript", "Swift", "C# / .NET", "Python", "Rust", "C / C++"] },
+  { key: "WEB · 3D", items: ["WebGPU", "three.js", "WebAssembly", "Astro", "React"] },
+  {
+    key: "AI",
+    items: ["Core AI", "ONNX Runtime Web", "Local LLM", "PyTorch → Core AI / ONNX"],
+  },
+  { key: "INFRA", items: ["Cloudflare Workers", "Docker", "PostgreSQL", "GitHub Actions"] },
+  { key: "BACKGROUND", items: [t(lang, "skills.ee"), t(lang, "skills.dsp")] },
+];
 ---
 <section id="about" class="content wrap" aria-labelledby="about-title">
   <div class="panel about-grid">
@@ -22,11 +32,24 @@ const skills = ["TypeScript", "C#", "WebGPU", "Core AI", "Local LLM"];
       <h2 id="about-title" class="label">01 / ABOUT</h2>
       <p class="body">{t(lang, "about.body")}</p>
     </div>
-    <div class="col col-last">
+    <div class="col col-skills">
       <h2 class="label">02 / SKILLS</h2>
-      <ul class="mono tags">
-        {skills.map((s) => <li class="tag">{s}</li>)}
-      </ul>
+      <dl class="mono skills">
+        {
+          skills.map((g) => (
+            <div class="group">
+              <dt class="gk">{g.key}</dt>
+              <dd>
+                <ul class="tags">
+                  {g.items.map((s) => (
+                    <li class="tag">{s}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
     </div>
   </div>
 </section>
@@ -39,14 +62,20 @@ const skills = ["TypeScript", "C#", "WebGPU", "Core AI", "Local LLM"];
   }
   .about-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
   .col {
     padding: 28px;
     border-right: 1px solid var(--line-soft);
   }
-  .col-last {
+  .col:nth-child(2) {
     border-right: 0;
+  }
+  /* Skills: a full-width row under ID / About, one column per group. */
+  .col-skills {
+    grid-column: 1 / -1;
+    border-right: 0;
+    border-top: 1px solid var(--line-soft);
   }
   .col-id {
     display: flex;
@@ -82,14 +111,33 @@ const skills = ["TypeScript", "C#", "WebGPU", "Core AI", "Local LLM"];
     font-size: 15px;
     line-height: 1.9;
   }
+  .skills {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 16px 24px;
+  }
+  .group {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .gk {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+  }
+  .skills dd {
+    margin: 0;
+  }
   .tags {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    font-size: 12px;
+    gap: 6px;
+    font-size: 11.5px;
   }
   @media (max-width: 767px) {
     .wrap {
@@ -102,7 +150,8 @@ const skills = ["TypeScript", "C#", "WebGPU", "Core AI", "Local LLM"];
       border-right: 0;
       border-bottom: 1px solid var(--line-soft);
     }
-    .col-last {
+    .col-skills {
+      border-top: 0;
       border-bottom: 0;
     }
   }

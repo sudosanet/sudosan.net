@@ -1,5 +1,5 @@
 import { type Lang, t } from "../i18n";
-import { formatMoon, moonPath, planetChips } from "../lib/footer-format";
+import { formatMoon, moonPath, planetChips, planetIcon } from "../lib/footer-format";
 import { moonSummary, planetsSummary } from "./astro";
 import type { SkyFrame } from "./astro/types";
 import type { ResolvedObserver } from "./observer";
@@ -42,6 +42,8 @@ export function mountFooter() {
                 const w = document.createElement("span");
                 w.className = "chip-w";
                 w.textContent = c.where;
+                // Static, trusted markup from planetIcon (no user data).
+                li.innerHTML = planetIcon(c.id);
                 li.appendChild(n);
                 li.appendChild(w);
                 return li;

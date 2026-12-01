@@ -1,12 +1,11 @@
 @import "tailwindcss";
 
-/* Fonts: self-hosted via Fontsource (unicode-range subsets; SPEC §2). */
+/* Fonts: Latin/mono faces self-hosted via Fontsource (SPEC §2). Japanese body text uses the OS
+   font (user decision 2026-12-02; see --font-sans). */
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 /* Satellite designations only (Latin subset). */
 @import "@fontsource/share-tech-mono/latin-400.css";
-@import "@fontsource/noto-sans-jp/400.css";
-@import "@fontsource/noto-sans-jp/500.css";
 
 /* Design tokens — mock B2, SPEC §7. */
 :root {
@@ -29,7 +28,11 @@
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-cyber: "Share Tech Mono", var(--font-mono);
-  --font-sans: "Noto Sans JP", system-ui, sans-serif;
+  /* OS Japanese fonts: Hiragino (Apple), Noto Sans CJK (Android/Linux), Yu Gothic / Meiryo
+     (Windows). system-ui first for its Latin; lang="ja" picks Japanese glyphs for kanji. */
+  --font-sans:
+    system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", YuGothic, Meiryo, sans-serif;
   --color-bg: var(--bg);
   --color-accent: var(--accent);
   --color-accent-hi: var(--accent-hi);
