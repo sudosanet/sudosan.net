@@ -21,6 +21,7 @@ import {
   instancedDynamicBufferAttribute,
   length,
   max,
+  mix,
   normalize,
   positionWorld,
   pow,
@@ -66,6 +67,10 @@ const DEG = Math.PI / 180;
 const SUN_DISC = 40;
 /** Aureole amplitude at the limb and angular scale. */
 const SUN_GLOW = 1.4;
+/** Airless daytime: disc peak and a tight halo so the Sun outshines Venus (PEAK_MAX sprite). */
+const SUN_DISC_AIRLESS = 800;
+const SUN_AIRLESS_HALO = 6;
+const SUN_AIRLESS_HALO_DEG = 0.7;
 const SUN_GLOW_DEG = 0.35;
 /** Lit full-Moon highlands ≈ 1.5 (AgX ≈ 214), maria ≈ 0.7 (≈ 185): albedo stays readable. */
 const MOON_GAIN = 1.25;
@@ -145,8 +150,16 @@ function createSun() {
   const glare = pow(qg.mul(qg).add(1), -1.6)
     .mul(0.5)
     .mul(float(1).sub(smoothstep(9 * DEG, 14 * DEG, theta)));
+  // Airless: the Sun must still clearly outshine Venus, whose point-source sprite is capped at
+  // PEAK_MAX with a wide halo. A much hotter disc (bloom spreads it) plus a tight corona-like halo
+  // keep the Sun the brightest thing in the sky.
+  const qh = theta.div(SUN_AIRLESS_HALO_DEG * DEG);
+  const airlessHalo = pow(qh.mul(qh).add(1), -2)
+    .mul(SUN_AIRLESS_HALO)
+    .mul(float(1).sub(smoothstep(9 * DEG, 14 * DEG, theta)));
+  const discPeak = mix(float(SUN_DISC), float(SUN_DISC_AIRLESS), uAirless);
   const rgb = uTint
-    .mul(disc.mul(limb).mul(SUN_DISC).add(glow).add(glare.mul(uAirless)))
+    .mul(disc.mul(limb).mul(discPeak).add(glow).add(glare.add(airlessHalo).mul(uAirless)))
     .mul(uGain)
     .mul(above);
   const mat = new MeshBasicNodeMaterial({
