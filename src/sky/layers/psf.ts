@@ -3,6 +3,7 @@
  * See the exposure / HDR model documented at the top of ./stars.ts.
  */
 import {
+  abs,
   clamp,
   exp,
   float,
@@ -51,13 +52,23 @@ export const K_RGB: [number, number, number] = [0.13, 0.2, 0.34];
 const PEAK_KNEE = 24;
 /** PSF core σ in CSS px for faint sources; floor keeps sub-pixel stars from aliasing. */
 const SIGMA0 = 0.75;
-/** Halo (wide Moffat wing) amplitude relative to peak and its core radius in CSS px. */
-const HALO_AMP = 0.03;
-const HALO_R0 = 2.4;
+/** Core σ cap (CSS px): the saturated centre of a bright star stays a tight point. */
+const SIGMA_MAX = 2.4;
+/** Inner halo (lens scatter): Moffat β = 2, amplitude / peak, radius. */
+const HALO1_AMP = 0.05;
+const HALO1_R0 = 1.8;
+/** Outer glow (wide, faint, coloured): Moffat β = 1.4 ≈ r^−2.8, amplitude / peak, radius. */
+const HALO2_AMP = 0.004;
+const HALO2_R0 = 6;
+/** Diffraction spikes (+, screen-aligned like a camera's): amplitude / peak, only for the
+ *  brightest handful (fades in between log2(4F) = 5 and 9, i.e. ≈ Vega … Venus). */
+const SPIKE_AMP = 0.045;
 /** Intensity below which the PSF is cut (sizes the sprite). */
 const EPS = 0.0012;
+/** Spikes are cut where they fall below this (thin lines need more than EPS to show). */
+const SPIKE_EPS = 0.01;
 /** Sprite diameter cap, CSS px. */
-const SIZE_MAX = 72;
+const SIZE_MAX = 220;
 
 export interface PointUniforms {
   /** Effective zenith limiting magnitude incl. intro exposure (mag). */
@@ -163,7 +174,8 @@ export interface PointSourceInput {
  *   vis = smoothstep(−0.3, 0.8, Δ) · horizon fade · fade
  *   F   = T · 10^(0.4·Δ) · vis · (1 + scint)         peak, scene-linear
  * PSF (fragment, r in CSS px):
- *   I(r) = P·exp(−r²/2σ²) + H·(1 + (r/r_h)²)^−2.5,   σ grows ∝ log2 F above F = 1
+ *   I(r) = P·[exp(−r²/2σ²) + spikes] + P_halo·[a1·(1+(r/r1)²)^−2 + a2·(1+(r/r2)²)^−1.4]
+ *   σ, r1, r2 grow ∝ log2 F; spikes only for the brightest; halo colour is more saturated.
  */
 export function createPointSourceMaterial(u: PointUniforms, input: PointSourceInput) {
   const { dir, mag, color, seed } = input;
@@ -197,13 +209,23 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
       .mul(PEAK_KNEE),
   );
   const l2 = log2(max(peak.mul(4), 1)); // grows above F ≈ 0.25 (≈ 2.5 mag at night)
-  const sigma = min(float(SIGMA0).mul(l2.mul(0.55).add(1)), 4.5);
-  const halo = peak.mul(HALO_AMP);
-  const rh = float(HALO_R0).mul(l2.mul(0.45).add(1));
-  // Sprite radius: where the core or the halo drops below EPS.
+  // Photographic PSF, layered like a real lens + sensor: a tight core whose saturated area grows
+  // slowly, a soft inner halo, a wide faint glow carrying the star's colour, and thin diffraction
+  // spikes on the very brightest sources.
+  const sigma = min(float(SIGMA0).mul(l2.mul(0.3).add(1)), SIGMA_MAX);
+  const a1 = peak.mul(HALO1_AMP);
+  const rh1 = l2.mul(0.35).add(1).mul(HALO1_R0);
+  const a2 = peak.mul(HALO2_AMP);
+  const rh2 = l2.mul(0.2).add(0.6).mul(HALO2_R0);
+  const spikeW = smoothstep(5, 9, l2);
+  const aS = peak.mul(SPIKE_AMP).mul(spikeW);
+  const ls = l2.mul(0.9).add(2);
+  // Sprite radius: where each component drops below its cut.
   const rCore = sigma.mul(sqrt(max(log2(max(peak, EPS).div(EPS)).mul(2 * Math.LN2), 0)));
-  const rHalo = rh.mul(sqrt(max(pow(max(halo, EPS).div(EPS), 1 / 2.5).sub(1), 0)));
-  const radiusPx = max(rCore, rHalo).add(0.75);
+  const rH1 = rh1.mul(sqrt(max(pow(max(a1, EPS).div(EPS), 1 / 2).sub(1), 0)));
+  const rH2 = rh2.mul(sqrt(max(pow(max(a2, EPS).div(EPS), 1 / 1.4).sub(1), 0)));
+  const rSp = ls.mul(max(pow(max(aS, SPIKE_EPS).div(SPIKE_EPS), 1 / 2.5).sub(1), 0));
+  const radiusPx = max(max(rCore, rH1), max(rH2, rSp)).add(0.75);
   const visible = peak.greaterThan(EPS);
   const sizePx = visible.select(min(radiusPx.mul(2), SIZE_MAX), float(0));
 
@@ -211,20 +233,46 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   const tr = transmissionNode(x);
   const trV = pow(float(10), x.sub(1).mul(K_V).mul(-0.4));
   const tint = tr.div(trV);
+  const base = color.mul(tint);
+  // Halo colour: more saturated than the (AgX-whitened) core, as star halos look in photos.
+  const hc = pow(max(base, 1e-4), vec3(1.6));
+  const hLum = hc.x.mul(0.2126).add(hc.y.mul(0.7152)).add(hc.z.mul(0.0722));
+  const haloColor = hc.div(max(hLum, 1e-3));
 
-  const vColor = varying(color.mul(tint).mul(peak), "vPsfColor") as unknown as V3;
-  const vSigma = varying(sigma, "vPsfSigma") as unknown as F;
-  const vHalo = varying(halo.div(max(peak, 1e-6)), "vPsfHalo") as unknown as F;
-  const vRh = varying(rh, "vPsfRh") as unknown as F;
-  const vSize = varying(sizePx, "vPsfSize") as unknown as F;
+  const vColor = varying(base.mul(peak), "vPsfColor") as unknown as V3;
+  const vHaloColor = varying(haloColor.mul(peak), "vPsfHaloColor") as unknown as V3;
+  // x: σ, y: inner-halo amp ratio, z: inner radius, w: outer amp ratio
+  const vA = varying(
+    vec4(sigma, a1.div(max(peak, 1e-6)), rh1, a2.div(max(peak, 1e-6))),
+    "vPsfA",
+  ) as unknown as Node<"vec4">;
+  // x: outer radius, y: spike amp ratio, z: spike scale length, w: sprite size
+  const vB = varying(
+    vec4(rh2, aS.div(max(peak, 1e-6)), ls, sizePx),
+    "vPsfB",
+  ) as unknown as Node<"vec4">;
 
-  const r = length(uv().sub(0.5)).mul(vSize);
-  const core = exp(r.mul(r).div(vSigma.mul(vSigma).mul(-2)));
-  const q = r.div(vRh);
-  const wing = pow(q.mul(q).add(1), -2.5).mul(vHalo);
-  // Soft edge so the sprite boundary never shows.
-  const edge = float(1).sub(smoothstep(vSize.mul(0.5).sub(1.0), vSize.mul(0.5), r));
-  const intensity = core.add(wing).mul(edge);
+  const vSize = vB.w;
+  const p = uv().sub(0.5).mul(vSize);
+  const r = length(p);
+  const core = exp(r.mul(r).div(vA.x.mul(vA.x).mul(-2)));
+  const q1 = r.div(vA.z);
+  const inner = pow(q1.mul(q1).add(1), -2).mul(vA.y);
+  const q2 = r.div(vB.x);
+  const outer = pow(q2.mul(q2).add(1), -1.4).mul(vA.w);
+  // Spikes: thin (σ ≈ 0.6 px) lines along screen x and y, falling off as (1 + |s|/ℓ)^−2.5.
+  const ax = abs(p.x);
+  const ay = abs(p.y);
+  const spikeX = exp(ay.mul(ay).mul(-1.4)).mul(pow(ax.div(vB.z).add(1), -2.5));
+  const spikeY = exp(ax.mul(ax).mul(-1.4)).mul(pow(ay.div(vB.z).add(1), -2.5));
+  const spikes = spikeX.add(spikeY).mul(vB.y);
+  // Soft edge: wide fade so the large glow never shows a sprite boundary.
+  const half = vSize.mul(0.5);
+  const edge = float(1).sub(smoothstep(half.mul(0.6), half, r));
+  const intensity = vColor
+    .mul(core.add(spikes))
+    .add(vHaloColor.mul(inner.add(outer)))
+    .mul(edge);
 
   const mat = new PointsNodeMaterial({
     transparent: true,
@@ -235,7 +283,7 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
   });
   mat.positionNode = dir.mul(input.radius);
   mat.sizeNode = sizePx;
-  mat.colorNode = vec4(vColor.mul(intensity), 1);
+  mat.colorNode = vec4(intensity, 1);
   return mat;
 }
 

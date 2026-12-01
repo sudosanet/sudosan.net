@@ -74,12 +74,15 @@ const SUN_AIRLESS_HALO_DEG = 0.7;
 const SUN_GLOW_DEG = 0.35;
 /** Lit full-Moon highlands ≈ 1.5 (AgX ≈ 214), maria ≈ 0.7 (≈ 185): albedo stays readable. */
 const MOON_GAIN = 1.25;
-/** Photographic halo around the Moon: amplitude at full Moon (scaled by its flux) and radius. */
-const MOON_HALO = 9;
-const MOON_HALO_DEG = 1.0;
-/** Below this disc radius (CSS px) the texture is unreadable: the disc brightens and the halo
- * grows so the Moon still reads as the brightest night object; zoomed in, both fade out. */
-const MOON_SMALL_PX = 18;
+/** Photographic halo around the Moon, measured from the limb (never over the disc, so the
+ * texture stays readable): a tight bright rim glow and a wide faint glow, at full Moon. */
+const MOON_HALO_IN = 1.6;
+const MOON_HALO_IN_PX = 3.5;
+const MOON_HALO_OUT = 0.2;
+const MOON_HALO_OUT_PX = 20;
+/** Below this disc radius (CSS px) the Moon is tiny on screen (texture unreadable anyway): the
+ * disc brightens a little so it still reads as the brightest night object. */
+const MOON_SMALL_PX = 8;
 const FULL_MOON_MAG = -12.7;
 /** Mean linear albedo of moon.v1.webp (normalises the texture). */
 const MOON_TEX_MEAN = 0.5;
@@ -228,6 +231,7 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   const uEarth = uniform(0);
   const uGlow = uniform(0);
   const uHalo = uniform(0);
+  const uHaloOut = uniform(0);
   const uDiscBoost = uniform(1);
 
   const d = viewDir();
@@ -258,12 +262,20 @@ function createMoon(mapPromise: Promise<Texture | null>) {
   const above = smoothstep(-0.0008, 0.0004, d.y);
   // Aureole (forward scattering of moonlight in the air) — in front of the disc too.
   const q = theta.div(0.45 * DEG);
-  const glow = pow(q.mul(q).add(1), -1.2).mul(uGlow);
+  const glow = pow(q.mul(q).add(1), -1.2)
+    .mul(uGlow)
+    .mul(float(1).sub(cover.mul(0.8))); // keep the disc texture crisp
   // Photographic halo ∝ the Moon's actual brightness, so even a crescent Moon reads brighter
   // than Venus/Jupiter (point sprites); faded out inside the quad so its edge never shows.
-  const qh = theta.div(MOON_HALO_DEG * DEG);
-  const halo = pow(qh.mul(qh).add(1), -1.5)
+  // Lens halo, like a photograph: sized in screen px (optics), not sky angle, measured from the
+  // limb so it never washes over the disc.
+  const tl = max(theta.sub(uRadius), 0).div(uPx); // px outside the limb
+  const qi = tl.div(MOON_HALO_IN_PX);
+  const qo = tl.div(MOON_HALO_OUT_PX);
+  const halo = pow(qi.mul(qi).add(1), -2)
     .mul(uHalo)
+    .add(pow(qo.mul(qo).add(1), -1.4).mul(uHaloOut))
+    .mul(float(1).sub(cover))
     .mul(float(1).sub(smoothstep(4 * DEG, 5.5 * DEG, theta)));
   const rgb = albedo
     .mul(lit)
@@ -327,9 +339,10 @@ function createMoon(mapPromise: Promise<Texture | null>) {
       // Photographic (compressive) response: halo ∝ √flux relative to the full Moon.
       const rel = 10 ** (-0.2 * (mo.mag - FULL_MOON_MAG));
       const radiusPx = (mo.angularDiameter * DEG * pxPerRadian(ctx)) / 2;
-      const small = Math.min(1, Math.max(0, (MOON_SMALL_PX * 2 - radiusPx) / MOON_SMALL_PX));
-      uHalo.value = MOON_HALO * rel * small;
-      uDiscBoost.value = 1 + small * rel * 12;
+      const small = Math.min(1, Math.max(0, (MOON_SMALL_PX - radiusPx) / (MOON_SMALL_PX / 2)));
+      uHalo.value = MOON_HALO_IN * rel;
+      uHaloOut.value = MOON_HALO_OUT * rel;
+      uDiscBoost.value = 1 + small * rel * 1.5;
       const vis = mo.alt > -2;
       mesh.visible = vis;
       occluder.visible = vis;
