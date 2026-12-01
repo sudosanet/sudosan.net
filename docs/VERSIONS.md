@@ -1,6 +1,6 @@
 # Pinned versions
 
-Checked with `npm view <pkg> version` on 2026-12-01. All versions are exact (no `^`).
+Checked with `npm view <pkg> version` on 2026-12-01; re-checked with `pnpm outdated` on 2026-12-02 (everything latest except TypeScript, see below). All versions are exact (no `^`).
 three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move between releases).
 
 ## Runtime / toolchain
@@ -144,6 +144,15 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | fontkit / @types/fontkit | 3.0.0 / 2.0.9 | text → paths for OGP (fontkit 3 ships no types; the 2.x typings still match the `create`/`Font`/`Glyph` API used; output byte-identical to 2.0.4) |
 | csv-parse | 7.0.3 | HYG CSV parsing |
 | tar | 8.0.4 | tzdata extraction |
+
+## CI (GitHub Actions)
+
+| Action | Version | Note |
+|---|---|---|
+| actions/checkout | v7 | |
+| pnpm/action-setup | v6 | v6.1+ is the first line that supports pnpm 12 |
+| actions/setup-node | v7 | `cache: pnpm` set explicitly (v6+ only auto-caches npm) |
+| actions/upload-artifact | v7 | |
 
 ## External tools (build-time, via Docker)
 
