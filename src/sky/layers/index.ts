@@ -46,6 +46,8 @@ async function loadMoon(): Promise<Texture | null> {
 }
 
 export interface LayerSources {
+  /** Desktop `high` tier: full-resolution Milky Way from the start. */
+  hiRes: boolean;
   satellites: SatelliteSource;
   comets: Promise<CometsResponse | null>;
 }
@@ -68,7 +70,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
     satellites,
     list: [
       createAtmosphere(),
-      createMilkyWay(),
+      createMilkyWay({ hiRes: src.hiRes }),
       createStars(stars, createBlackbodyTexture()),
       createGaia(),
       createSolarSystem(moonMap),

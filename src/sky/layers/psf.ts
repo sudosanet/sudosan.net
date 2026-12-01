@@ -32,7 +32,9 @@ type V3 = Node<"vec3">;
 const DEG = Math.PI / 180;
 
 /** Peak scene-linear value of a point source exactly at the visibility threshold (night). */
-export const T_NIGHT = 0.007;
+// Display adaptation: a screen at 0.007 (≈ #050a12 over #020409) hides 5–6 mag stars that a
+// dark-adapted eye does see; 0.011 keeps the faint star field legible on ordinary displays.
+export const T_NIGHT = 0.011;
 /** Limiting magnitude the night threshold refers to (dark-sky NELM). */
 export const LIM_NIGHT = 6.5;
 /** Fraction (in magnitudes) of the sky-brightness change the "eye" adapts to (0 = fixed exposure). */
@@ -45,7 +47,7 @@ const PEAK_MAX = 60;
 /** PSF core σ in CSS px for faint sources; floor keeps sub-pixel stars from aliasing. */
 const SIGMA0 = 0.75;
 /** Halo (wide Moffat wing) amplitude relative to peak and its core radius in CSS px. */
-const HALO_AMP = 0.02;
+const HALO_AMP = 0.03;
 const HALO_R0 = 2.4;
 /** Intensity below which the PSF is cut (sizes the sprite). */
 const EPS = 0.0012;
@@ -176,7 +178,7 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
     .mul(wobble.mul(scintAmp).add(1));
   const peak = min(peakRaw, PEAK_MAX);
   const l2 = log2(max(peak.mul(4), 1)); // grows above F ≈ 0.25 (≈ 2.5 mag at night)
-  const sigma = min(float(SIGMA0).mul(l2.mul(0.4).add(1)), 4);
+  const sigma = min(float(SIGMA0).mul(l2.mul(0.55).add(1)), 4.5);
   const halo = peak.mul(HALO_AMP);
   const rh = float(HALO_R0).mul(l2.mul(0.45).add(1));
   // Sprite radius: where the core or the halo drops below EPS.
@@ -219,7 +221,7 @@ export function createPointSourceMaterial(u: PointUniforms, input: PointSourceIn
 }
 
 /** Desaturate a blackbody colour (stars look pale to the eye) and normalise to unit luminance. */
-export function eyeColor(rgb: V3, saturation = 0.72): V3 {
+export function eyeColor(rgb: V3, saturation = 0.9): V3 {
   const c = mix(vec3(1), rgb, saturation);
   const lum = c.x.mul(0.2126).add(c.y.mul(0.7152)).add(c.z.mul(0.0722));
   return c.div(clamp(lum, 1e-3, 10));

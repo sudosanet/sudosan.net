@@ -106,8 +106,9 @@ export function createAtmosphere(): Layer {
     .mul(uDark);
 
   // Airglow + distant-city glow near the horizon (very subtle), and the fixed night floor.
-  const airglow = vec3(0.0016, 0.0016, 0.0014)
-    .mul(exp(alt.negate().div(0.12)))
+  // van Rhijn-like brightening toward the horizon, slightly blue so the dark sky has depth.
+  const airglow = vec3(0.0017, 0.0021, 0.003)
+    .mul(exp(alt.negate().div(0.2)))
     .mul(uDark);
   const night = vec3(NIGHT_BG[0], NIGHT_BG[1], NIGHT_BG[2]);
 

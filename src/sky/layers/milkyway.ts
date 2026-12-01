@@ -1,4 +1,17 @@
-import { float, positionWorld, smoothstep, texture, uniform, uv, vec2 } from "three/tsl";
+import {
+  dot,
+  float,
+  max,
+  mix,
+  positionWorld,
+  pow,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
 import {
   AdditiveBlending,
   BackSide,
@@ -28,7 +41,7 @@ const HI = "/data/milkyway.v1.webp";
 const LO = "/data/milkyway-lo.v1.webp";
 
 /** Brightness of v=1 relative to the star layer's HDR scale. Tuned by eye against stars.ts. */
-export const MILKY_WAY_INTENSITY = 0.016; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
+export const MILKY_WAY_INTENSITY = 0.021; // Sgr cloud ≈ 0.012 vs night floor ≈ 0.004 (stars.ts scale)
 
 async function loadTexture(url: string): Promise<Texture> {
   const tex = await new TextureLoader().loadAsync(url);
@@ -60,7 +73,8 @@ function eqjSphere(): SphereGeometry {
  * Returns immediately; the map streams in (low-res in background mode, high-res on first explore)
  * so star rendering never waits on the ~1 MB texture.
  */
-export function createMilkyWay(): Layer {
+/** `hiRes`: start with the 4096 map (desktop `high` tier); otherwise 2048, 4096 on explore. */
+export function createMilkyWay(opts: { hiRes?: boolean } = {}): Layer {
   const setup = (t: Texture) => {
     t.wrapS = RepeatWrapping;
     t.wrapT = ClampToEdgeWrapping;
@@ -80,14 +94,23 @@ export function createMilkyWay(): Layer {
   });
   // Extinction near the horizon (cheap): fade over the lowest ~12° of altitude.
   const altFade = smoothstep(float(0), float(0.2), positionWorld.y.div(SKY_RADIUS));
-  mat.colorNode = texNode.rgb.mul(gain).mul(altFade);
+  // Look: a gentle contrast curve (deepens the dust lanes, lifts the star clouds) and a chroma
+  // lift (bright star clouds only; see below).
+  const c = texNode.rgb;
+  const curved = pow(c, vec3(1.3)).mul(1.35);
+  const lum = dot(curved, vec3(0.2126, 0.7152, 0.0722));
+  // Chroma only where the band is bright (faint reddened regions would read as brown mud),
+  // and a slight cool cast so the band sits naturally on the blue night sky.
+  const chroma = smoothstep(float(0.04), float(0.5), lum).mul(0.5).add(0.6);
+  const graded = max(mix(vec3(lum), curved, chroma), vec3(0)).mul(vec3(0.96, 1.0, 1.07));
+  mat.colorNode = graded.mul(gain).mul(altFade);
 
   const mesh = new Mesh(eqjSphere(), mat);
   mesh.matrixAutoUpdate = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = -5;
   const m = new Matrix4();
-  let hiLoaded = false;
+  let hiLoaded = opts.hiRes === true;
   const swap = (t: Texture) => {
     setup(t);
     texNode.value = t;
@@ -95,9 +118,9 @@ export function createMilkyWay(): Layer {
     tex = t;
     ready = true;
   };
-  void loadTexture(LO)
+  void loadTexture(hiLoaded ? HI : LO)
     .then((t) => {
-      if (!hiLoaded || !ready) swap(t);
+      if (!ready) swap(t);
     })
     .catch((err) => console.info("[sky] Milky Way unavailable", err));
 

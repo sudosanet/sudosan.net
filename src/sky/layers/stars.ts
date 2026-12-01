@@ -15,7 +15,7 @@
  *   0.01 → 18/255,  0.1 → 100,  0.18 → 128,  1 → 202,  4 → 239,  16+ → 255
  * Point sources (stars, planets) use a threshold-relative photometric scale:
  *   Δ    = lim − (m + 0.2·(X − 1))     magnitudes above the current limit
- *   peak = T · 10^(0.4·Δ)             T = 0.005 at lim 6.5 (night), so
+ *   peak = T · 10^(0.4·Δ)             T = T_NIGHT (psf.ts) at lim 6.5 (night), so
  *          6.0 mag → ≈0.006 (just above the 0.004 background), 3 mag → 0.13,
  *          1 mag → 0.8 (bloom threshold 0.9), Sirius (−1.46) → ≈7.6 (bloom on `high`).
  *   T rises with sky brightness by half the limiting-magnitude change (partial adaptation):
