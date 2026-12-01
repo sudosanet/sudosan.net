@@ -1,3 +1,4 @@
+import { DEFAULT_PLACE } from "./server-observer";
 import { formatHms, formatLocal, formatUtc, lstHours } from "./sidereal";
 
 /**
@@ -15,7 +16,7 @@ export function initHud(): void {
 
   let offsetMs = 0; // sim − wall; 0 → live
   const liveBtn = document.querySelector<HTMLButtonElement>("[data-live]");
-  let lon = Number(lstEl?.dataset.lon ?? 139.77);
+  let lon = Number(lstEl?.dataset.lon ?? DEFAULT_PLACE.lon);
 
   document.addEventListener("sky:time", (e) => {
     const d = (e as CustomEvent<{ time: Date | null }>).detail;
@@ -49,6 +50,7 @@ export function initHud(): void {
   );
 
   if (obsBtn && pop) {
+    obsBtn.disabled = false; // rendered disabled for the no-JS page
     const close = () => {
       pop.hidden = true;
       obsBtn.setAttribute("aria-expanded", "false");
@@ -73,7 +75,9 @@ export function initHud(): void {
     });
   }
 
-  // Language toggle: set cookie, reload (SPEC §6.3). The href also works without JS.
+  // Language toggle (SPEC §6.3). The link alone works without JS (/?lang=xx → middleware sets
+  // the cookie → 303 to /); with JS, set the same cookie and reload in place so the visitor
+  // keeps their scroll position and #section instead of landing back at the top.
   document
     .querySelector<HTMLAnchorElement>("[data-lang-toggle]")
     ?.addEventListener("click", (e) => {

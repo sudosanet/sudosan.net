@@ -109,7 +109,20 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   part exactly as over the sky beside it, so the dark side blends into the sky instead of
   reading as a black hemisphere.
 
-- **One Worker instead of two** (user decision 2026-12-02; SPEC §8 VERIFY): the Cron Triggers
+- **Diffraction spikes on bright stars** (user decision 2026-12-02; SPEC §5.4 says no cross
+  spikes): part of the photographic look (`src/sky/layers/psf.ts`). Keep them.
+- **Custom code outside SPEC §9, kept on purpose** (review 2026-12-02):
+  - `src/lib/sidereal.ts` (IAU 1982 GMST): the HUD's LST ticks before the sky engine loads, and
+    astronomy-engine (~40 KB gz) would break the ≤ 30 KB gz initial-JS budget (SPEC §11). The
+    engine uses astronomy-engine's own sidereal time once loaded.
+  - `src/sky/astro/refraction.ts`: the CPU refraction formula is identical to
+    `Astronomy.Refraction("normal")` (unit-tested for parity) but stays in-house so the SGP4
+    worker does not pull in astronomy-engine.
+  - Client language toggle (`src/lib/hud-client.ts`): duplicates the no-JS `/?lang=` redirect,
+    but reloads in place so the visitor keeps their scroll position.
+  - `?skytime` / `?skydebug` / `?skymeteors` URL hooks stay in production builds:
+    `scripts/dev/sky-shots.ts` drives the production build through them. They only read the URL.
+ (user decision 2026-12-02; SPEC §8 VERIFY): the Cron Triggers
   (`0 */2 * * *` satellites, `17 3 * * *` comets) run in the site Worker's `scheduled` handler
   (`src/worker.ts` → `src/lib/feeds/refresh.ts`). KV `SKYDATA` is declared without an id; wrangler
   auto-provisions `sudosan-net-skydata` on the first deploy. Upstream fetches time out after 30 s

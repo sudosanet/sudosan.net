@@ -1,6 +1,6 @@
 ---
 import { type Lang, t } from "../i18n";
-import type { ServerObserver } from "../lib/server-observer";
+import { DEFAULT_PLACE, type ServerObserver } from "../lib/server-observer";
 import { formatHms, formatLocal, formatObs, formatUtc, lstHours } from "../lib/sidereal";
 import SkyStrip from "./SkyStrip.astro";
 
@@ -10,8 +10,8 @@ interface Props {
 }
 const { lang, observer } = Astro.props;
 const now = new Date();
-const obs = observer ?? { lat: 35.68, lon: 139.77, city: "Tokyo" };
-const tz = observer?.timezone ?? "Asia/Tokyo";
+const obs = observer ?? DEFAULT_PLACE;
+const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
 const other: Lang = lang === "ja" ? "en" : "ja";
 ---
 <header class="hud content mono" data-hud>
@@ -25,6 +25,7 @@ const other: Lang = lang === "ja" ? "en" : "ja";
       aria-expanded="false"
       aria-controls="obs-pop"
       title={t(lang, "obs.approx")}
+      disabled
     >{formatObs(obs.city ?? "Tokyo", obs.lat, obs.lon)}</button>
     <div id="obs-pop" class="obs-pop panel" hidden>
       <button type="button" class="btn" data-precise>{t(lang, "precise")}</button>
@@ -81,7 +82,11 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .hud-obs-btn:hover {
+  /* Disabled until hud-client.ts runs: without JS the popover (precise location) can't work. */
+  .hud-obs-btn:disabled {
+    cursor: default;
+  }
+  .hud-obs-btn:not(:disabled):hover {
     color: var(--accent-hi);
   }
   .hud-obs-btn:focus-visible {
@@ -94,6 +99,9 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     padding: 8px;
     z-index: 10;
     background: rgba(2, 10, 10, 0.95);
+  }
+  .hud-live:focus-visible {
+    outline: 2px solid var(--accent);
   }
   .hud-live {
     all: unset;

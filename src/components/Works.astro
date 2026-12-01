@@ -9,7 +9,7 @@ interface Props {
 const { lang } = Astro.props;
 const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a.order - b.order);
 ---
-<section id="works" class="content wrap" aria-labelledby="works-title">
+<section id="works" class="content section" aria-labelledby="works-title">
   <h2 id="works-title" class="label">02 / WORKS</h2>
   <div class="grid">
     {works.map((work) => <WorkCard lang={lang} work={work} />)}
@@ -119,26 +119,12 @@ const works = (await getCollection("works")).map((w) => w.data).sort((a, b) => a
 
 <style>
   /* Section rhythm (About.astro): label above, 96 px to the next section. */
-  .wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 40px 96px;
-  }
-  .label {
-    margin-bottom: 20px;
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
   }
   @media (max-width: 767px) {
-    .wrap {
-      padding: 0 20px 64px;
-    }
-    .label {
-      margin-bottom: 16px;
-    }
     .grid {
       grid-template-columns: 1fr;
     }

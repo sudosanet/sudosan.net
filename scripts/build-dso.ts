@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { parse } from "csv-parse/sync";
 import sharp from "sharp";
 import { CACHE_DIR, cachedDownload, ROOT, wantRefresh } from "./lib/cache.ts";
-import { kib } from "./lib/util.ts";
+import { dms, hms, kib } from "./lib/util.ts";
 
 /** Pinned OpenNGC commit (2026-10-18), so rebuilds are reproducible. */
 const OPENNGC_COMMIT = "be3cd6c5498806a2fbb2f7e0452ef802dbb02be0";
@@ -81,16 +81,6 @@ const KEEP_TYPES = new Set([
 ]);
 
 type Row = Record<string, string>;
-
-const hms = (s: string) => {
-  const [h, m, sec] = s.split(":").map(Number);
-  return (h + m / 60 + sec / 3600) * 15;
-};
-const dms = (s: string) => {
-  const sign = s.startsWith("-") ? -1 : 1;
-  const [d, m, sec] = s.replace(/^[+-]/, "").split(":").map(Number);
-  return sign * (d + m / 60 + sec / 3600);
-};
 
 const csv = async (file: string): Promise<Row[]> =>
   parse(await cachedDownload(OPENNGC + file, `dso/${OPENNGC_COMMIT}/${file}`, wantRefresh), {

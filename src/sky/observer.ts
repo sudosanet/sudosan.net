@@ -1,3 +1,4 @@
+import { DEFAULT_PLACE } from "../lib/server-observer";
 /**
  * Location chain (SPEC §5.2):
  *   1) precise geolocation (this session only; memory, plus 0.1°-rounded sessionStorage copy)
@@ -27,9 +28,9 @@ export interface ChainInputs {
 }
 
 export const DEFAULT_OBSERVER: ResolvedObserver = {
-  lat: 35.68,
-  lon: 139.77,
-  city: "Tokyo",
+  lat: DEFAULT_PLACE.lat,
+  lon: DEFAULT_PLACE.lon,
+  city: DEFAULT_PLACE.city,
   source: "default",
 };
 

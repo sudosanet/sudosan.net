@@ -29,6 +29,19 @@ export function lcg(seed: number): () => number {
 /** Equatorial unit vector from RA/Dec in radians (the sky engine's own helper). */
 export { raDecToUnit as raDecToVec } from "../../src/sky/astro/coords.ts";
 
+/** Sexagesimal "HH:MM:SS.s" right ascension → degrees. */
+export function hms(s: string): number {
+  const [h = Number.NaN, m = 0, sec = 0] = s.split(":").map(Number);
+  return (h + m / 60 + sec / 3600) * 15;
+}
+
+/** Sexagesimal "±DD:MM:SS.s" declination → degrees (the sign applies to the whole value). */
+export function dms(s: string): number {
+  const sign = s.trim().startsWith("-") ? -1 : 1;
+  const [d = Number.NaN, m = 0, sec = 0] = s.trim().replace(/^[+-]/, "").split(":").map(Number);
+  return sign * (d + m / 60 + sec / 3600);
+}
+
 /** A failure to reach or download from a remote source (as opposed to a bug in the script). */
 export class DownloadError extends Error {
   constructor(url: string, cause: unknown) {

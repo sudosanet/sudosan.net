@@ -4,7 +4,7 @@
 // keeps it live through the same data-* hooks (sky/footer.ts, sky/events-ui.ts).
 import { type Lang, t } from "../i18n";
 import { formatMoon, moonPath, planetChips, planetIcon } from "../lib/footer-format";
-import type { ServerObserver } from "../lib/server-observer";
+import { DEFAULT_PLACE, type ServerObserver } from "../lib/server-observer";
 import { moonSummary, planetsSummary } from "../sky/astro/summary";
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 }
 const { lang, observer } = Astro.props;
 const now = new Date();
-const obs = observer ?? { lat: 35.68, lon: 139.77, timezone: "Asia/Tokyo" };
+const obs = observer ?? DEFAULT_PLACE;
 let chips: ReturnType<typeof planetChips> = [];
 let tonight = false;
 let moonText = "—";

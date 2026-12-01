@@ -59,7 +59,8 @@ test.describe("static renderer fallback", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto("/");
-    await page.waitForTimeout(2500); // past the idle sky boot
+    // markStatic() runs once the idle boot has found no GPU (the label is STATIC from the start).
+    await expect(page.locator("html")).toHaveClass(/\bsky-static\b/, { timeout: 10_000 });
     await expect(page.locator("[data-renderer]")).toHaveText("STATIC");
     const bg = await page.locator("#sky").evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toContain("sky-fallback.webp");

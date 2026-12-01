@@ -1,3 +1,11 @@
+/** Fallback place when nothing better is known (Tokyo): server render, HUD and sky engine. */
+export const DEFAULT_PLACE = {
+  lat: 35.68,
+  lon: 139.77,
+  city: "Tokyo",
+  timezone: "Asia/Tokyo",
+} as const;
+
 /** Shape injected into the page as <script type="application/json" id="obs">. */
 export interface ServerObserver {
   lat: number;

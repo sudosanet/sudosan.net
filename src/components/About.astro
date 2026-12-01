@@ -101,7 +101,7 @@ const skills: Group[] = [
   },
 ];
 ---
-<section id="about" class="content wrap" aria-labelledby="about-title">
+<section id="about" class="content section" aria-labelledby="about-title">
   <h2 id="about-title" class="label">01 / ABOUT</h2>
   <div class="panel about-grid">
     <div class="col col-id">
@@ -149,14 +149,6 @@ const skills: Group[] = [
 
 <style>
   /* Section rhythm shared with Works / Links: label above the panel, 96 px to the next. */
-  .wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 40px 96px;
-  }
-  .label {
-    margin-bottom: 20px;
-  }
   .about-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -305,14 +297,8 @@ const skills: Group[] = [
     }
   }
   @media (max-width: 767px) {
-    .wrap {
-      padding: 0 20px 64px;
-    }
     .about-grid {
       grid-template-columns: 1fr;
-    }
-    .label {
-      margin-bottom: 16px;
     }
     .col {
       padding: 20px;

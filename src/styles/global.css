@@ -87,6 +87,23 @@
     color: var(--accent);
     margin: 0;
   }
+  /* Page sections (About, Works, Links): centred column with the numbered label on top. */
+  .section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 40px 96px;
+  }
+  .section > .label {
+    margin-bottom: 20px;
+  }
+  @media (max-width: 767px) {
+    .section {
+      padding: 0 20px 64px;
+    }
+    .section > .label {
+      margin-bottom: 16px;
+    }
+  }
   .panel {
     border: 1px solid var(--line);
     background: var(--panel);
@@ -242,6 +259,7 @@
   z-index: 0;
   background: var(--bg);
   opacity: var(--sky-dim);
+  transition: opacity 0.6s;
   pointer-events: none;
 }
 .content {
@@ -268,11 +286,6 @@
  * The real (bright) atmosphere is only drawn after sunset / before sunrise, when the sky is
  * already dark navy (astro/airless.ts), so no daytime veil or text panels are needed.
  */
-#sky-dim {
-  opacity: var(--sky-dim);
-  transition: opacity 0.6s;
-}
-
 /*
  * Animated work covers (src/components/covers/): paused while off screen (Works.astro sets
  * .is-on), and static — their final frame — under reduced motion or without JS. The :root

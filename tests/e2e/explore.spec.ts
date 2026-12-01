@@ -101,7 +101,15 @@ test("Gaia HiPS tiles load only when zoomed below 20° FOV", async ({ page }) =>
   });
   await open(page, "#sky");
   await expect(region(page)).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(1500);
+  // Let the engine run ~60 frames at the wide default FOV: Gaia must not request tiles there.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let n = 0;
+        const f = () => (++n >= 60 ? resolve() : requestAnimationFrame(f));
+        requestAnimationFrame(f);
+      }),
+  );
   expect(requested).toEqual([]);
   for (let i = 0; i < 6; i++) await page.keyboard.press("+");
   await expect(page.locator("[data-explore-fov]")).toHaveText(/FOV (1?\d(\.\d)?)°/, {

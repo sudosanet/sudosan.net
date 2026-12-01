@@ -11,7 +11,7 @@ const links = [
   { key: "X", handle: "@sudosan", url: "https://x.com/sudosan" },
 ];
 ---
-<section id="links" class="content wrap" aria-labelledby="links-title">
+<section id="links" class="content section" aria-labelledby="links-title">
   <h2 id="links-title" class="label">03 / LINKS</h2>
   <ul class="grid mono">
     {
@@ -33,14 +33,6 @@ const links = [
 
 <style>
   /* Section rhythm (About.astro): label above, 96 px to the footer. */
-  .wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 40px 96px;
-  }
-  .label {
-    margin-bottom: 20px;
-  }
   .grid {
     list-style: none;
     margin: 0;
@@ -96,12 +88,6 @@ const links = [
     transform: translate(2px, -2px);
   }
   @media (max-width: 767px) {
-    .wrap {
-      padding: 0 20px 64px;
-    }
-    .label {
-      margin-bottom: 16px;
-    }
     .grid {
       grid-template-columns: 1fr;
       gap: 12px;
