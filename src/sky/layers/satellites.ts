@@ -65,7 +65,10 @@ export interface SatLabel {
 }
 
 export interface SatellitesLayer extends Layer {
-  /** Every currently drawn (sunlit, bright enough) satellite, Starlink included. */
+  /**
+   * Every currently drawn (sunlit, bright enough) satellite, Starlink included. The array and
+   * its objects are reused: valid until the next call.
+   */
   labels(): SatLabel[];
   /** Latest GEO/QZSS marker positions (explore mode only). */
   markers(): MarkerSample[];
@@ -106,20 +109,36 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
   let lim = 6.5;
   let alpha = 0;
 
-  /** CPU copy of the vertex-stage interpolation for satellite i (null if hidden). */
-  const current = (i: number): { dir: [number, number, number]; mag: number } | null => {
-    if (!a0 || !a1) return null;
+  /**
+   * CPU copy of the vertex-stage interpolation for satellite i into `out` (false if hidden).
+   * Allocation-free: labels() calls it for thousands of satellites every frame.
+   */
+  const currentInto = (i: number, out: { dir: [number, number, number]; mag: number }): boolean => {
+    if (!a0 || !a1) return false;
     const m0 = a0[i * 4 + 3];
     const m1 = a1[i * 4 + 3];
-    if (m0 >= HIDDEN - 1 && m1 >= HIDDEN - 1) return null;
+    if (m0 >= HIDDEN - 1 && m1 >= HIDDEN - 1) return false;
     const p = m0 >= HIDDEN - 1 ? a1 : a0;
     const q = m1 >= HIDDEN - 1 ? a0 : a1;
     const x = p[i * 4] + (q[i * 4] - p[i * 4]) * alpha;
     const y = p[i * 4 + 1] + (q[i * 4 + 1] - p[i * 4 + 1]) * alpha;
     const z = p[i * 4 + 2] + (q[i * 4 + 2] - p[i * 4 + 2]) * alpha;
     const l = Math.hypot(x, y, z) || 1;
-    return { dir: [x / l, y / l, z / l], mag: m0 + (m1 - m0) * alpha };
+    out.dir[0] = x / l;
+    out.dir[1] = y / l;
+    out.dir[2] = z / l;
+    out.mag = m0 + (m1 - m0) * alpha;
+    return true;
   };
+  /** Allocating variant for one-off queries (pick, dirOf). */
+  const current = (i: number): { dir: [number, number, number]; mag: number } | null => {
+    const out = { dir: [0, 0, 0] as [number, number, number], mag: 0 };
+    return currentInto(i, out) ? out : null;
+  };
+  const scratch = { dir: [0, 0, 0] as [number, number, number], mag: 0 };
+  /** labels(): one reused object per satellite and one reused output array. */
+  const labelPool: SatLabel[] = [];
+  const labelOut: SatLabel[] = [];
 
   void (async () => {
     try {
@@ -267,25 +286,35 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       mode = m;
     },
     labels() {
-      const out: SatLabel[] = [];
-      if (!sprite?.visible) return out;
+      // Valid until the next call (the only consumer, sat-tags, uses it within the frame).
+      labelOut.length = 0;
+      if (!sprite?.visible) return labelOut;
+      const c = scratch;
       for (let i = 0; i < n; i++) {
-        const c = current(i);
-        if (!c) continue;
+        if (!currentInto(i, c)) continue;
         // Shadow codes interpolate between two shadowed samples only; a lit↔shadow mix is skipped.
         const shadow = c.mag >= SHADOW - 6;
         if (shadow && (c.mag < SHADOW - 5 || c.dir[1] <= 0)) continue;
         if (!shadow && c.mag > lim) continue;
-        out.push({
-          norad: index.norad[i],
-          name: index.name[i],
-          group: index.group[i],
-          inShadow: shadow || undefined,
-          dir: c.dir,
-          mag: shadow ? c.mag - SHADOW : c.mag,
-        });
+        let l = labelPool[i];
+        if (!l) {
+          l = {
+            norad: index.norad[i],
+            name: index.name[i],
+            group: index.group[i],
+            dir: [0, 0, 0],
+            mag: 0,
+          };
+          labelPool[i] = l;
+        }
+        l.inShadow = shadow || undefined;
+        l.dir[0] = c.dir[0];
+        l.dir[1] = c.dir[1];
+        l.dir[2] = c.dir[2];
+        l.mag = shadow ? c.mag - SHADOW : c.mag;
+        labelOut.push(l);
       }
-      return out;
+      return labelOut;
     },
     markers: () => (mode === "explore" ? markerList : []),
     dirOf(norad) {

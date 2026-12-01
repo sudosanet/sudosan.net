@@ -26,11 +26,8 @@ export function lcg(seed: number): () => number {
   };
 }
 
-/** Equatorial unit vector (x → RA 0h, z → north pole) from RA/Dec in radians. */
-export function raDecToVec(ra: number, dec: number): [number, number, number] {
-  const c = Math.cos(dec);
-  return [c * Math.cos(ra), c * Math.sin(ra), Math.sin(dec)];
-}
+/** Equatorial unit vector from RA/Dec in radians (the sky engine's own helper). */
+export { raDecToUnit as raDecToVec } from "../../src/sky/astro/coords.ts";
 
 /** A failure to reach or download from a remote source (as opposed to a bug in the script). */
 export class DownloadError extends Error {

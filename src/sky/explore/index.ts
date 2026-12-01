@@ -9,6 +9,7 @@
 import { gsap } from "gsap";
 import { Vector3 } from "three/webgpu";
 import { type Lang, t } from "../../i18n";
+import { altAzToWorld, RAD } from "../astro/coords";
 import { compassPoint, PLANET_NAMES } from "../astro/summary";
 import type { SkyFrame } from "../astro/types";
 import type { StarNameEntry } from "../data/stars-format";
@@ -22,7 +23,6 @@ import { mountSatSettingsUi } from "./sat-settings-ui";
 
 const PICK_PX = 12;
 const SUMMARY_MS = 2000;
-const DEG = 180 / Math.PI;
 
 /** Display name for a GEO/GNSS marker: the English designation (e.g. "QZS-1R", "Himawari-9"). */
 export function markerName(raw: string): string {
@@ -53,12 +53,6 @@ export interface ExploreDeps {
   /** Latest frame + context (null before the first frame). */
   current(): { frame: SkyFrame; ctx: FrameContext } | null;
 }
-
-const horDir = (alt: number, az: number): [number, number, number] => {
-  const a = alt / DEG;
-  const z = az / DEG;
-  return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
-};
 
 export function createExplore(d: ExploreDeps) {
   const root = document.getElementById("explore");
@@ -95,7 +89,7 @@ export function createExplore(d: ExploreDeps) {
     const { alt, az } = opts;
     const hasDir = alt !== undefined && az !== undefined;
     target =
-      hasDir && opts.label !== undefined ? { dir: horDir(alt, az), label: opts.label } : null;
+      hasDir && opts.label !== undefined ? { dir: altAzToWorld(alt, az), label: opts.label } : null;
     if (!active) {
       active = true;
       if (location.hash !== "#sky") {
@@ -357,7 +351,7 @@ export function createExplore(d: ExploreDeps) {
     cam.getWorldDirection(fwd);
     const halfFov = (ctx.fovDeg / 2) * Math.max(1, cam.aspect);
     const inView = (dir: readonly [number, number, number]) =>
-      Math.acos(Math.min(1, dir[0] * fwd.x + dir[1] * fwd.y + dir[2] * fwd.z)) * DEG < halfFov &&
+      Math.acos(Math.min(1, dir[0] * fwd.x + dir[1] * fwd.y + dir[2] * fwd.z)) * RAD < halfFov &&
       dir[1] > 0;
     const names: { n: string; m: number }[] = [];
     if (frame.sun.alt > 0 && inView(frame.sun.dir))
@@ -416,7 +410,14 @@ export function createExplore(d: ExploreDeps) {
       placed.length = 0;
       // Drawn satellites are tagged by sky/sat-tags.ts in every mode.
       for (const m of d.satellites.markers()) {
-        place(`m${m.norad}`, horDir(m.alt, m.az), markerName(m.name), "xl-marker", { ctx }, seen);
+        place(
+          `m${m.norad}`,
+          altAzToWorld(m.alt, m.az),
+          markerName(m.name),
+          "xl-marker",
+          { ctx },
+          seen,
+        );
       }
       if (target) place("target", target.dir, target.label, "xl-target", { ctx }, seen);
       const sd = selectedDir(frame);

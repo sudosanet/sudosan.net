@@ -15,13 +15,12 @@
 import * as Astronomy from "astronomy-engine";
 import { type CometElements, cometMagnitude } from "../../lib/feeds/types";
 import { toAeObserver } from "./bodies";
+import { DEG, J2000_MS } from "./coords";
 import type { Observer } from "./types";
 
 /** Gaussian gravitational constant k (au^1.5 / day); μ☉ = k². */
 const GAUSS_K = 0.01720209895;
 const SQRT_MU = GAUSS_K;
-const DEG = Math.PI / 180;
-const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 
 export interface CometState {
   /** Astrometric J2000 right ascension, hours [0, 24). */

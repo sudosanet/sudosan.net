@@ -9,15 +9,16 @@ import { type Lang, type StringKey, t } from "../../i18n";
 import type { CometsResponse } from "../../lib/feeds/types";
 import { toAeObserver } from "../astro/bodies";
 import { cometState } from "../astro/comets";
+import { RAD, worldToAltAz } from "../astro/coords";
 import { compassPoint, MOON_PHASES, moonPhaseIndex, PLANET_NAMES } from "../astro/summary";
 import type { Observer, SkyFrame } from "../astro/types";
 import type { DecodedStars, StarNameEntry } from "../data/stars-format";
+import { fmtMag } from "../events/geom";
 import { bayerLabel } from "../events/stars";
 import type { DsoEntry } from "../layers/deep-sky";
 import type { PickHit } from "../layers/types";
 import type { SatDescription } from "../workers/sgp4.worker";
 
-const DEG = 180 / Math.PI;
 const AU_KM = 149_597_870.7;
 const LY_PER_PC = 3.26156;
 
@@ -77,8 +78,6 @@ export function formatDec(deg: number): string {
   return `${sign}${pad(d)}° ${pad(m)}′ ${pad(s)}″`;
 }
 
-const fmtMag = (m: number) => `${m < 0 ? "−" : ""}${Math.abs(m).toFixed(1)}`;
-
 function fmtDistanceAu(au: number, lang: Lang): string {
   if (au < 0.01) return `${Math.round(au * AU_KM).toLocaleString(lang)} km`;
   return `${au.toFixed(au < 10 ? 3 : 1)} au`;
@@ -136,11 +135,7 @@ function altAzRow(alt: number, az: number, lang: Lang): [string, string] {
   return [t(lang, "panel.altaz"), `${alt.toFixed(1)}° / ${az.toFixed(1)}° (${c})`];
 }
 
-function horOf(dir: readonly [number, number, number]): { alt: number; az: number } {
-  const alt = Math.asin(Math.max(-1, Math.min(1, dir[1]))) * DEG;
-  const az = (((Math.atan2(dir[0], -dir[2]) * DEG) % 360) + 360) % 360;
-  return { alt, az };
-}
+const horOf = (dir: readonly [number, number, number]) => worldToAltAz([dir[0], dir[1], dir[2]]);
 
 /** Apparent RA/Dec of date for a body/defined star. */
 function apparentRadec(body: Astronomy.Body, date: Date, obs: Observer) {
@@ -171,8 +166,8 @@ export async function describePick(
       const x = deps.stars.positions[i * 3];
       const y = deps.stars.positions[i * 3 + 1];
       const z = deps.stars.positions[i * 3 + 2];
-      const raH = ((((Math.atan2(y, x) * DEG) / 15) % 24) + 24) % 24;
-      const dec = Math.asin(z) * DEG;
+      const raH = ((((Math.atan2(y, x) * RAD) / 15) % 24) + 24) % 24;
+      const dec = Math.asin(z) * RAD;
       const ly = n?.ly && n.ly > 0 && n.ly < 1e5 ? n.ly : null;
       Astronomy.DefineStar(Astronomy.Body.Star1, raH, dec, ly ?? 1000);
       const app = apparentRadec(Astronomy.Body.Star1, date, obs);

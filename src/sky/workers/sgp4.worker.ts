@@ -7,6 +7,7 @@
  */
 import { expose, transfer } from "comlink";
 import { mergeSatGroups, type Omm, type SatGroup, type SatsBundle } from "../../lib/feeds/types";
+import { DEG, RAD } from "../astro/coords";
 import {
   belowHorizonHoldMs,
   type ObsInstant,
@@ -16,7 +17,6 @@ import {
   satInfoFromOmm,
 } from "../astro/satellites";
 
-const RAD = Math.PI / 180;
 export const HIDDEN_MAG = 99;
 /**
  * Above the horizon but in Earth's shadow: direction is written, magnitude = SHADOW_MAG +
@@ -101,7 +101,7 @@ function sunAltDeg(t: ObsInstant): number {
   const ux = Math.cos(t.geo.latitude) * Math.cos(th);
   const uy = Math.cos(t.geo.latitude) * Math.sin(th);
   const uz = Math.sin(t.geo.latitude);
-  return Math.asin((sx * ux + sy * uy + sz * uz) / Math.hypot(sx, sy, sz)) / RAD;
+  return Math.asin((sx * ux + sy * uy + sz * uz) / Math.hypot(sx, sy, sz)) * RAD;
 }
 
 const api = {
@@ -161,8 +161,9 @@ const api = {
       }
       const lit = o.sunlit && Number.isFinite(o.mag);
       if (!lit && o.alt <= 0) continue;
-      const a = o.alt * RAD;
-      const z = o.az * RAD;
+      // altAzToWorld, inlined: no allocation per satellite per sample.
+      const a = o.alt * DEG;
+      const z = o.az * DEG;
       out[i * 4] = Math.cos(a) * Math.sin(z);
       out[i * 4 + 1] = Math.sin(a);
       out[i * 4 + 2] = -Math.cos(a) * Math.cos(z);

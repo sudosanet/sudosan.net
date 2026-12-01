@@ -32,6 +32,7 @@ export interface SatTags {
 export function createSatTags(root: HTMLElement): SatTags {
   const pool = new Map<number, { el: HTMLDivElement; name: HTMLSpanElement }>();
   const rects: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const shown = new Set<number>();
   const v = new Vector3();
   const fwd = new Vector3();
 
@@ -57,7 +58,7 @@ export function createSatTags(root: HTMLElement): SatTags {
       cam.getWorldDirection(fwd);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      const shown = new Set<number>();
+      shown.clear();
       // Only what is in view competes (so the night-time top-up shows up on screen), brightest
       // first: they win name collisions and the MAX_TAGS cut.
       const inView = list.filter((s) => {

@@ -4,9 +4,10 @@
  * the Milky Way (weighted toward the galactic centre), planets and the Moon. Evaluated once per
  * observer/time on the first frame; cheap (24 azimuths × the ~1.6 k stars brighter than 5).
  */
+
+import { DEG } from "./astro/coords";
 import type { DecodedStars } from "./data/stars-format";
 
-const DEG = Math.PI / 180;
 /** J2000 equatorial → galactic rotation (rows: galactic x, y, z in EQJ). */
 const G: readonly [number, number, number][] = [
   [-0.0548755604, -0.8734370902, -0.4838350155],

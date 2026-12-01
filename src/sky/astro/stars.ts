@@ -24,14 +24,13 @@
  *   vec3  wApp = vec3(cos(ha) * hz.x, sin(ha), cos(ha) * hz.y);
  */
 
-import { applyMat4, DEG, normalize, type Vec3, worldToAltAz } from "./coords";
+import { applyMat4, MAS_TO_RAD, normalize, type Vec3, worldToAltAz } from "./coords";
 import { refractWorldDir } from "./refraction";
 import type { SkyFrame } from "./types";
 
 export { applyMat4 } from "./coords";
 
 /** Radians per milliarcsecond. */
-export const MAS_TO_RAD = DEG / 3.6e6;
 
 /** Apply linear proper motion to a J2000 unit vector. pmRa = μα·cosδ, pmDec = μδ (mas/yr). */
 export function applyProperMotion(u0: Vec3, pmRa: number, pmDec: number, years: number): Vec3 {

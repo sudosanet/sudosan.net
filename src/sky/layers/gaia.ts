@@ -42,6 +42,7 @@ import {
   Sprite,
   Vector3,
 } from "three/webgpu";
+import { DEG } from "../astro/coords";
 import { refractionDeg } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 import { requiredTiles, selectView, type TileRef, tileCap, viewRadius } from "../gaia/hips";
@@ -53,9 +54,8 @@ import {
   createPointUniforms,
   eyeColor,
   updatePointUniforms,
-  zoomLimitBoost,
 } from "./psf";
-import { createBlackbodyTexture, refractNode } from "./stars";
+import { blackbodyTexture, refractNode } from "./stars";
 import type { FrameContext, Layer, PickHit, SkyMode } from "./types";
 import { SKY_RADIUS } from "./types";
 
@@ -66,15 +66,8 @@ export const GAIA_FOV_MAX = 20;
 const FADE_FOV = 16;
 /** Max sources in the GPU buffer (24 B each → 3 MB). Deeper tiles are dropped first. */
 export const GAIA_CAPACITY = 1 << 17;
-const DEG = Math.PI / 180;
 
 export interface GaiaOptions {
-  /**
-   * Add zoomLimitBoost to this layer's limiting magnitude (default false: psf.updatePointUniforms
-   * already applies it to every point layer). Pass false
-   * if the boost is applied globally (e.g. inside psf.updatePointUniforms) to avoid doubling.
-   */
-  applyZoomBoost?: boolean;
   /** HiPS base URL override (tests / proxy). */
   baseUrl?: string;
 }
@@ -86,7 +79,6 @@ interface Drawn {
 }
 
 export function createGaia(opts: GaiaOptions = {}): Layer {
-  const applyBoost = opts.applyZoomBoost ?? false;
   let epoch = 2026;
   let dirty = true;
   const loader = new GaiaTileLoader({
@@ -114,7 +106,7 @@ export function createGaia(opts: GaiaOptions = {}): Layer {
   const uBeta = uniform(new Vector3());
   const uFov = uniform(90);
   const pu = createPointUniforms();
-  const lut = createBlackbodyTexture();
+  const lut = blackbodyTexture();
 
   const w = normalize(uM.mul(normalize(a0.xyz.add(uBeta))));
   const dir = refractNode(w as unknown as V3);
@@ -193,7 +185,6 @@ export function createGaia(opts: GaiaOptions = {}): Layer {
       uBeta.value.set(frame.aberrationBeta[0], frame.aberrationBeta[1], frame.aberrationBeta[2]);
       uFov.value = ctx.fovDeg;
       updatePointUniforms(pu, frame, ctx);
-      if (applyBoost) pu.lim.value += zoomLimitBoost(ctx.fovDeg, ctx.mode);
       effLim = pu.lim.value;
 
       // View centre in EQJ: horizontal forward × transpose(eqjToHor).
@@ -286,7 +277,6 @@ export function createGaia(opts: GaiaOptions = {}): Layer {
       loader.dispose();
       drawn = [];
       mat.dispose();
-      lut.dispose();
     },
   };
 }

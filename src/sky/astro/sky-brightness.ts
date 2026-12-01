@@ -4,16 +4,10 @@
  * photometric sky model.
  */
 
-import { DEG } from "./coords";
+import { clamp, DEG, smoothstep } from "./coords";
 
-function clamp01(x: number): number {
-  return Math.min(1, Math.max(0, x));
-}
-
-function smoothstep01(t: number): number {
-  const x = clamp01(t);
-  return x * x * (3 - 2 * x);
-}
+const clamp01 = (x: number) => clamp(x, 0, 1);
+const smoothstep01 = (t: number) => smoothstep(0, 1, t);
 
 /**
  * Darkness 0 (daylight, sun at/above the horizon) … 1 (astronomical night, sun ≤ −18°).

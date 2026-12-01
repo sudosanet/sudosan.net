@@ -3,10 +3,11 @@
  * golden-section minimiser (the "refine" half of coarse-sample-then-refine).
  */
 import * as Astronomy from "astronomy-engine";
+import { DEG } from "../astro/coords";
 import type { Bilingual } from "../astro/summary";
 import type { EventKind } from "./types";
 
-export const DEG = Math.PI / 180;
+export { DEG } from "../astro/coords";
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 

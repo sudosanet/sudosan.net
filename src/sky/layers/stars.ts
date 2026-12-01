@@ -57,6 +57,7 @@ import {
   Vector3,
 } from "three/webgpu";
 import { buildBlackbodyLUT, LUT_T_MAX, LUT_T_MIN } from "../astro/color";
+import { MAS_TO_RAD } from "../astro/coords";
 import { refractWorldDir } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 import type { DecodedStars } from "../data/stars-format";
@@ -74,11 +75,14 @@ import { SKY_RADIUS } from "./types";
 type F = Node<"float">;
 type V3 = Node<"vec3">;
 
-const MAS = 4.84813681109536e-9; // rad per mas
 const LUT_N = 256;
 
 /** Blackbody LUT as a half-float 1D (N×1) texture, linear filtering, linear colour space. */
-export function createBlackbodyTexture(): DataTexture {
+let sharedLut: DataTexture | null = null;
+
+/** B−V/T → linear RGB lookup (one shared texture for every star layer; never disposed). */
+export function blackbodyTexture(): DataTexture {
+  if (sharedLut) return sharedLut;
   const f32 = buildBlackbodyLUT(LUT_N);
   const h = new Uint16Array(f32.length);
   for (let i = 0; i < f32.length; i++) h[i] = DataUtils.toHalfFloat(f32[i]);
@@ -90,6 +94,7 @@ export function createBlackbodyTexture(): DataTexture {
   tex.colorSpace = LinearSRGBColorSpace;
   tex.generateMipmaps = false;
   tex.needsUpdate = true;
+  sharedLut = tex;
   return tex;
 }
 
@@ -163,7 +168,7 @@ export function createStars(data: DecodedStars, lut: DataTexture, opts: StarsOpt
   const rho = max(sqrt(u0.x.mul(u0.x).add(u0.y.mul(u0.y))), 1e-9);
   const eRa = vec3(u0.y.negate(), u0.x, float(0)).div(rho);
   const eDec = vec3(u0.z.negate().mul(u0.x).div(rho), u0.z.negate().mul(u0.y).div(rho), rho);
-  const pm = eRa.mul(attr1.y).add(eDec.mul(attr1.z)).mul(uYears.mul(MAS));
+  const pm = eRa.mul(attr1.y).add(eDec.mul(attr1.z)).mul(uYears.mul(MAS_TO_RAD));
   const uPm = normalize(u0.add(pm));
   const uAb = normalize(uPm.add(uBeta));
   const w = normalize(uM.mul(uAb));
@@ -268,7 +273,6 @@ export function createStars(data: DecodedStars, lut: DataTexture, opts: StarsOpt
     },
     dispose() {
       mat.dispose();
-      lut.dispose();
     },
   };
 }
@@ -283,7 +287,7 @@ export function createFaintStars(data: Promise<DecodedStars | null>): Layer {
   let inner: Layer | null = null;
   void data.then((d) => {
     if (!d || d.count === 0) return;
-    inner = createStars(d, createBlackbodyTexture(), { pickable: false, name: "stars-faint" });
+    inner = createStars(d, blackbodyTexture(), { pickable: false, name: "stars-faint" });
     group.add(inner.object);
   });
   return {

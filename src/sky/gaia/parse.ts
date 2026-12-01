@@ -17,14 +17,12 @@
  * whose G is up to ~0.5 mag brighter than V.)
  */
 import { lutCoord } from "../astro/color";
+import { DEG, MAS_TO_RAD } from "../astro/coords";
 import { bpRpToTeff, DEFAULT_BP_RP, gToV } from "./photometry";
 
 export const GAIA_REF_EPOCH = 2016.0;
 /** HYG (bright-star layer) covers V ≤ 6.5; skip Gaia sources with V estimate brighter. */
 export const GAIA_MIN_V = 6.5;
-
-const MAS = 4.84813681109536e-9; // rad per mas
-const DEG = Math.PI / 180;
 
 export interface GaiaTile {
   order: number;
@@ -178,7 +176,7 @@ export function parseHipsTsv(
     const pmD = ci.pmDec >= 0 ? num(f[ci.pmDec]) : Number.NaN;
     if (dt !== 0 && Number.isFinite(pmA) && Number.isFinite(pmD)) {
       // Tangent-plane linear proper motion: e_α = (−sinα, cosα, 0), e_δ = (−sinδcosα, −sinδsinα, cosδ)
-      const k = dt * MAS;
+      const k = dt * MAS_TO_RAD;
       x += (-sa * pmA - sd * ca * pmD) * k;
       y += (ca * pmA - sd * sa * pmD) * k;
       z += cd * pmD * k;

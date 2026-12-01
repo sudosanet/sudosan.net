@@ -16,6 +16,7 @@
  *   n ∝ X + k·p(X·p),  I = A · μ₀^κ · μ^(κ−1)                      Minnaert shading
  * Texture lookups use an explicit LOD from the on-screen size (no derivative seam at ±180°).
  */
+
 import {
   atan,
   cameraPosition,
@@ -56,6 +57,8 @@ import {
   Vector4,
 } from "three/webgpu";
 import type { PlanetId } from "../astro/bodies";
+import { PLANETS } from "../astro/bodies";
+import { smoothstep as smoothstepCpu } from "../astro/coords";
 import {
   FLATTENING,
   type GalileanMoon,
@@ -302,16 +305,6 @@ function createDisc(id: PlanetId) {
   return { id, u, mesh, load, textures, ringScale: id === "Saturn" ? SATURN_RING_OUTER : 1 };
 }
 
-const PLANET_IDS: readonly PlanetId[] = [
-  "Mercury",
-  "Venus",
-  "Mars",
-  "Jupiter",
-  "Saturn",
-  "Uranus",
-  "Neptune",
-];
-
 export interface PlanetDiscsLayer extends Layer {
   /** 0..1 per planet: how much of the point sprite to keep (1 − disc fade). */
   pointFade(id: PlanetId): number;
@@ -320,9 +313,9 @@ export interface PlanetDiscsLayer extends Layer {
 export function createPlanetDiscs(): PlanetDiscsLayer {
   const group = new Group();
   group.name = "planet-discs";
-  const discs = PLANET_IDS.map(createDisc);
+  const discs = PLANETS.map(createDisc);
   for (const d of discs) group.add(d.mesh);
-  const fades = new Map<PlanetId, number>(PLANET_IDS.map((id) => [id, 0]));
+  const fades = new Map<PlanetId, number>(PLANETS.map((id) => [id, 0]));
 
   // Galilean moons: four point sources sharing the star PSF.
   const ma0 = new Float32Array(16);
@@ -384,7 +377,7 @@ export function createPlanetDiscs(): PlanetDiscsLayer {
       const tMs = frame.date.getTime();
       if (anyZoom && !(Math.abs(tMs - geomAt) < GEOMETRY_REFRESH_MS)) {
         geomAt = tMs;
-        geom = new Map(PLANET_IDS.map((id) => [id, planetGeometry(id, frame.date)]));
+        geom = new Map(PLANETS.map((id) => [id, planetGeometry(id, frame.date)]));
         const jg = geom.get("Jupiter");
         moons = jg ? galileanMoons(frame.date, jg.lightTimeDays) : [];
       }
@@ -395,7 +388,9 @@ export function createPlanetDiscs(): PlanetDiscsLayer {
         const rad = b ? (b.angularDiameter * Math.PI) / 360 : 0;
         const rPx = rad * pxPerRad;
         const fade =
-          explore && b && g && b.alt > -1 ? smooth(DISC_FADE_PX[0], DISC_FADE_PX[1], rPx) : 0;
+          explore && b && g && b.alt > -1
+            ? smoothstepCpu(DISC_FADE_PX[0], DISC_FADE_PX[1], rPx)
+            : 0;
         fades.set(d.id, fade);
         d.mesh.visible = fade > 0;
         if (!b || !g || fade <= 0) continue;
@@ -426,7 +421,7 @@ export function createPlanetDiscs(): PlanetDiscsLayer {
       // Galilean moons.
       const jup = frame.planets.find((x) => x.id === "Jupiter");
       const jg = geom.get("Jupiter");
-      const moonFade = explore ? smooth(MOON_FOV[0], MOON_FOV[1], ctx.fovDeg) : 0;
+      const moonFade = explore ? smoothstepCpu(MOON_FOV[0], MOON_FOV[1], ctx.fovDeg) : 0;
       moonSprite.visible = moonFade > 0 && !!jup && !!jg && moons.length === 4 && jup.alt > -1;
       if (moonSprite.visible && jup && jg) {
         updatePointUniforms(pu, frame, ctx);
@@ -471,9 +466,4 @@ export function createPlanetDiscs(): PlanetDiscsLayer {
       moonMat.dispose();
     },
   };
-}
-
-function smooth(a: number, b: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
 }

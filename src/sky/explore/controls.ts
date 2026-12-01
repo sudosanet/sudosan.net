@@ -20,8 +20,8 @@ import {
   Vector3,
   Vector4,
 } from "three/webgpu";
+import { DEG } from "../astro/coords";
 
-const DEG = Math.PI / 180;
 const EPS = 0.01;
 export const FOV_MAX = 120;
 /** 6′: a small telescope's high-power field — planets show as discs (layers/planet-discs.ts). */

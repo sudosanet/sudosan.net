@@ -15,7 +15,7 @@ import { createMilkyWay } from "./milkyway";
 import { createPlanetDiscs } from "./planet-discs";
 import { createSatellites, type SatelliteSource, type SatellitesLayer } from "./satellites";
 import { createSolarSystem } from "./solarsystem";
-import { createBlackbodyTexture, createFaintStars, createStars } from "./stars";
+import { blackbodyTexture, createFaintStars, createStars } from "./stars";
 import type { Layer } from "./types";
 
 const STARS_URL = "/data/stars.v1.bin";
@@ -113,7 +113,7 @@ export async function createLayers(src: LayerSources): Promise<SkyLayers> {
       createDeepSky(),
       createFaintStars(src.faintStars ? loadFaintStars() : Promise.resolve(null)),
       createConstellations(loadConstellations(), src.labelRoot, src.lang),
-      createStars(stars, createBlackbodyTexture()),
+      createStars(stars, blackbodyTexture()),
       createGaia(),
       discs,
       createSolarSystem(moonMap, (id) => (id === "Sun" || id === "Moon" ? 1 : discs.pointFade(id))),

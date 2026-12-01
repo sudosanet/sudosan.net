@@ -13,6 +13,7 @@
  *    the dark side faintly. A depth-only occluder hides stars/planets behind the disc.
  *  - Planets: one instanced sprite (7) with the star PSF material and fixed colours.
  */
+import * as Astronomy from "astronomy-engine";
 import {
   abs,
   atan,
@@ -52,6 +53,8 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three/webgpu";
+import { PLANETS } from "../astro/bodies";
+import { DEG } from "../astro/coords";
 import { airmass } from "../astro/sky-brightness";
 import type { BodyId, BodyState, SkyFrame } from "../astro/types";
 import { angleBetween } from "./pick-util";
@@ -68,7 +71,6 @@ import { SKY_RADIUS } from "./types";
 
 type V3 = Node<"vec3">;
 
-const DEG = Math.PI / 180;
 /** Sun disc peak (scene-linear) at the zenith: white and saturated, but not a blob. */
 const SUN_DISC = 40;
 /** Aureole amplitude at the limb and angular scale. */
@@ -99,7 +101,14 @@ const FULL_MOON_MAG = -12.7;
 const MOON_TEX_MEAN = 0.5;
 /** Earthshine relative to MOON_GAIN at new moon. */
 const EARTHSHINE = 0.008;
-const OBLIQUITY = 23.4392911 * DEG;
+/** Ecliptic (J2000) north pole in EQJ. */
+const ECL_POLE_EQJ = (() => {
+  const v = Astronomy.RotateVector(
+    Astronomy.Rotation_ECL_EQJ(),
+    new Astronomy.Vector(0, 0, 1, Astronomy.MakeTime(new Date(Date.UTC(2000, 0, 1, 12)))),
+  );
+  return new Vector3(v.x, v.y, v.z);
+})();
 const MOON_DIST = SKY_RADIUS * 0.95;
 
 /** Fixed planet colours (sRGB-ish, converted to linear and luminance-normalised). */
@@ -387,7 +396,7 @@ function createMoon(mapPromise: Promise<Texture | null>) {
       m.set(mo.dir[0], mo.dir[1], mo.dir[2]).normalize();
       // Ecliptic north pole (EQJ) → world; projected on the sky at the Moon ≈ lunar north.
       m4.fromArray(frame.eqjToHor);
-      pole.set(0, -Math.sin(OBLIQUITY), Math.cos(OBLIQUITY)).transformDirection(m4);
+      pole.copy(ECL_POLE_EQJ).transformDirection(m4);
       pole.addScaledVector(m, -pole.dot(m)).normalize();
       uDir.value.copy(m);
       uNorth.value.copy(pole);
@@ -506,16 +515,6 @@ function createPlanets(frameIds: readonly BodyId[], pointFade: (id: BodyId) => n
   };
 }
 
-const PLANET_IDS: readonly BodyId[] = [
-  "Mercury",
-  "Venus",
-  "Mars",
-  "Jupiter",
-  "Saturn",
-  "Uranus",
-  "Neptune",
-];
-
 /** Pick among Sun, Moon and planets (disc radius counts as part of the target). */
 function pickBodies(ray: Vector3, maxAngle: number, frame: SkyFrame, lim: number): PickHit | null {
   let best: PickHit | null = null;
@@ -550,7 +549,7 @@ export function createSolarSystem(
   group.name = "solarsystem";
   const sun = createSun();
   const moon = createMoon(moonMap);
-  const planets = createPlanets(PLANET_IDS, pointFade);
+  const planets = createPlanets(PLANETS, pointFade);
   group.add(moon.occluder, sun.mesh, planets.sprite, moon.mesh);
   let lim = 6.5;
   return {

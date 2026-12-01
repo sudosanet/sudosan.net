@@ -18,10 +18,10 @@ import {
   sunPos,
 } from "satellite.js";
 import type { Omm, SatGroup } from "../../lib/feeds/types";
+import { RAD } from "./coords";
 import { refractionDeg } from "./refraction";
 import type { Observer } from "./types";
 
-const RAD = 180 / Math.PI;
 const AU_KM = 149_597_870.7;
 /** Phase function of a diffuse (Lambertian) sphere, normalised to 1 at phase angle 90°. */
 const F90 = 1 / Math.PI;
@@ -175,13 +175,6 @@ export function observeSat(
     sunlit,
     mag,
   };
-}
-
-/** Horizontal world-frame unit vector (+X E, +Y up, −Z N) for alt/az in degrees. */
-export function horDir(altDeg: number, azDeg: number): [number, number, number] {
-  const a = altDeg / RAD;
-  const z = azDeg / RAD;
-  return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
 }
 
 const EARTH_RADIUS_KM = 6378.137;

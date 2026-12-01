@@ -11,12 +11,9 @@
 
 import * as Astronomy from "astronomy-engine";
 import { computeBodies, toAeObserver } from "./bodies";
-import { aeToRowMajor, horRowMajorToWorldMat4 } from "./coords";
+import { aeToRowMajor, horRowMajorToWorldMat4, worldToAltAz, yearsSinceJ2000 } from "./coords";
 import { darknessFromSunAlt, limitingMagnitude } from "./sky-brightness";
 import type { BodyState, Mat4, Observer, SkyFrame } from "./types";
-
-const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-const JULIAN_YEAR_DAYS = 365.25;
 
 function mul3(a: number[][], b: number[][]): number[][] {
   const out = [
@@ -50,10 +47,7 @@ export function aberrationBeta(date: Date): [number, number, number] {
   return [s.vx / c, s.vy / c, s.vz / c];
 }
 
-/** Julian years (TT ≈ UT here; the 69 s difference is irrelevant for proper motion). */
-export function yearsSinceJ2000(date: Date): number {
-  return (date.getTime() - J2000_MS) / 86400000 / JULIAN_YEAR_DAYS;
-}
+export { yearsSinceJ2000 };
 
 /** Local apparent sidereal time, hours [0, 24). */
 export function localSiderealHours(date: Date, lonDeg: number): number {
@@ -113,11 +107,9 @@ export function carryBodies(base: SkyFrame, st: StarTransform): SkyFrame {
     R[3] * v[0] + R[4] * v[1] + R[5] * v[2],
     R[6] * v[0] + R[7] * v[1] + R[8] * v[2],
   ];
-  const DEG = 180 / Math.PI;
   const carry = <T extends BodyState>(x: T): T => {
     const dir = rot(x.dir);
-    const alt = Math.asin(Math.max(-1, Math.min(1, dir[1]))) * DEG;
-    const az = (((Math.atan2(dir[0], -dir[2]) * DEG) % 360) + 360) % 360;
+    const { alt, az } = worldToAltAz(dir);
     return { ...x, dir, alt, az, altGeometric: x.altGeometric + (alt - x.alt) };
   };
   const moon = carry(base.moon);

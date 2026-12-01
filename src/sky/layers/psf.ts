@@ -25,13 +25,12 @@ import {
 } from "three/tsl";
 import type { Node, UniformNode } from "three/webgpu";
 import { AdditiveBlending, PointsNodeMaterial } from "three/webgpu";
+import { DEG } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import type { FrameContext } from "./types";
 
 type F = Node<"float">;
 type V3 = Node<"vec3">;
-
-const DEG = Math.PI / 180;
 
 /** Peak scene-linear value of a point source exactly at the visibility threshold (night). */
 // Display adaptation: a screen at 0.007 (≈ #050a12 over #020409) hides 5–6 mag stars that a

@@ -303,8 +303,8 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   };
   vrm.scene.updateMatrixWorld(true);
   const headTop = new THREE.Box3().setFromObject(vrm.scene).max.y;
-  const wp = (n: VRMHumanBoneName) =>
-    (raw(n) as THREE.Object3D).getWorldPosition(new THREE.Vector3());
+  const wp = (n: VRMHumanBoneName, out = new THREE.Vector3()) =>
+    (raw(n) as THREE.Object3D).getWorldPosition(out);
   const height = wp("head").y + 0.12;
   // Settle into the measuring pose once to take the model's own measurements (metres).
   const measures = (() => {
@@ -398,7 +398,7 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
       em.setValue("aa", talking ? Math.max(0, Math.sin(t * 17)) * 0.6 : 0);
     }
     vrm.update(dt);
-    const size = renderer.getSize(new THREE.Vector2());
+    const size = renderer.getSize(sizeTmp);
     if (size.x !== W || size.y !== H) renderer.setSize(W, H, false);
     renderer.render(scene, camera);
     ctx.clearRect(0, 0, out.width, out.height);
@@ -407,8 +407,12 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
   };
 
   // ---- measuring overlay (drawn on the cover canvas over the model) -----------------------------
+  // Scratch vectors: the overlay is drawn every frame of the measuring phase.
+  const sizeTmp = new THREE.Vector2();
+  const projTmp = new THREE.Vector3();
+  const boneTmp = new THREE.Vector3();
   const proj = (v: THREE.Vector3) => {
-    const p = v.clone().project(camera);
+    const p = projTmp.copy(v).project(camera);
     return [((p.x + 1) / 2) * out.width, ((1 - p.y) / 2) * out.height] as const;
   };
   const cyan = "#7fe3c4";
@@ -419,12 +423,12 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
     const s = el.width / 320; // SVG user unit → px
     c.save();
     c.globalAlpha = ph > 0.96 ? 1 - (ph - 0.96) / 0.04 : 1;
-    const top = proj(new THREE.Vector3(0, measures.height, 0));
-    const foot = proj(new THREE.Vector3(0, 0, 0));
-    const lS = proj(wp("leftUpperArm"));
-    const rS = proj(wp("rightUpperArm"));
-    const rH = proj(wp("rightHand"));
-    const lH = proj(wp("leftHand"));
+    const top = proj(boneTmp.set(0, measures.height, 0));
+    const foot = proj(boneTmp.set(0, 0, 0));
+    const lS = proj(wp("leftUpperArm", boneTmp));
+    const rS = proj(wp("rightUpperArm", boneTmp));
+    const rH = proj(wp("rightHand", boneTmp));
+    const lH = proj(wp("leftHand", boneTmp));
     const x0 = Math.min(rH[0], lH[0]) - 8 * s;
     const x1 = Math.max(rH[0], lH[0]) + 8 * s;
     const y0 = top[1] - 4 * s;
@@ -482,8 +486,8 @@ export async function startCover(wrap: HTMLElement): Promise<CoverController> {
     line([hx, y0 + 4 * s], [hx, y1 - 2 * s], seg(0.36, 0.44, ph)); // height
     line(rS, lS, seg(0.45, 0.51, ph)); // shoulders
     line(rS, rH, seg(0.52, 0.58, ph)); // arm
-    const rHip = proj(wp("rightUpperLeg"));
-    const rFoot = proj(wp("rightFoot"));
+    const rHip = proj(wp("rightUpperLeg", boneTmp));
+    const rFoot = proj(wp("rightFoot", boneTmp));
     line([rHip[0] - 10 * s, rHip[1]], [rFoot[0] - 10 * s, foot[1]], seg(0.58, 0.64, ph)); // leg
     // 4) readout (values appear as their line completes)
     const cm = (m: number) => `${(m * 100).toFixed(1)} cm`;

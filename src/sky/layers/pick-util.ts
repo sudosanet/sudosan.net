@@ -1,9 +1,9 @@
 /** Shared helpers for explore-mode picking (SPEC §5.6). */
 import { Matrix4, Vector3 } from "three/webgpu";
+import { DEG } from "../astro/coords";
 import { apparentRefractionDeg } from "../astro/refraction";
 import type { SkyFrame } from "../astro/types";
 
-const DEG = Math.PI / 180;
 const m4 = new Matrix4();
 
 /** Apparent (refracted) horizontal ray → geometric horizontal (refraction removed). */

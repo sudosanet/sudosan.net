@@ -22,13 +22,13 @@ import {
   Matrix4,
   Vector3,
 } from "three/webgpu";
+import { DEG } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import { BACKGROUND_CONST, type ConstSettings, constSettings } from "../const-settings";
 import type { ConstellationFigure, ConstellationFile } from "../data/constellations";
 import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
 
-const DEG = Math.PI / 180;
 const DRAW_S = 3;
 const FADE_S = 3;
 /** Line colour (scene-linear, additive): a soft cyan that reads as UI, not as starlight. */
@@ -106,6 +106,7 @@ export function createConstellations(
   group.renderOrder = 15;
   const m4 = new Matrix4();
   const v = new Vector3();
+  const sp = new Vector3();
   const fwd = new Vector3();
   let figures: Figure[] = [];
   void data.then((f) => {
@@ -170,7 +171,7 @@ export function createConstellations(
     const altOk = v.y > Math.sin(MIN_ALT_DEG * DEG);
     ctx.camera.getWorldDirection(fwd);
     if (v.dot(fwd) <= 0.1) return { altOk, front: false, inView: false, x: 0, y: 0 };
-    const s = v.clone().multiplyScalar(500).project(ctx.camera);
+    const s = sp.copy(v).multiplyScalar(500).project(ctx.camera);
     const inView = Math.abs(s.x) < VIEW_NDC && Math.abs(s.y) < VIEW_NDC;
     return { altOk, front: true, inView, x: s.x, y: s.y };
   };

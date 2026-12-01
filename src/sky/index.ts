@@ -2,6 +2,7 @@ import { precompile } from "../lib/precompile";
 import { formatObs } from "../lib/sidereal";
 import { carryBodies, computeSkyFrame, computeStarTransform } from "./astro";
 import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
+import { altAzToWorld } from "./astro/coords";
 import type { SkyFrame } from "./astro/types";
 import { bestAzimuth, type ViewTarget } from "./best-view";
 import { markStatic, setRendererLabel } from "./capability";
@@ -164,12 +165,9 @@ export async function boot(): Promise<void> {
   const aimCamera = () => {
     const o = store.get().observer;
     const az = compassOn && compassAz !== null ? compassAz : (bgAz ?? (o.lat >= 0 ? 180 : 0));
-    const alt = 35;
-    const a = (alt * Math.PI) / 180;
-    const z = (az * Math.PI) / 180;
     sky.camera.position.set(0, 0, 0);
     sky.camera.up.set(0, 1, 0);
-    sky.camera.lookAt(Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z));
+    sky.camera.lookAt(...altAzToWorld(35, az));
     sky.camera.fov = innerHeight > innerWidth ? 80 : 70;
     sky.camera.updateProjectionMatrix();
   };

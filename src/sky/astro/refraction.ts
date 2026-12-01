@@ -1,9 +1,9 @@
+import { DEG } from "./coords";
 /**
  * Atmospheric refraction on the CPU — the single implementation (the stars' TSL mirror is
- * `refractNode` in layers/stars.ts). Pure, no imports: the SGP4 worker uses it without pulling
- * in astronomy-engine.
+ * `refractNode` in layers/stars.ts). Pure (coords.ts is pure too): the SGP4 worker uses it without
+ * pulling in astronomy-engine.
  */
-const DEG = Math.PI / 180;
 
 /**
  * Refraction in degrees, to be ADDED to a geometric (true, airless) altitude.

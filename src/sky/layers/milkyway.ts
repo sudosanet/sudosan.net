@@ -24,6 +24,7 @@ import {
   SphereGeometry,
   type Texture,
 } from "three/webgpu";
+import { smoothstep as smoothstepCpu } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import { loadImageTexture } from "../data/image-texture";
 import type { FrameContext, Layer, SkyMode } from "./types";
@@ -147,8 +148,7 @@ export function createMilkyWay(opts: { hiRes?: boolean; maxTextureSize?: number 
       mesh.matrix.copy(m);
       mesh.matrixWorldNeedsUpdate = true;
       // Milky Way appears last in the intro and only in a properly dark sky.
-      const k = Math.min(1, Math.max(0, (ctx.intro - 0.55) / 0.45));
-      const introGate = k * k * (3 - 2 * k);
+      const introGate = smoothstepCpu(0.55, 1, ctx.intro);
       gain.value = MILKY_WAY_INTENSITY * frame.darkness ** 2.5 * ctx.exposure * introGate;
       mesh.visible = ready && gain.value > 1e-5;
     },

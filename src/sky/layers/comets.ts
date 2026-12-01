@@ -120,7 +120,20 @@ export function createComets(feed: Promise<CometsResponse | null>): Layer {
   const a = new Vector3();
   const b = new Vector3();
   const side = new Vector3();
-  const tmp = new Vector3();
+  const axis = new Vector3();
+  const p0 = new Vector3();
+  const p1 = new Vector3();
+  /** Quad writer for the tails (hoisted out of the frame loop); `q` is the current quad. */
+  let q = 0;
+  const put = (k: number, p: Vector3, w: number, inten: number) => {
+    const v = q * 4;
+    pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * w;
+    pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * w;
+    pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * w;
+    col[(v + k) * 3] = inten * 0.92;
+    col[(v + k) * 3 + 1] = inten * 0.97;
+    col[(v + k) * 3 + 2] = inten;
+  };
 
   const recompute = (date: Date, maxMag: number) => {
     const t = date.getTime();
@@ -178,7 +191,7 @@ export function createComets(feed: Promise<CometsResponse | null>): Layer {
       m4.fromArray(frame.eqjToHor);
       const halfW0 = (1.2 / pxPerRadian(ctx)) * SKY_RADIUS;
       const T = thresholdPeak(frame.limitingMag);
-      let q = 0;
+      q = 0;
       for (let i = 0; i < MAX_DRAWN; i++) {
         const d = drawn[i];
         if (!d) {
@@ -196,26 +209,17 @@ export function createComets(feed: Promise<CometsResponse | null>): Layer {
         if (peak < T * 0.05 || a.y < -0.05) continue;
         const ang = a.angleTo(b);
         if (ang < 1e-4) continue;
-        const axis = tmp.crossVectors(a, b).normalize().clone();
+        axis.crossVectors(a, b).normalize();
+        side.copy(axis); // ⟂ to the line of sight and to the tail direction
         for (let s = 0; s < SEG; s++) {
           const f0 = s / SEG;
           const f1 = (s + 1) / SEG;
-          const p0 = a.clone().applyAxisAngle(axis, f0 * ang);
-          const p1 = a.clone().applyAxisAngle(axis, f1 * ang);
-          side.copy(axis); // ⟂ to the line of sight and to the tail direction
+          p0.copy(a).applyAxisAngle(axis, f0 * ang);
+          p1.copy(a).applyAxisAngle(axis, f1 * ang);
           const w0 = halfW0 * (1 + f0 * 4) + f0 * ang * SKY_RADIUS * 0.12;
           const w1 = halfW0 * (1 + f1 * 4) + f1 * ang * SKY_RADIUS * 0.12;
           const i0 = peak * (1 - f0) ** 1.5;
           const i1 = peak * (1 - f1) ** 1.5;
-          const v = q * 4;
-          const put = (k: number, p: Vector3, w: number, inten: number) => {
-            pos[(v + k) * 3] = p.x * SKY_RADIUS * 0.998 + side.x * w;
-            pos[(v + k) * 3 + 1] = p.y * SKY_RADIUS * 0.998 + side.y * w;
-            pos[(v + k) * 3 + 2] = p.z * SKY_RADIUS * 0.998 + side.z * w;
-            col[(v + k) * 3] = inten * 0.92;
-            col[(v + k) * 3 + 1] = inten * 0.97;
-            col[(v + k) * 3 + 2] = inten;
-          };
           put(0, p0, -w0, i0);
           put(1, p0, w0, i0);
           put(2, p1, -w1, i1);

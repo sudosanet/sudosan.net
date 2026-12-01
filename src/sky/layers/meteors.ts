@@ -37,6 +37,7 @@ import {
   MeshBasicNodeMaterial,
   Vector3,
 } from "three/webgpu";
+import { DEG } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import type { MeteorShower, MeteorShowersFile } from "../events/types";
 import { K_V, pxPerRadian, thresholdPeak } from "./psf";
@@ -44,7 +45,6 @@ import type { FrameContext, Layer } from "./types";
 import { SKY_RADIUS } from "./types";
 
 const DAY = 86_400_000;
-const DEG = Math.PI / 180;
 const B_PER_DAY = 0.25;
 const MAX_LIVE = 6;
 const SEG = 14; // wake quads per streak
@@ -249,11 +249,14 @@ export function createMeteors(showers: Promise<MeteorShowersFile | null>): Layer
     const t = date.getTime();
     if (Math.abs(t - apexAt) < 600_000) return;
     apexAt = t;
-    const elon = Astronomy.SunPosition(date).elon - 90;
-    const eps = 23.4393 * DEG;
-    const l = elon * DEG;
-    // Ecliptic (β = 0) → equatorial J2000.
-    apexEqj.set(Math.cos(l), Math.sin(l) * Math.cos(eps), Math.sin(l) * Math.sin(eps));
+    // λ☉ − 90° on the true ecliptic of date (β = 0) → J2000 equatorial.
+    const l = (Astronomy.SunPosition(date).elon - 90) * DEG;
+    const time = Astronomy.MakeTime(date);
+    const v = Astronomy.RotateVector(
+      Astronomy.Rotation_ECT_EQJ(time),
+      new Astronomy.Vector(Math.cos(l), Math.sin(l), 0, time),
+    );
+    apexEqj.set(v.x, v.y, v.z);
   };
 
   const spawn = (ctx: FrameContext, rad: Vector3, vKms: number, r: number, lim: number): void => {

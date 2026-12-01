@@ -21,14 +21,13 @@ import {
   query_disc_inclusive_nest,
   type V3,
 } from "@hscmap/healpix";
+import { DEG } from "../astro/coords";
 
 export const GAIA_HIPS_URL = "https://hipscat.cds.unistra.fr/HiPSCatService/I/355/gaiadr3";
 export const HIPS_ORDER_MIN = 1;
 export const HIPS_ORDER_MAX = 11;
 /** Upper bound on cells at the chosen order covering the view (SPEC: "~10–40 tiles"). */
 export const MAX_VIEW_TILES = 40;
-
-const DEG = Math.PI / 180;
 
 export interface TileRef {
   order: number;

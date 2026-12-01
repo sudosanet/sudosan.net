@@ -17,6 +17,14 @@ export type Vec3 = [number, number, number];
 
 export const DEG = Math.PI / 180;
 export const RAD = 180 / Math.PI;
+/** Milliarcseconds → radians (proper motions are in mas/yr). */
+export const MAS_TO_RAD = DEG / 3.6e6;
+/** J2000.0 = 2000-01-01T12:00 TT, taken as UTC (≤ 64 s; irrelevant for proper motion). */
+export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+export const JULIAN_YEAR_MS = 365.25 * 86_400_000;
+
+/** Julian years since J2000.0. */
+export const yearsSinceJ2000 = (date: Date): number => (date.getTime() - J2000_MS) / JULIAN_YEAR_MS;
 
 export function normalize(v: Vec3): Vec3 {
   const l = Math.hypot(v[0], v[1], v[2]);
@@ -29,6 +37,23 @@ export function dot(a: Vec3, b: Vec3): number {
 
 export function cross(a: Vec3, b: Vec3): Vec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+export const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+/**
+ * GLSL smoothstep: 0 at `e0`, 1 at `e1`, Hermite in between (also for e0 > e1, i.e. a falling
+ * edge). Same curve as TSL `smoothstep`, so CPU fades match the shaders.
+ */
+export function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/** EQJ unit vector (x → RA 0h, z → north pole) from RA/Dec in radians. */
+export function raDecToUnit(ra: number, dec: number): Vec3 {
+  const c = Math.cos(dec);
+  return [c * Math.cos(ra), c * Math.sin(ra), Math.sin(dec)];
 }
 
 /** Wrap an angle in degrees into [0, 360). */

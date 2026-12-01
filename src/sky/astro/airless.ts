@@ -12,6 +12,8 @@
  * switch sits just below the horizon: whenever the Sun is up the sky is airless.
  * Positions are unchanged; only sky brightness inputs are overridden.
  */
+
+import { smoothstep } from "./coords";
 import type { SkyFrame } from "./types";
 
 /** Sun altitude (deg, geometric) above which the airless sky is shown. */
@@ -32,12 +34,6 @@ export function stepAirless(shown: number, target: number, dtSec: number, instan
   return shown < target ? Math.min(target, shown + k) : Math.max(target, shown - k);
 }
 
-/** Smoothstep of the linear crossfade, for a soft start and end. */
-function ease(a: number): number {
-  const t = Math.min(1, Math.max(0, a));
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * Frame with darkness/limiting magnitude pushed toward night by the airless factor
  * (default: the target for the frame's Sun altitude, i.e. no fade).
@@ -46,7 +42,8 @@ export function applyAirless(
   frame: SkyFrame,
   factor: number = airlessTarget(frame.sun.altGeometric),
 ): SkyFrame {
-  const a = ease(factor);
+  // Smoothstep of the linear crossfade, for a soft start and end.
+  const a = smoothstep(0, 1, factor);
   if (a === 0) return frame.airless === 0 ? frame : { ...frame, airless: 0 };
   return {
     ...frame,

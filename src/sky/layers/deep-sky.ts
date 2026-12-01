@@ -20,6 +20,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three/webgpu";
+import { clamp, DEG, raDecToUnit, smoothstep } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import { loadImageTexture } from "../data/image-texture";
 import { pxPerRadian } from "./psf";
@@ -57,7 +58,6 @@ const DSO_GAIN = 0.32;
 const MAX_DRAWN = 12;
 const MAX_TEXTURES = 24;
 const DIST = SKY_RADIUS * 0.97;
-const DEG = Math.PI / 180;
 
 function placeholder(): DataTexture {
   const t = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -128,11 +128,7 @@ export function createDeepSky(): Layer {
         catalog = list.map((e) => {
           const ra = e.ra * DEG;
           const dec = e.dec * DEG;
-          const c = new Vector3(
-            Math.cos(dec) * Math.cos(ra),
-            Math.cos(dec) * Math.sin(ra),
-            Math.sin(dec),
-          );
+          const c = new Vector3(...raDecToUnit(ra, dec));
           const east = new Vector3(-Math.sin(ra), Math.cos(ra), 0);
           const north = new Vector3().crossVectors(c, east);
           return { e, c, east, north, dir: new Vector3(), px: 0 };
@@ -216,9 +212,9 @@ export function createDeepSky(): Layer {
         const s = slots[used++];
         s.id = p.e.id;
         s.map.value = tex;
-        const t = Math.min(1, (px - FADE_PX[0]) / (FADE_PX[1] - FADE_PX[0]));
-        const horizon = Math.min(1, Math.max(0, (dir.y + 0.02) / 0.1));
-        s.gain.value = DSO_GAIN * dark * ctx.exposure * t * t * (3 - 2 * t) * horizon;
+        const fade = smoothstep(FADE_PX[0], FADE_PX[1], px);
+        const horizon = clamp((dir.y + 0.02) / 0.1, 0, 1);
+        s.gain.value = DSO_GAIN * dark * ctx.exposure * fade * horizon;
         // Tangent quad: +x = west (east is left, north up as cut), +y = north, +z → observer.
         we.copy(p.east).transformDirection(m).negate();
         wn.copy(p.north).transformDirection(m);
