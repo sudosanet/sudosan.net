@@ -1,5 +1,5 @@
 import { formatObs } from "../lib/sidereal";
-import { computeSkyFrame, computeStarTransform } from "./astro";
+import { carryBodies, computeSkyFrame, computeStarTransform } from "./astro";
 import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
 import type { SkyFrame } from "./astro/types";
 import { bestAzimuth, type ViewTarget } from "./best-view";
@@ -315,13 +315,14 @@ export async function boot(): Promise<void> {
       frameAt = date.getTime();
       footer.update(base, s.observer, date);
     } else {
-      // Per-frame star transform (cheap): keeps sidereal motion smooth between 1 Hz refreshes.
+      // Per-frame star transform (cheap) + the bodies carried along with it: keeps sidereal
+      // motion smooth for everything between 1 Hz refreshes.
       const st = computeStarTransform(date, {
         lat: s.observer.lat,
         lon: s.observer.lon,
         elevation: 0,
       });
-      base = { ...base, ...st };
+      base = carryBodies(base, st);
     }
     // Airless daytime: switch at one Sun altitude with a short real-time crossfade.
     const target = airlessTarget(base.sun.altGeometric);

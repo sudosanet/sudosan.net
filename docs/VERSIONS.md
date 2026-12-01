@@ -87,6 +87,12 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   brightest remaining ones fill up to 5 — including ones in Earth's shadow (tracked, not drawn;
   dimmer tags). The SGP4 worker now reports shadowed satellites above the horizon with
   magnitude 60 + standard magnitude, which the sprite never draws.
+- **Moon apparent size in wide views** (user decision 2026-12-02; SPEC §5.4 true angular size):
+  the textured disc is drawn at radius √(r² + 5²) CSS px (true r ≈ 2.9 px at FOV 70° → ≈ 5.8 px;
+  within 3 % of true size once r ≥ 20 px, i.e. zoomed in), so it reads clearly larger than a
+  planet without blowing out the maria. The photographic halo and the aureole spread from the
+  lit part (centroid of the lit area), so a half or crescent Moon has no glowing ring around its
+  dark side; the halo veils the unlit part only faintly.
 
 ## Dependencies
 

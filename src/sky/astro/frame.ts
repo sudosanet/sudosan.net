@@ -13,7 +13,7 @@ import * as Astronomy from "astronomy-engine";
 import { computeBodies, toAeObserver } from "./bodies";
 import { aeToRowMajor, horRowMajorToWorldMat4 } from "./coords";
 import { darknessFromSunAlt, limitingMagnitude } from "./sky-brightness";
-import type { Mat4, Observer, SkyFrame } from "./types";
+import type { BodyState, Mat4, Observer, SkyFrame } from "./types";
 
 const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 const JULIAN_YEAR_DAYS = 365.25;
@@ -88,4 +88,39 @@ export function computeSkyFrame(date: Date, obs: Observer): SkyFrame {
     limitingMag: limitingMagnitude(sun.altGeometric, moon.illumination, moon.alt),
     airless: 0,
   };
+}
+
+/**
+ * Carry the 1 Hz body state to `st` (user feedback 2026-12-02: the Moon's terminator and the
+ * planets stepped once a second, most visibly with the time slider). Between full refreshes
+ * the bodies' world vectors are rotated by the same Earth-rotation delta the stars get
+ * (M_new · M_oldᵀ, a pure rotation), so everything moves together every frame. Their own
+ * motion against the stars (the Moon ≈ 0.5″/s) is refreshed at 1 Hz as before.
+ */
+export function carryBodies(base: SkyFrame, st: StarTransform): SkyFrame {
+  const a = base.eqjToHor;
+  const b = st.eqjToHor;
+  // Column-major 4×4: element (row r, col c) at [c * 4 + r]. R = B · Aᵀ.
+  const R: number[] = [];
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += b[k * 4 + r] * a[k * 4 + c];
+      R.push(s);
+    }
+  const rot = (v: readonly number[]): [number, number, number] => [
+    R[0] * v[0] + R[1] * v[1] + R[2] * v[2],
+    R[3] * v[0] + R[4] * v[1] + R[5] * v[2],
+    R[6] * v[0] + R[7] * v[1] + R[8] * v[2],
+  ];
+  const DEG = 180 / Math.PI;
+  const carry = <T extends BodyState>(x: T): T => {
+    const dir = rot(x.dir);
+    const alt = Math.asin(Math.max(-1, Math.min(1, dir[1]))) * DEG;
+    const az = (((Math.atan2(dir[0], -dir[2]) * DEG) % 360) + 360) % 360;
+    return { ...x, dir, alt, az, altGeometric: x.altGeometric + (alt - x.alt) };
+  };
+  const moon = carry(base.moon);
+  moon.sunDirFromMoon = rot(base.moon.sunDirFromMoon);
+  return { ...base, ...st, sun: carry(base.sun), moon, planets: base.planets.map(carry) };
 }
