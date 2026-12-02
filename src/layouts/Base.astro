@@ -1,4 +1,7 @@
 ---
+import jbm400 from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url";
+import jbm500 from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2?url";
+import stm400 from "@fontsource/share-tech-mono/files/share-tech-mono-latin-400-normal.woff2?url";
 import "../styles/global.css";
 import { NAME } from "../data/profile";
 import type { Lang } from "../i18n";
@@ -17,6 +20,9 @@ const { lang, title = NAME, noindex = false } = Astro.props;
 const description = t(lang, "meta.description");
 const jsonLd = noindex ? undefined : jsonLdScript(buildJsonLd(lang, await loadWorks()));
 const ogImage = new URL("/og.png", Astro.site).href;
+// The Latin faces every page uses (global.css): preloaded so they download with the CSS instead
+// of after it. Same files the @font-face rules point at, so nothing is fetched twice.
+const fontPreloads = [jbm400, jbm500, stm400];
 const cfBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN as string | undefined;
 ---
 <!doctype html>
@@ -24,6 +30,7 @@ const cfBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN as string | undefin
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {fontPreloads.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#020409" />
     <title>{title}</title>

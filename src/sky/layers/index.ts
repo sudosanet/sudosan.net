@@ -4,6 +4,17 @@ import type { ConstellationFile } from "../data/constellations";
 import { loadImageTexture } from "../data/image-texture";
 import { type DecodedStars, decodeFaintStars, decodeStars } from "../data/stars-format";
 import type { MeteorShowersFile } from "../events/types";
+import {
+  CONST_URL,
+  FAINT_GZ_URL,
+  FAINT_URL,
+  fetchStarBinary,
+  MOON_URL,
+  SHOWERS_URL,
+  STARS_GZ_URL,
+  STARS_URL,
+  take,
+} from "../prefetch";
 import { createAtmosphere } from "./atmosphere";
 import { createComets } from "./comets";
 import { createConstellations } from "./constellations";
@@ -18,14 +29,9 @@ import { createSolarSystem } from "./solarsystem";
 import { blackbodyTexture, createFaintStars, createStars } from "./stars";
 import type { Layer } from "./types";
 
-const STARS_URL = "/data/stars.v1.bin";
-const MOON_URL = "/data/moon.v1.webp";
-const SHOWERS_URL = "/data/meteor-showers.json";
-const CONST_URL = "/data/constellations.v1.json";
-
 async function loadConstellations(): Promise<ConstellationFile | null> {
   try {
-    const res = await fetch(CONST_URL);
+    const res = await take(CONST_URL);
     return res.ok ? ((await res.json()) as ConstellationFile) : null;
   } catch {
     return null;
@@ -34,29 +40,24 @@ async function loadConstellations(): Promise<ConstellationFile | null> {
 
 async function loadShowers(): Promise<MeteorShowersFile | null> {
   try {
-    const res = await fetch(SHOWERS_URL);
+    const res = await take(SHOWERS_URL);
     return res.ok ? ((await res.json()) as MeteorShowersFile) : null;
   } catch {
     return null;
   }
 }
 
-const FAINT_URL = "/data/stars-faint.v1.bin";
-
 /** Optional faint backdrop; skipped entirely when the tier would not draw it. */
 async function loadFaintStars(): Promise<DecodedStars | null> {
   try {
-    const res = await fetch(FAINT_URL);
-    return res.ok ? decodeFaintStars(await res.arrayBuffer()) : null;
+    return decodeFaintStars(await fetchStarBinary(FAINT_URL, FAINT_GZ_URL));
   } catch {
     return null;
   }
 }
 
 async function loadStars() {
-  const res = await fetch(STARS_URL);
-  if (!res.ok) throw new Error(`stars: HTTP ${res.status}`);
-  return decodeStars(await res.arrayBuffer());
+  return decodeStars(await fetchStarBinary(STARS_URL, STARS_GZ_URL));
 }
 
 /** Moon map is optional: on failure the Moon is drawn as a uniform-albedo sphere. */

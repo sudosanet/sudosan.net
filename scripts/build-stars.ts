@@ -2,6 +2,7 @@
  * pnpm data:stars [--refresh]
  * HYG Database v4.1 → public/data/stars.v1.bin + public/data/starnames.v1.json (SPEC §8), plus
  * public/data/stars-faint.v1.bin: 6.5 < mag ≤ FAINT_LIMIT, compact, no names (photographic look).
+ * Both binaries also get a .gz copy.
  * Source: https://github.com/astronexus/HYG-Database (CC BY-SA 4.0).
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -98,6 +99,10 @@ await mkdir(OUT_DIR, { recursive: true });
 await writeFile(join(OUT_DIR, "stars.v1.bin"), bin);
 await writeFile(join(OUT_DIR, "starnames.v1.json"), names);
 await writeFile(join(OUT_DIR, "stars-faint.v1.bin"), faintBin);
+// gzip copies, decompressed in the browser (src/sky/prefetch.ts): the CDN does not compress
+// application/octet-stream.
+await writeFile(join(OUT_DIR, "stars.v1.bin.gz"), gzipSync(bin, { level: 9 }));
+await writeFile(join(OUT_DIR, "stars-faint.v1.bin.gz"), gzipSync(faintBin, { level: 9 }));
 
 console.log(`stars: ${stars.length} (mag ≤ ${MAG_LIMIT}), brightest ${stars[0]?.name.proper}`);
 console.log(

@@ -27,6 +27,7 @@ import {
 import { smoothstep as smoothstepCpu } from "../astro/coords";
 import type { SkyFrame } from "../astro/types";
 import { loadImageTexture } from "../data/image-texture";
+import { MILKY_WAY_HI_URL, MILKY_WAY_LO_URL } from "../prefetch";
 import type { FrameContext, Layer, SkyMode } from "./types";
 import { SKY_RADIUS } from "./types";
 
@@ -38,8 +39,8 @@ import { SKY_RADIUS } from "./types";
  */
 // WebP rather than KTX2: the Basis transcoder needs CSP 'unsafe-eval' (scripts/build-milkyway.ts).
 const HI8K = "/data/milkyway-hi.v2.webp"; // 8192×4096, ≈ 2.6′/px
-const HI = "/data/milkyway.v2.webp"; // 4096×2048
-const LO = "/data/milkyway-lo.v2.webp"; // 2048×1024
+const HI = MILKY_WAY_HI_URL; // 4096×2048
+const LO = MILKY_WAY_LO_URL; // 2048×1024
 /** Delay before streaming the 8192 map on the high tier (after the intro has settled). */
 const HI8K_DELAY_MS = 4000;
 

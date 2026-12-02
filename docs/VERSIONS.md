@@ -39,6 +39,16 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   HUD is three thin rows, and explore mode on phones folds its controls behind ⋯ (`viewport-fit=cover`
   + safe-area insets). Portrait background camera looks at alt 40° (SPEC §5.4: 35°) so its 80° FOV
   ends on the horizon instead of showing 5° of ground.
+- **Sky boot timing** (user decision 2026-12-03, plans S0–S4; SPEC §5.1 lazy boot). Measured on
+  an iPhone (iOS 27.2): Safari has no `requestIdleCallback`, so the boot always waited the full
+  1500 ms fallback, ≈ 1.4 s of idle time after `load`. Now (`SkyBoot.astro`): without
+  `requestIdleCallback` the engine boots at `load`; once the GPU check passes (no-GPU devices still
+  fetch nothing), three.js and the first frame's data (`src/sky/prefetch.ts`: stars, Moon, the
+  starting tier's Milky Way map, constellations, showers) start downloading at once and the
+  loaders take those responses over; only `boot()` waits for idle. Star binaries are served as
+  `.bin.gz` copies decompressed with `DecompressionStream` (the CDN does not compress
+  application/octet-stream; plain `.bin` fallback). The three Latin font files are preloaded.
+  Nothing drawn changes.
 - **First-screen motion** (user decision 2026-12-02, mock "F1-C2"; `src/lib/first-screen.ts`):
   CSS-only entrance ~1 s after load (HUD readouts wipe in, then the sky line rises); scrolling
   finishes it and fades the HUD + sky line out (`--fs-fade`) so they never slide over the fixed

@@ -1,27 +1,45 @@
 ---
-// Lazy sky boot (SPEC §5.1): dynamic import after requestIdleCallback or 1500 ms, whichever first.
-// Capability check happens BEFORE downloading three.js so no-GPU devices never fetch it.
+// Lazy sky boot (SPEC §5.1): the engine starts after requestIdleCallback or 1500 ms, whichever
+// first. Capability check happens BEFORE downloading three.js so no-GPU devices never fetch it.
+//
+// Load-time changes (docs/VERSIONS.md "Sky boot timing", measured on an iPhone):
+// - Browsers without requestIdleCallback (Safari) start at the `load` event instead of waiting
+//   the full 1500 ms, which they always did (≈ 1.4 s of idle waiting after load on iOS).
+// - Once the GPU check passes, three.js and the first frame's data start downloading at once;
+//   only boot() waits for idle, so the page's own loading still goes first.
 ---
 <script>
   import { hasGpu, markStatic } from "../sky/capability";
+  import { prefetchSkyData } from "../sky/prefetch";
 
   document.documentElement.classList.remove("no-js");
 
-  const start = () => {
-    if (!hasGpu()) return markStatic();
-    import("../sky/index")
-      .then((m) => m.boot())
-      .catch((err) => {
-        console.warn("[sky] boot failed", err);
-        markStatic();
-      });
-  };
-  let started = false;
-  const once = () => {
-    if (started) return;
-    started = true;
-    start();
-  };
-  if ("requestIdleCallback" in window) requestIdleCallback(once, { timeout: 1500 });
-  setTimeout(once, 1500);
+  if (!hasGpu()) {
+    markStatic();
+  } else {
+    const nav = navigator as Navigator & { gpu?: unknown; deviceMemory?: number };
+    // Mirrors initialTier(): WebGPU starts on high unless the device reports ≤ 4 GB.
+    prefetchSkyData(!!nav.gpu && !(nav.deviceMemory !== undefined && nav.deviceMemory <= 4));
+    const engine = import("../sky/index");
+    const fail = (err: unknown) => {
+      console.warn("[sky] boot failed", err);
+      markStatic();
+    };
+    engine.catch(() => {}); // handled in once(); avoids an early unhandled rejection
+
+    let started = false;
+    const once = () => {
+      if (started) return;
+      started = true;
+      engine.then((m) => m.boot()).catch(fail);
+    };
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(once, { timeout: 1500 });
+    } else if (document.readyState === "complete") {
+      setTimeout(once, 0);
+    } else {
+      addEventListener("load", () => setTimeout(once, 0), { once: true });
+    }
+    setTimeout(once, 1500);
+  }
 </script>
