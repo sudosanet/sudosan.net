@@ -172,7 +172,18 @@
   top: 0;
   width: var(--st-size, 16px);
   height: var(--st-size, 16px);
-  will-change: transform;
+  will-change: transform, opacity;
+  /* Fade in on creation, out with .st-out (FADE_MS in src/sky/sat-tags.ts). */
+  transition: opacity 0.4s ease;
+  animation: st-in 0.4s ease-out;
+}
+@keyframes st-in {
+  from {
+    opacity: 0;
+  }
+}
+#sky-tags .st.st-out {
+  opacity: 0;
 }
 #sky-tags .st-box {
   position: absolute;
@@ -241,8 +252,11 @@
   opacity: 0.55;
   --st-c: rgba(127, 227, 196, 0.7);
 }
+#sky-tags .st-name {
+  transition: opacity 0.3s ease;
+}
 #sky-tags .st-anon .st-name {
-  display: none;
+  opacity: 0;
 }
 #sky-tags .st-name::before {
   content: "";
@@ -277,8 +291,13 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cursor {
+  .cursor,
+  #sky-tags .st {
     animation: none;
+  }
+  #sky-tags .st,
+  #sky-tags .st-name {
+    transition: none;
   }
 }
 

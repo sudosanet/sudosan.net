@@ -11,6 +11,8 @@ import { type Remote, wrap } from "comlink";
 import {
   float,
   instancedDynamicBufferAttribute,
+  log2,
+  max,
   mix,
   normalize,
   select,
@@ -36,6 +38,21 @@ export const BACKGROUND_GROUPS: readonly SatGroup[] = ["stations", "visual", "st
 const HIDDEN = 99;
 /** Mirrors SHADOW_MAG in sgp4.worker.ts. */
 const SHADOW = 60;
+/** Codes at or above this (shadow-coded or hidden) are not drawn. */
+const UNLIT = SHADOW - 6;
+/** −2.5·log10(w) = FADE_K·log2(w): magnitude offset for a flux weight w. */
+const FADE_K = -2.5 / Math.log2(10);
+/** Faintest flux weight of the fade (5 mag down: gone below any limit). */
+const FADE_MIN = 0.01;
+
+/**
+ * Magnitude for a satellite drawn at one sample and not at the other (rising out of Earth's
+ * shadow or over the horizon, or leaving): the drawn sample's magnitude with its flux ramped
+ * linearly across the second, so it fades rather than popping in or out.
+ */
+export function fadeMag(mag: number, weight: number): number {
+  return mag + FADE_K * Math.log2(Math.max(weight, FADE_MIN));
+}
 /** How many integer seconds ahead of the sim clock to keep requested. */
 const LOOKAHEAD = 2;
 /**
@@ -117,9 +134,11 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
     if (!a0 || !a1) return false;
     const m0 = a0[i * 4 + 3];
     const m1 = a1[i * 4 + 3];
-    if (m0 >= HIDDEN - 1 && m1 >= HIDDEN - 1) return false;
-    const p = m0 >= HIDDEN - 1 ? a1 : a0;
-    const q = m1 >= HIDDEN - 1 ? a0 : a1;
+    const g0 = m0 >= HIDDEN - 1;
+    const g1 = m1 >= HIDDEN - 1;
+    if (g0 && g1) return false;
+    const p = g0 ? a1 : a0;
+    const q = g1 ? a0 : a1;
     const x = p[i * 4] + (q[i * 4] - p[i * 4]) * alpha;
     const y = p[i * 4 + 1] + (q[i * 4 + 1] - p[i * 4 + 1]) * alpha;
     const z = p[i * 4 + 2] + (q[i * 4 + 2] - p[i * 4 + 2]) * alpha;
@@ -127,7 +146,15 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
     out.dir[0] = x / l;
     out.dir[1] = y / l;
     out.dir[2] = z / l;
-    out.mag = m0 + (m1 - m0) * alpha;
+    const u0 = m0 > UNLIT;
+    const u1 = m1 > UNLIT;
+    if (g0 || g1) {
+      // Over the horizon (or out of the naked-eye set): fade like the sprite does.
+      out.mag = g0 ? fadeMag(m1, alpha) : fadeMag(m0, 1 - alpha);
+    } else if (u0 !== u1) {
+      // Lit ↔ Earth's shadow: switch at mid-second (a mix of the two codes means nothing).
+      out.mag = alpha < 0.5 ? m0 : m1;
+    } else out.mag = m0 + (m1 - m0) * alpha;
     return true;
   };
   /** Allocating variant for one-off queries (pick, dirOf). */
@@ -167,14 +194,17 @@ export function createSatellites(src: SatelliteSource): SatellitesLayer {
       attr1.setUsage(DynamicDrawUsage);
       const p0 = instancedDynamicBufferAttribute(attr0, "vec4") as unknown as V4;
       const p1 = instancedDynamicBufferAttribute(attr1, "vec4") as unknown as V4;
-      // Interpolate direction; if one endpoint is hidden, snap to the visible one so a
-      // satellite entering shadow fades over ≤ 1 s rather than flying in from nowhere.
-      const h0 = p0.w.greaterThan(HIDDEN - 1);
-      const h1 = p1.w.greaterThan(HIDDEN - 1);
+      // Interpolate direction; if one endpoint is not drawn (hidden or in Earth's shadow),
+      // snap to the drawn one and ramp its flux across the second (fadeMag), so a satellite
+      // entering or leaving shadow fades instead of popping or flying in from nowhere.
+      const h0 = p0.w.greaterThan(UNLIT);
+      const h1 = p1.w.greaterThan(UNLIT);
       const d0 = select(h0, p1.xyz, p0.xyz);
       const d1 = select(h1, p0.xyz, p1.xyz);
       const dir = normalize(mix(d0, d1, uAlpha));
-      const mag = mix(p0.w, p1.w, uAlpha);
+      const weight = select(h0, uAlpha, select(h1, float(1).sub(uAlpha), float(1)));
+      const faded = select(h0, p1.w, p0.w).add(log2(max(weight, FADE_MIN)).mul(FADE_K));
+      const mag = select(h0.or(h1), faded, mix(p0.w, p1.w, uAlpha));
       const mat = createPointSourceMaterial(pu, {
         dir,
         mag,

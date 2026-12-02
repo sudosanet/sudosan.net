@@ -38,7 +38,7 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   altitude −1°) with a 1.5 s crossfade. A blend over a range of altitudes, or any switch with the
   Sun still up, left a dull, starless grey-blue sky with day panels. The real sky now only appears
   when it is already dark, so the daytime veil and text panels (`html.sky-day`) were removed
-  (`src/sky/astro/airless.ts`). The HUD says so ("昼間のため、大気を取り除いた空を表示しています").
+  (`src/sky/astro/airless.ts`). The HUD note that said so was removed (user, 2026-12-02: not needed).
 
 - **Telescopic zoom** (user request 2026-12-02): explore FOV down to 6′ (was 1°). Planets become
   discs of their true size (`src/sky/layers/planet-discs.ts`): IAU pole/prime meridian, phase from

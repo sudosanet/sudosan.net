@@ -51,9 +51,6 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     <a href={`/?lang=${other}`} hreflang={other} lang={other} data-lang-toggle={other} aria-label={t(lang, "lang.switch")}>{other.toUpperCase()}</a>
   </nav>
   <SkyStrip lang={lang} observer={observer} />
-  <p class="hud-note" data-airless-note>
-    <span class="hud-key">SKY</span> {t(lang, "airless.note")}
-  </p>
 </header>
 
 <!-- `<` escaped so a value can never close the script element (city names come from request.cf). -->
@@ -110,17 +107,6 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     padding: 0 6px;
     border: 1px solid var(--line-strong);
     color: var(--accent);
-  }
-  /* Shown only while the engine draws the airless daytime sky (html.sky-airless). */
-  .hud-note {
-    display: none;
-    grid-column: 1 / -1;
-    margin: 0;
-    font-size: 11px;
-    color: var(--text-2);
-  }
-  :global(.sky-airless) .hud-note {
-    display: block;
   }
   /* Navigation: its own column at the right, a row of links vertically centred on both
      instrument rows (readouts + sky strip), set off by a hairline. */

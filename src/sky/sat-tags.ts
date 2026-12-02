@@ -6,6 +6,10 @@
  * DOM, not WebGL: a pooled absolutely-positioned div per satellite, moved with a transform each
  * rendered frame (≤ MAX_TAGS, brightest first). The container sits between the canvas and
  * #sky-dim, so tags dim with the sky on scroll and never cover page content.
+ *
+ * Tags fade in (CSS animation) and out (kept FADE_MS with .st-out before removal), and names
+ * fade too; a name already shown keeps its place in collisions, so two crossing satellites
+ * don't swap names back and forth.
  */
 import { Vector3 } from "three/webgpu";
 import type { SatLabel } from "./layers/satellites";
@@ -18,6 +22,8 @@ const CHAR_W = 7.3;
 /** Box size (CSS px) for the faintest and brightest drawn satellites. */
 const BOX_MIN = 14;
 const BOX_MAX = 22;
+/** Fade-out time; matches the .st opacity transition in global.css. */
+const FADE_MS = 400;
 
 export interface SatTags {
   update(
@@ -29,9 +35,24 @@ export interface SatTags {
   clear(): void;
 }
 
+interface Tag {
+  el: HTMLDivElement;
+  name: HTMLSpanElement;
+  /** Name visible in the last frame (wins collisions against newcomers). */
+  named: boolean;
+  /** performance.now() when it started fading out, or null while shown. */
+  leaving: number | null;
+}
+
+interface Placed {
+  tag: Tag;
+  r: { x0: number; y0: number; x1: number; y1: number };
+}
+
 export function createSatTags(root: HTMLElement): SatTags {
-  const pool = new Map<number, { el: HTMLDivElement; name: HTMLSpanElement }>();
-  const rects: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const pool = new Map<number, Tag>();
+  const rects: Placed["r"][] = [];
+  const placed: Placed[] = [];
   const shown = new Set<number>();
   const v = new Vector3();
   const fwd = new Vector3();
@@ -47,7 +68,7 @@ export function createSatTags(root: HTMLElement): SatTags {
     el.appendChild(box);
     el.appendChild(name);
     root.appendChild(el);
-    const entry = { el, name };
+    const entry: Tag = { el, name, named: false, leaving: null };
     pool.set(norad, entry);
     return entry;
   };
@@ -69,6 +90,7 @@ export function createSatTags(root: HTMLElement): SatTags {
       });
       const sorted = pickTagged(inView, settings);
       rects.length = 0;
+      placed.length = 0;
       for (const s of sorted) {
         if (shown.size >= MAX_TAGS) break;
         const [x0, y0, z0] = s.dir;
@@ -76,6 +98,10 @@ export function createSatTags(root: HTMLElement): SatTags {
         v.set(x0, y0, z0).multiplyScalar(500).project(cam);
         if (Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue;
         const entry = pool.get(s.norad) ?? make(s.norad, s.name);
+        if (entry.leaving !== null) {
+          entry.leaving = null;
+          entry.el.classList.remove("st-out");
+        }
         if (entry.name.textContent !== s.name) entry.name.textContent = s.name;
         // Brighter → larger box (mag −4 … 5).
         const k = Math.min(1, Math.max(0, (5 - s.mag) / 9));
@@ -84,20 +110,37 @@ export function createSatTags(root: HTMLElement): SatTags {
         const y = ((1 - v.y) / 2) * h;
         entry.el.style.setProperty("--st-size", `${size}px`);
         entry.el.classList.toggle("st-shadow", !!s.inShadow);
-        // Name rectangle (right of the box); fainter overlapping names are hidden, box stays.
+        // Name rectangle (right of the box), resolved below.
         const nx0 = x + size / 2 + 10;
         const ny0 = y - size / 2 - 7;
-        const r = { x0: nx0, y0: ny0, x1: nx0 + 22 + s.name.length * CHAR_W, y1: ny0 + 13 };
-        const clash =
-          !settings.names ||
-          rects.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
-        entry.el.classList.toggle("st-anon", clash);
-        if (!clash) rects.push(r);
+        placed.push({
+          tag: entry,
+          r: { x0: nx0, y0: ny0, x1: nx0 + 22 + s.name.length * CHAR_W, y1: ny0 + 13 },
+        });
         entry.el.style.transform = `translate(${Math.round(x - size / 2)}px, ${Math.round(y - size / 2)}px)`;
         shown.add(s.norad);
       }
+      // Overlapping names: names already shown first, then brightest first; the loser's name
+      // is hidden (its box stays).
+      for (const pass of [true, false]) {
+        for (const { tag, r } of placed) {
+          if (tag.named !== pass) continue;
+          const clash =
+            !settings.names ||
+            rects.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+          if (!clash) rects.push(r);
+          tag.named = !clash;
+          tag.el.classList.toggle("st-anon", clash);
+        }
+      }
+      const now = performance.now();
       for (const [norad, e] of pool) {
-        if (!shown.has(norad)) {
+        if (shown.has(norad)) continue;
+        if (e.leaving === null) {
+          e.leaving = now;
+          e.named = false;
+          e.el.classList.add("st-out");
+        } else if (now - e.leaving >= FADE_MS) {
           e.el.remove();
           pool.delete(norad);
         }

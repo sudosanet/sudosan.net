@@ -300,7 +300,6 @@ export async function boot(): Promise<void> {
   let frameAt = 0;
   /** Shown airless factor (eased in real time toward the target); null until the first frame. */
   let airlessShown: number | null = null;
-  let airlessClass: boolean | null = null;
   let last = performance.now();
 
   /**
@@ -375,11 +374,6 @@ export async function boot(): Promise<void> {
         compassAz = (cur + d * (1 - Math.exp(-(dt / 1000) * 6)) + 360) % 360;
         aimCamera();
       }
-    }
-    const airlessNow = target === 1;
-    if (airlessNow !== airlessClass) {
-      airlessClass = airlessNow;
-      document.documentElement.classList.toggle("sky-airless", airlessNow);
     }
     if (s.mode === "explore") controls.update(dt / 1000);
     ctx.time = (now - t0) / 1000;

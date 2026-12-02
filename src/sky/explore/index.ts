@@ -97,7 +97,7 @@ export function createExplore(d: ExploreDeps) {
         pushed = true;
       }
       document.documentElement.classList.add("sky-explore");
-      // Explore controls sit below the (fixed) HUD, whose height varies (airless note, wrapping).
+      // Explore controls sit below the (fixed) HUD, whose height varies (wrapping).
       if (hud && root) {
         hudObserver ??= new ResizeObserver(() => {
           root.style.setProperty("--hud-h", `${hud.getBoundingClientRect().height}px`);

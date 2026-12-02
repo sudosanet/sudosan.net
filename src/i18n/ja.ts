@@ -95,7 +95,6 @@ export const ja = {
   "dso.clusterNebula": "星団と星雲",
   "dso.other": "深宇宙天体",
   "panel.helio": "太陽からの距離",
-  "airless.note": "昼間のため、大気を取り除いた空を表示しています",
   "lst.title": "地方恒星時：いま真南を通過している赤経",
   "obs.approx": "おおよその位置",
 } as const;
