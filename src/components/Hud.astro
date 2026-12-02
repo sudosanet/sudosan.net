@@ -42,11 +42,12 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     <span class="hud-key instr-key">LST</span>
     <span class="hud-val" data-lst data-lon={obs.lon}>{formatHms(lstHours(now, obs.lon))}</span>
   </div>
-  <nav class="hud-nav" aria-label="Primary">
-    <a href="#about">ABOUT</a>
-    <a href="#works">WORKS</a>
-    <a href="#links">LINKS</a>
-  </nav>
+  <!-- The next event, on the readout line (planets and the Moon are labelled on the sky itself).
+       Filled by sky/events-ui.ts. -->
+  <div class="hud-cell hud-next">
+    <span class="hud-key instr-key">NEXT</span>
+    <div class="hud-event" data-next-event aria-live="polite">—</div>
+  </div>
 </header>
 
 <!-- `<` escaped so a value can never close the script element (city names come from request.cf). -->
@@ -63,7 +64,9 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     left: 0;
     right: 0;
     display: grid;
-    grid-template-columns: repeat(4, max-content) 1fr;
+    /* Instruments only — OBS · UTC · LOCAL · LST, then NEXT at the far end (takes what is left
+       and truncates). The section links live in the right-gutter rail (SectionRail.astro). */
+    grid-template-columns: repeat(4, max-content) minmax(0, 1fr);
     align-items: center;
     column-gap: 48px;
     /* Same 1200 px column as the hero and the panels below (40 px inner margin). */
@@ -121,31 +124,72 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     border: 1px solid var(--line-strong);
     color: var(--accent);
   }
-  .hud-nav {
-    grid-column: 5;
+  /* NEXT fills the gap after LST and ends in "…" when it doesn't fit, so the line never pushes
+     the nav past the column (the full text is the button's tooltip). */
+  .hud-next {
+    min-width: 0;
     justify-self: end;
+  }
+  .hud-event {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .hud-event :global(.ev-btn) {
+    all: unset;
     display: flex;
-    gap: 24px;
     align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    cursor: pointer;
+    color: var(--text);
+    white-space: nowrap;
   }
-  .hud-nav a {
+  .hud-event :global(.ev-name) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-event :global(.ev-ico-wrap),
+  .hud-event :global(.ev-time),
+  .hud-event :global(.ev-go) {
+    flex: none;
+  }
+  .hud-event :global(.ev-ico-wrap) {
     display: inline-flex;
-    align-items: center;
-    min-height: 32px;
+    color: var(--accent);
   }
-  /* Tablet width: four readouts plus the links no longer fit one row; the links go on top. */
+  .hud-event :global(.ev-ico) {
+    width: 12px;
+    height: 12px;
+    overflow: visible;
+  }
+  .hud-event :global(.ev-hidden) {
+    color: var(--muted);
+  }
+  .hud-event :global(.ev-time),
+  .hud-event :global(.ev-go) {
+    color: var(--accent);
+  }
+  .hud-event :global(.ev-btn:hover .ev-name) {
+    color: var(--accent-hi);
+  }
+  .hud-event :global(.ev-btn:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  /* Tablet width: NEXT gets its own row under the readouts. */
   @media (max-width: 1023px) {
     .hud {
-      grid-template-columns: repeat(4, minmax(0, max-content));
       column-gap: 24px;
     }
-    .hud-nav {
-      order: -1;
+    .hud-next {
       grid-column: 1 / -1;
+      justify-self: start;
+      margin-top: 6px;
     }
   }
-  /* Phones: OBS and the local time on one line (UTC and LST live in explore mode / desktop; the
-     section links go — the page is a short scroll). Explore mode swaps LOCAL for UTC + date. */
+  /* Phones: OBS and the local time on one line (UTC and LST live in explore mode / desktop).
+     Explore mode swaps LOCAL for UTC + date. */
   @media (max-width: 767px) {
     .hud {
       display: flex;
@@ -154,7 +198,6 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
       padding: max(8px, env(safe-area-inset-top)) 20px 12px;
       font-size: 10px;
     }
-    .hud-nav,
     .hud-utc,
     .hud-lst {
       display: none;
@@ -170,6 +213,14 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     }
     :global(.sky-explore) .hud-local {
       display: none;
+    }
+    /* Phones: NEXT takes the line under the readouts (one 393 px line can't hold it). */
+    .hud {
+      flex-wrap: wrap;
+    }
+    .hud-next {
+      flex: 1 0 100%;
+      margin-top: 4px;
     }
   }
 </style>

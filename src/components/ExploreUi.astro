@@ -13,14 +13,17 @@ const { lang } = Astro.props;
 <section id="explore" class="explore mono" aria-label={t(lang, "explore.region")} hidden>
   <div class="explore-labels" data-explore-labels aria-hidden="true"></div>
 
+  <!-- Operating hint: shown for a few seconds on entering (explore/index.ts), then fades. -->
+  <p class="explore-help" data-explore-help>{t(lang, "explore.help")}</p>
   <div class="explore-top">
-    <p class="explore-help">{t(lang, "explore.help")}</p>
-    <button type="button" class="btn" data-explore-exit>{t(lang, "exit")}</button>
+    <button type="button" class="explore-exit" data-explore-exit><span class="ek" aria-hidden="true">[ESC]</span>{t(lang, "exit")}</button>
   </div>
 
-  <div class="explore-bar panel">
+  <!-- One instrument line along the bottom edge, the twin of the HUD line (user decision
+       2026-12-02, mock "X1"). Turning is drag / arrow keys / pinch, so there are no arrow pads. -->
+  <div class="explore-bar">
     <label class="explore-time">
-      <span class="hud-key">TIME</span>
+      <span class="instr-key">TIME</span>
       <input
         type="range"
         min="-12"
@@ -32,70 +35,62 @@ const { lang } = Astro.props;
       />
       <output data-explore-time-out>+0.0 h</output>
     </label>
-    <!-- Phones only: the controls below fold behind this toggle (drag / pinch do the same). -->
-    <button
-      type="button"
-      class="btn btn-sq explore-more"
-      data-explore-more
-      aria-expanded="false"
-      aria-controls="explore-extra"
-      aria-label={t(lang, "explore.more")}
-    >⋯</button>
-    <div id="explore-extra" class="explore-extra">
-      <button type="button" class="btn" data-explore-live>{t(lang, "live")}</button>
-      <div class="explore-nav" role="group">
-        <button type="button" class="btn btn-sq" data-explore-rot="left" aria-label={t(lang, "explore.left")}>←</button>
-        <button type="button" class="btn btn-sq" data-explore-rot="up" aria-label={t(lang, "explore.up")}>↑</button>
-        <button type="button" class="btn btn-sq" data-explore-rot="down" aria-label={t(lang, "explore.down")}>↓</button>
-        <button type="button" class="btn btn-sq" data-explore-rot="right" aria-label={t(lang, "explore.right")}>→</button>
-        <button type="button" class="btn btn-sq" data-explore-zoom="in" aria-label={t(lang, "explore.zoomIn")}>+</button>
-        <button type="button" class="btn btn-sq" data-explore-zoom="out" aria-label={t(lang, "explore.zoomOut")}>−</button>
-        <span class="hud-val explore-fov" data-explore-fov>FOV 70°</span>
-      </div>
+    <div class="explore-ctl">
+      <button type="button" class="tbtn" data-explore-live>{t(lang, "live")}</button>
+      <span class="explore-zoom">
+        <button type="button" class="tbtn" data-explore-zoom="out" aria-label={t(lang, "explore.zoomOut")}>−</button>
+        <span class="instr-key">FOV</span><span class="xv" data-explore-fov>70°</span>
+        <button type="button" class="tbtn" data-explore-zoom="in" aria-label={t(lang, "explore.zoomIn")}>+</button>
+      </span>
+      <span class="explore-azalt" aria-hidden="true">
+        <span class="instr-key">AZ</span><span class="xv" data-explore-az>—</span>
+        <span class="instr-key">ALT</span><span class="xv" data-explore-alt>—</span>
+      </span>
       <button
         type="button"
-        class="btn"
+        class="tbtn"
         data-sat-toggle
         aria-expanded="false"
         aria-controls="sat-settings"
         aria-label={t(lang, "explore.layers")}
-      >LAYERS</button>
+      >LAYERS<span class="caret" aria-hidden="true">▴</span></button>
     </div>
   </div>
 
-  <div id="sat-settings" class="sat-settings panel" role="group" aria-label={t(lang, "explore.layers")} hidden>
-    <p class="ss-head hud-key">{t(lang, "explore.sat")}</p>
+  <div id="sat-settings" class="sat-settings" role="group" aria-label={t(lang, "explore.layers")} hidden>
+    <i class="ss-brk tl" aria-hidden="true"></i><i class="ss-brk tr" aria-hidden="true"></i><i class="ss-brk bl" aria-hidden="true"></i><i class="ss-brk br" aria-hidden="true"></i>
+    <p class="ss-head">{t(lang, "explore.sat")}</p>
     <div class="ss-row">
-      <span class="hud-key">TAGS</span>
+      <span class="instr-key">TAGS</span>
       <div class="ss-seg">
-        <button type="button" class="btn" data-ss="tags" data-v="1">ON</button>
-        <button type="button" class="btn" data-ss="tags" data-v="0">OFF</button>
+        <button type="button" class="seg" data-ss="tags" data-v="1">ON</button>
+        <button type="button" class="seg" data-ss="tags" data-v="0">OFF</button>
       </div>
     </div>
     <div class="ss-row">
-      <span class="hud-key">NAMES</span>
+      <span class="instr-key">NAMES</span>
       <div class="ss-seg">
-        <button type="button" class="btn" data-ss="names" data-v="1">ON</button>
-        <button type="button" class="btn" data-ss="names" data-v="0">OFF</button>
+        <button type="button" class="seg" data-ss="names" data-v="1">ON</button>
+        <button type="button" class="seg" data-ss="names" data-v="0">OFF</button>
       </div>
     </div>
     <label class="ss-row">
-      <span class="hud-key">MAG ≤</span>
+      <span class="instr-key">MAG ≤</span>
       <input type="range" min="1" max="7" step="0.5" data-ss-mag aria-label={t(lang, "explore.sat.mag")} />
       <output data-ss-mag-out>2.5</output>
     </label>
     <p class="ss-hint">{t(lang, "explore.sat.hint")}</p>
-    <p class="ss-head hud-key">{t(lang, "explore.const")}</p>
+    <p class="ss-head">{t(lang, "explore.const")}</p>
     <div class="ss-row">
-      <span class="hud-key">LINES</span>
+      <span class="instr-key">LINES</span>
       <div class="ss-seg">
-        <button type="button" class="btn" data-cs="mode" data-v="cycle">CYCLE</button>
-        <button type="button" class="btn" data-cs="mode" data-v="all">ALL</button>
-        <button type="button" class="btn" data-cs="mode" data-v="off">OFF</button>
+        <button type="button" class="seg" data-cs="mode" data-v="cycle">CYCLE</button>
+        <button type="button" class="seg" data-cs="mode" data-v="all">ALL</button>
+        <button type="button" class="seg" data-cs="mode" data-v="off">OFF</button>
       </div>
     </div>
     <label class="ss-row">
-      <span class="hud-key">HOLD</span>
+      <span class="instr-key">HOLD</span>
       <input type="range" min="8" max="60" step="1" data-cs-hold aria-label={t(lang, "explore.const.hold")} />
       <output data-cs-hold-out>20s</output>
     </label>
@@ -114,10 +109,12 @@ const { lang } = Astro.props;
 </section>
 
 <style>
+  /* Above the fixed explore HUD (z 3): EXIT sits on the HUD's line and must take the click.
+     The layer itself lets pointers through (only its controls catch them). */
   .explore {
     position: fixed;
     inset: 0;
-    z-index: 2;
+    z-index: 4;
     pointer-events: none;
     font-size: 12px;
   }
@@ -127,72 +124,168 @@ const { lang } = Astro.props;
   .explore .explore-labels {
     pointer-events: none;
   }
+  /* EXIT: plain text at the HUD's right end, "[ESC] EXIT". */
   .explore-top {
     position: absolute;
-    top: calc(var(--hud-h, 92px) + 12px);
-    right: 40px;
-    left: 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    gap: 16px;
-    pointer-events: none;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(40px, calc((100% - 1200px) / 2 + 40px));
+    z-index: 4;
   }
-  .explore-top > * {
-    pointer-events: auto;
+  .explore-exit {
+    all: unset;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 32px;
+    font-family: var(--font-cyber);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
   }
-  .explore-help {
-    margin: 0;
+  .explore-exit:hover {
+    color: var(--accent-hi);
+  }
+  .explore-exit:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .explore-exit .ek {
     color: var(--muted);
-    max-width: 60ch;
   }
+  /* The operating hint: centred under the HUD, fades out after a few seconds. */
+  .explore-help {
+    position: absolute;
+    top: calc(var(--hud-h, 44px) + 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    font-family: var(--font-cyber);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 1s;
+  }
+  .explore-help.off {
+    opacity: 0;
+  }
+  /* The bottom instrument line (twin of the HUD): time ruler, then text controls. */
   .explore-bar {
     position: absolute;
-    left: 40px;
-    right: 40px;
-    bottom: 24px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 12px 20px;
-    padding: 10px 14px;
-    border: 1px solid var(--line);
+    gap: 28px;
+    padding: 18px max(40px, calc((100% - 1200px) / 2 + 40px)) max(16px, env(safe-area-inset-bottom));
+    background: linear-gradient(rgba(2, 4, 9, 0), rgba(2, 4, 9, 0.7));
+    font-family: var(--font-cyber);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
   }
   .explore-time {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex: 1 1 280px;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  .explore-time input {
+  /* Time ruler: a hairline with hour ticks (majors every 6 h) and a glowing cursor. */
+  .explore-time input,
+  .sat-settings input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
     flex: 1;
-    accent-color: var(--accent);
-    min-height: 44px;
+    min-width: 0;
+    height: 28px;
+    margin: 0;
+    background:
+      linear-gradient(var(--accent), var(--accent)) center / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, rgba(127, 227, 196, 0.55) 0 1px, transparent 1px calc(100% / 24)) center / 100% 7px no-repeat,
+      repeating-linear-gradient(90deg, rgba(127, 227, 196, 0.9) 0 1px, transparent 1px calc(100% / 4)) center / 100% 13px no-repeat;
+    cursor: pointer;
+  }
+  .sat-settings input[type="range"] {
+    background:
+      linear-gradient(var(--accent), var(--accent)) center / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, rgba(127, 227, 196, 0.55) 0 1px, transparent 1px calc(100% / 12)) center / 100% 7px no-repeat;
+  }
+  .explore-time input::-webkit-slider-thumb,
+  .sat-settings input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 3px;
+    height: 20px;
+    border: 0;
+    background: var(--text-hi);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .explore-time input::-moz-range-thumb,
+  .sat-settings input[type="range"]::-moz-range-thumb {
+    width: 3px;
+    height: 20px;
+    border: 0;
+    border-radius: 0;
+    background: var(--text-hi);
+  }
+  .explore-time input:focus-visible,
+  .sat-settings input[type="range"]:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .explore-time output,
+  .xv {
+    color: var(--text-hi);
   }
   .explore-time output {
-    min-width: 7ch;
-    color: var(--text);
+    min-width: 6ch;
   }
-  .explore-extra {
-    display: contents;
-  }
-  .explore-more {
-    display: none;
-  }
-  .explore-nav {
+  .explore-ctl,
+  .explore-zoom,
+  .explore-azalt {
     display: flex;
-    gap: 6px;
     align-items: center;
   }
-  .btn-sq {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    justify-content: center;
+  .explore-ctl {
+    gap: 28px;
   }
-  .explore-fov {
-    margin-left: 8px;
-    min-width: 9ch;
+  .explore-zoom,
+  .explore-azalt {
+    gap: 8px;
+  }
+  .explore-azalt .instr-key + .xv + .instr-key {
+    margin-left: 10px;
+  }
+  .xv {
+    min-width: 4ch;
+  }
+  .tbtn {
+    all: unset;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 2px;
+    font-family: var(--font-cyber);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .tbtn:hover {
+    color: var(--accent-hi);
+  }
+  .tbtn:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tbtn .caret {
+    margin-left: 0.5em;
+  }
+  .tbtn[aria-expanded="true"] {
+    color: var(--text-hi);
+    text-shadow: 0 0 8px rgba(127, 227, 196, 0.7);
   }
   .explore-panel {
     position: absolute;
@@ -251,54 +344,129 @@ const { lang } = Astro.props;
     text-shadow: 0 0 3px #000;
     will-change: transform;
   }
+  /* LAYERS (mock "L1"): a bracketed sheet above the LAYERS control; text switches (the pressed
+     one lit and underlined) and ruler sliders, like the rest of the instrument UI. */
   .sat-settings {
     position: absolute;
-    right: 40px;
-    bottom: calc(var(--xbar-h, 72px) + 32px);
-    width: min(300px, calc(100vw - 40px));
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    background: rgba(2, 10, 10, 0.92);
+    right: max(40px, calc((100% - 1200px) / 2 + 40px));
+    bottom: calc(var(--xbar-h, 64px) + 8px);
+    width: 320px;
+    box-sizing: border-box;
+    padding: 20px 20px 16px;
     display: grid;
+    gap: 12px;
+    border: 1px solid rgba(127, 227, 196, 0.18);
+    background: rgba(2, 10, 10, 0.82);
+    backdrop-filter: blur(6px);
+    animation: ss-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes ss-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .ss-brk {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--accent);
+    pointer-events: none;
+  }
+  .ss-brk.tl {
+    top: -1px;
+    left: -1px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .ss-brk.tr {
+    top: -1px;
+    right: -1px;
+    border-left: 0;
+    border-bottom: 0;
+  }
+  .ss-brk.bl {
+    bottom: -1px;
+    left: -1px;
+    border-right: 0;
+    border-top: 0;
+  }
+  .ss-brk.br {
+    bottom: -1px;
+    right: -1px;
+    border-left: 0;
+    border-top: 0;
+  }
+  .ss-head {
+    display: flex;
+    align-items: center;
     gap: 10px;
+    margin: 0;
+    font-family: var(--font-cyber);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--accent);
+  }
+  .ss-head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(127, 227, 196, 0.35), rgba(127, 227, 196, 0));
   }
   .ss-row {
     display: grid;
     grid-template-columns: 64px 1fr auto;
     align-items: center;
     gap: 10px;
+    font-size: 11px;
   }
   .ss-seg {
     display: flex;
-    gap: 6px;
   }
-  .ss-seg .btn {
-    min-width: 52px;
-    padding: 4px 8px;
+  .ss-seg .seg {
+    all: unset;
+    position: relative;
+    cursor: pointer;
+    padding: 4px 10px;
+    font-family: var(--font-cyber);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
   }
-  .ss-seg .btn[aria-pressed="true"] {
+  .ss-seg .seg + .seg::before {
+    content: "/";
+    position: absolute;
+    left: -3px;
+    color: rgba(127, 227, 196, 0.25);
+  }
+  .ss-seg .seg[aria-pressed="true"] {
+    color: var(--text-hi);
+    text-shadow: 0 0 8px rgba(127, 227, 196, 0.7);
+  }
+  .ss-seg .seg[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 1px;
     background: var(--accent);
-    color: var(--bg);
+    box-shadow: 0 0 6px var(--accent);
   }
-  .sat-settings input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
+  .ss-seg .seg:focus-visible {
+    outline: 1px solid var(--accent);
   }
   .sat-settings output {
-    font-family: var(--font-cyber);
-    color: var(--accent);
     min-width: 2.5em;
+    font-family: var(--font-cyber);
+    font-size: 12px;
+    color: var(--text-hi);
     text-align: right;
-  }
-  .ss-head {
-    margin: 4px 0 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--line-soft);
-    color: var(--accent);
   }
   .ss-hint {
     margin: 0;
-    font-size: 11px;
+    font-size: 10px;
+    line-height: 1.6;
     color: var(--muted);
   }
   /* GEO/GNSS markers: the same "cyber" code face as the satellite tags (sky/sat-tags.ts). */
@@ -330,77 +498,50 @@ const { lang } = Astro.props;
     border: 1px solid var(--accent);
     padding: 0;
   }
-  /* Phones: the sky gets the screen. A one-line bar (TIME + ⋯) on the home-bar inset; LIVE,
-     the arrow/zoom pad and LAYERS unfold above it from ⋯. Panels sit just above the bar. */
+  /* Phones: the time ruler takes the first row of the bottom line, the controls the second;
+     EXIT sits under the HUD line; panels open just above the bottom line. */
   @media (max-width: 767px) {
     .explore-top {
-      top: calc(var(--hud-h, 40px) + 8px);
-      left: max(12px, env(safe-area-inset-left));
-      right: max(12px, env(safe-area-inset-right));
-    }
-    .explore-top .btn {
-      min-height: 36px;
-      padding: 6px 14px;
+      top: calc(var(--hud-h, 40px) + 2px);
+      right: max(16px, env(safe-area-inset-right));
     }
     .explore-help {
-      display: none;
+      top: calc(var(--hud-h, 40px) + 44px);
+      width: calc(100% - 40px);
+      font-size: 10px;
+      line-height: 1.7;
+      text-align: center;
+      white-space: normal;
     }
     .explore-bar {
-      left: max(8px, env(safe-area-inset-left));
-      right: max(8px, env(safe-area-inset-right));
-      bottom: max(8px, env(safe-area-inset-bottom));
-      gap: 8px 10px;
-      padding: 4px 6px 4px 12px;
+      flex-wrap: wrap;
+      row-gap: 4px;
+      padding: 14px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
     }
     .explore-time {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 1 0 100%;
     }
-    .explore-more {
-      display: inline-flex;
-      font-size: 18px;
+    .explore-ctl {
+      flex: 1 0 100%;
+      gap: 18px;
     }
-    .explore-more[aria-expanded="true"] {
-      background: var(--accent);
-      color: var(--on-accent);
+    .explore-ctl > :last-child {
+      margin-left: auto;
     }
-    .explore-extra {
+    .explore-azalt {
       display: none;
     }
-    .explore-bar.is-open .explore-extra {
-      order: -1;
-      flex: 1 0 100%;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 10px;
-      padding: 4px 0 6px;
-      border-bottom: 1px solid var(--line-soft);
-    }
-    /* Pad on the first row, LIVE + LAYERS side by side on the second. */
-    .explore-nav {
-      order: -1;
-      flex: 1 0 100%;
-      gap: 4px;
-    }
-    .explore-extra > .btn {
-      min-height: 40px;
-      padding: 8px 16px;
-    }
-    .explore-fov {
-      margin-left: 4px;
-    }
     .sat-settings {
-      right: max(8px, env(safe-area-inset-right));
-      left: max(8px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      left: max(12px, env(safe-area-inset-left));
       width: auto;
-      bottom: calc(var(--xbar-h, 60px) + max(8px, env(safe-area-inset-bottom)) + 8px);
-      max-height: calc(100svh - var(--hud-h, 40px) - var(--xbar-h, 60px) - 40px);
+      max-height: calc(100svh - var(--hud-h, 40px) - var(--xbar-h, 90px) - 40px);
       overflow: auto;
     }
     .explore-panel {
       top: auto;
-      bottom: calc(var(--xbar-h, 60px) + max(8px, env(safe-area-inset-bottom)) + 8px);
+      bottom: calc(var(--xbar-h, 90px) + 8px);
       right: max(8px, env(safe-area-inset-right));
       left: max(8px, env(safe-area-inset-left));
       width: auto;

@@ -103,9 +103,10 @@ export function nextEvent(events: readonly SkyEvent[], now: Date): SkyEvent | un
 }
 
 export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => void) {
-  const host = document.querySelector<HTMLElement>("[data-next-event]");
+  // Every NEXT slot: the first screen's sky line and the explore-mode HUD line.
+  const hosts = [...document.querySelectorAll<HTMLElement>("[data-next-event]")];
   const lang: Lang = document.documentElement.lang === "ja" ? "ja" : "en";
-  if (host) host.textContent = t(lang, "footer.events.loading");
+  for (const host of hosts) host.textContent = t(lang, "footer.events.loading");
 
   const button = (e: SkyEvent): HTMLButtonElement => {
     const b = document.createElement("button");
@@ -143,17 +144,18 @@ export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => 
   let list: SkyEvent[] = [];
   let timer: ReturnType<typeof setInterval> | null = null;
   const show = () => {
-    if (!host) return;
     const next = nextEvent(list, new Date());
-    const hadFocus = host.contains(document.activeElement);
-    host.replaceChildren();
-    if (!next) {
-      host.textContent = t(lang, "footer.events.none");
-      return;
+    for (const host of hosts) {
+      const hadFocus = host.contains(document.activeElement);
+      host.replaceChildren();
+      if (!next) {
+        host.textContent = t(lang, "footer.events.none");
+        continue;
+      }
+      const b = button(next);
+      host.appendChild(b);
+      if (hadFocus) b.focus(); // a refresh must not drop keyboard focus
     }
-    const b = button(next);
-    host.appendChild(b);
-    if (hadFocus) b.focus(); // a refresh must not drop keyboard focus
   };
 
   return {
@@ -169,7 +171,7 @@ export function mountEvents(onJump: (e: SkyEvent, button: HTMLButtonElement) => 
       list = [];
       if (timer) clearInterval(timer);
       timer = null;
-      if (host) host.textContent = "—";
+      for (const host of hosts) host.textContent = "—";
     },
   };
 }

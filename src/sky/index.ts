@@ -5,6 +5,7 @@ import { airlessTarget, applyAirless, stepAirless } from "./astro/airless";
 import { altAzToWorld } from "./astro/coords";
 import type { SkyFrame } from "./astro/types";
 import { bestAzimuth, type ViewTarget } from "./best-view";
+import { createBodyTags } from "./body-tags";
 import { markStatic, setRendererLabel } from "./capability";
 import { requestCompass } from "./compass";
 import type { StarNameEntry } from "./data/stars-format";
@@ -13,7 +14,6 @@ import { mountEvents } from "./events-ui";
 import { createExploreControls } from "./explore/controls";
 import { createExplore } from "./explore/index";
 import { fetchComets, fetchSats, satsUrl } from "./feeds";
-import { mountFooter } from "./footer";
 import { runIntro, typeInHud } from "./intro";
 import { createLayers, type SkyLayers } from "./layers";
 import { BACKGROUND_GROUPS } from "./layers/satellites";
@@ -242,6 +242,7 @@ export async function boot(): Promise<void> {
   const exploreBtn = document.querySelector<HTMLButtonElement>("[data-explore]");
   const tagsRoot = document.getElementById("sky-tags");
   const satTags = tagsRoot ? createSatTags(tagsRoot) : null;
+  const bodyTags = tagsRoot ? createBodyTags(tagsRoot, lang) : null;
   if (exploreBtn) {
     exploreBtn.hidden = false;
     exploreBtn.addEventListener("click", () => explore.enter({ trigger: exploreBtn }));
@@ -309,7 +310,6 @@ export async function boot(): Promise<void> {
   typeInHud(reducedMotion);
   void runIntro(intro, reducedMotion);
   const isPastHero = setupScrollDim();
-  const footer = mountFooter();
 
   let frame: SkyFrame | null = null;
   /** Frame before the airless override (refreshed at 1 Hz, star transform per frame). */
@@ -358,7 +358,6 @@ export async function boot(): Promise<void> {
     if (!base || date.getTime() - frameAt >= FRAME_REFRESH_MS || date.getTime() < frameAt) {
       base = computeSkyFrame(date, { lat: s.observer.lat, lon: s.observer.lon, elevation: 0 });
       frameAt = date.getTime();
-      footer.update(base, s.observer, date);
     } else {
       // Per-frame star transform (cheap) + the bodies carried along with it: keeps sidereal
       // motion smooth for everything between 1 Hz refreshes.
@@ -420,6 +419,7 @@ export async function boot(): Promise<void> {
       canvas,
       s.mode === "explore" ? satSettings.get() : BACKGROUND_TAGS,
     );
+    bodyTags?.update(frame, ctx, canvas);
   };
 
   if (pendingPrecise) applyPrecise(pendingPrecise); // clicked during layer setup

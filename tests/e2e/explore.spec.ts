@@ -74,7 +74,7 @@ test("time slider scrubs the sim clock and LIVE returns", async ({ page }) => {
 
 test("footer event opens explore mode at the event with its label", async ({ page }) => {
   await open(page);
-  const ev = page.locator("[data-next-event] > .ev-btn");
+  const ev = page.locator(".hud [data-next-event] > .ev-btn");
   await expect(ev).toBeVisible({ timeout: 45_000 });
   await ev.click();
   await expect(region(page)).toBeVisible();
@@ -112,7 +112,7 @@ test("Gaia HiPS tiles load only when zoomed below 20° FOV", async ({ page }) =>
   );
   expect(requested).toEqual([]);
   for (let i = 0; i < 6; i++) await page.keyboard.press("+");
-  await expect(page.locator("[data-explore-fov]")).toHaveText(/FOV (1?\d(\.\d)?)°/, {
+  await expect(page.locator("[data-explore-fov]")).toHaveText(/^1?\d(\.\d)?°$/, {
     timeout: 10_000,
   });
   await expect.poll(() => requested.length, { timeout: 15_000 }).toBeGreaterThan(0);

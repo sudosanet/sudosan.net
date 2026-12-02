@@ -63,6 +63,8 @@ export function createExplore(d: ExploreDeps) {
   const sliderOut = q<HTMLOutputElement>("[data-explore-time-out]");
   const liveBtn = q<HTMLButtonElement>("[data-explore-live]");
   const fovOut = q<HTMLElement>("[data-explore-fov]");
+  const azOut = q<HTMLElement>("[data-explore-az]");
+  const altOut = q<HTMLElement>("[data-explore-alt]");
   const panel = q<HTMLElement>("[data-explore-panel]");
   const summary = q<HTMLElement>("[data-explore-summary]");
   const labels = q<HTMLElement>("[data-explore-labels]");
@@ -85,13 +87,11 @@ export function createExplore(d: ExploreDeps) {
   const hud = document.querySelector<HTMLElement>("[data-hud]");
   let hudObserver: ResizeObserver | null = null;
   const bar = root?.querySelector<HTMLElement>(".explore-bar") ?? null;
-  const moreBtn = root?.querySelector<HTMLButtonElement>("[data-explore-more]") ?? null;
   let barObserver: ResizeObserver | null = null;
-  const setMore = (open: boolean) => {
-    bar?.classList.toggle("is-open", open);
-    moreBtn?.setAttribute("aria-expanded", String(open));
-  };
-  moreBtn?.addEventListener("click", () => setMore(!bar?.classList.contains("is-open")));
+  // Operating hint: shown on entering, gone after a few seconds (or the first drag).
+  const help = q<HTMLElement>("[data-explore-help]");
+  let helpTimer: ReturnType<typeof setTimeout> | null = null;
+  const hideHelp = () => help?.classList.add("off");
   const enter = (opts: ExploreTarget = {}) => {
     trigger = opts.trigger ?? exploreBtn;
     const { alt, az } = opts;
@@ -128,6 +128,9 @@ export function createExplore(d: ExploreDeps) {
       void d.panel.starNames().then((n) => {
         starNames = n;
       });
+      help?.classList.remove("off");
+      if (helpTimer) clearTimeout(helpTimer);
+      helpTimer = setTimeout(hideHelp, 4500);
       exitBtn?.focus();
     }
     if (hasDir) d.controls.lookAt(alt, az, true);
@@ -143,7 +146,7 @@ export function createExplore(d: ExploreDeps) {
     satUi?.close();
     hudObserver?.disconnect();
     barObserver?.disconnect();
-    setMore(false);
+    hideHelp();
     document.documentElement.classList.remove("sky-explore");
     for (const el of content) el.inert = false;
     // Visible immediately (focus needs it), opacity eases back in. Kill the enter() fade-out
@@ -192,16 +195,6 @@ export function createExplore(d: ExploreDeps) {
   d.store.get().clock.onChange(syncSlider);
 
   const step = () => Math.max(0.5, d.controls.fov() * 0.1);
-  root?.querySelectorAll<HTMLButtonElement>("[data-explore-rot]").forEach((b) => {
-    b.addEventListener("click", () => {
-      const s = step();
-      const dir = b.dataset.exploreRot;
-      d.controls.rotateBy(
-        dir === "left" ? -s : dir === "right" ? s : 0,
-        dir === "up" ? s : dir === "down" ? -s : 0,
-      );
-    });
-  });
   root?.querySelectorAll<HTMLButtonElement>("[data-explore-zoom]").forEach((b) => {
     b.addEventListener("click", () =>
       d.controls.zoomBy(b.dataset.exploreZoom === "in" ? 1.4 : 1 / 1.4),
@@ -248,6 +241,7 @@ export function createExplore(d: ExploreDeps) {
   // ── picking ────────────────────────────────────────────────────────────────────────────
   let down: { x: number; y: number; t: number } | null = null;
   d.canvas.addEventListener("pointerdown", (e) => {
+    if (active) hideHelp();
     if (active) down = { x: e.clientX, y: e.clientY, t: performance.now() };
   });
   d.canvas.addEventListener("pointerup", (e) => {
@@ -418,11 +412,20 @@ export function createExplore(d: ExploreDeps) {
     frame(frame: SkyFrame, ctx: FrameContext) {
       if (!active) return;
       const now = performance.now();
-      if (fovOut)
-        fovOut.textContent =
+      if (fovOut) {
+        const fov =
           ctx.fovDeg < 1
-            ? `FOV ${Math.round(ctx.fovDeg * 60)}′`
-            : `FOV ${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
+            ? `${Math.round(ctx.fovDeg * 60)}′`
+            : `${ctx.fovDeg < 10 ? ctx.fovDeg.toFixed(1) : Math.round(ctx.fovDeg)}°`;
+        if (fovOut.textContent !== fov) fovOut.textContent = fov;
+      }
+      if (azOut && altOut) {
+        const view = d.controls.view();
+        const az = `${view.az.toFixed(1)}°`;
+        const alt = `${view.alt >= 0 ? "+" : "−"}${Math.abs(view.alt).toFixed(1)}°`;
+        if (azOut.textContent !== az) azOut.textContent = az;
+        if (altOut.textContent !== alt) altOut.textContent = alt;
+      }
       const seen = new Set<string>();
       placed.length = 0;
       // Drawn satellites are tagged by sky/sat-tags.ts in every mode.

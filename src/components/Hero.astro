@@ -1,14 +1,11 @@
 ---
 import { type Lang, t } from "../i18n";
-import type { ServerObserver } from "../lib/server-observer";
 import ExploreButton from "./ExploreButton.astro";
-import SkyStrip from "./SkyStrip.astro";
 
 interface Props {
   lang: Lang;
-  observer: ServerObserver | null;
 }
-const { lang, observer } = Astro.props;
+const { lang } = Astro.props;
 // Terminal-output tagline (same in both languages): "<role> // <line>", typed once with CSS.
 const tagline = t(lang, "tagline");
 const [role, line] = tagline.split(" // ");
@@ -28,33 +25,23 @@ const [role, line] = tagline.split(" // ");
       <ExploreButton lang={lang} />
     </div>
   </div>
-  <SkyStrip lang={lang} observer={observer} />
 </section>
+
+<script>
+  import { initFirstScreen } from "../lib/first-screen";
+  initFirstScreen();
+</script>
 
 <style>
   /* Exactly the first screen (the HUD floats over its top edge): the name block sits in the
-     middle, the sky telemetry on the sky's side (SkyStrip.astro), and the next section starts
-     just below the fold. Left edge on the same 1200 px column as the HUD and the panels. */
+     middle and the next section starts just below the fold; planets and the Moon are labelled on
+     the sky itself (sky/body-tags.ts). Left edge on the same 1200 px column as the HUD and the panels. */
   .hero {
     position: relative;
     display: flex;
     align-items: center;
     min-height: 100svh;
     box-sizing: border-box;
-  }
-  /* Desktop: a gradient rising from the bottom edge under the sky line (SkyStrip.astro), the
-     twin of the HUD's falling from the top. */
-  @media (min-width: 1024px) {
-    .hero::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 96px;
-      background: linear-gradient(rgba(2, 4, 9, 0), rgba(2, 4, 9, 0.6));
-      pointer-events: none;
-    }
   }
   .hero-inner {
     position: relative;

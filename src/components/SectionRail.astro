@@ -1,0 +1,222 @@
+---
+/**
+ * Section index in the right gutter (user decision 2026-12-02, mock "A1" on "P1"): a hairline
+ * rail centred in the gutter outside the content column, 00 TOP / 01 ABOUT / 02 WORKS / 03 LINKS
+ * (number over label), the current one marked by ticks on both sides, reading progress lit down
+ * the rail (src/lib/section-rail.ts). Plain anchor links, so it works without JS. ≥ 1240 px
+ * only; narrower screens keep just a progress hairline at the right edge. Hidden in explore mode.
+ */
+import { type Lang, t } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const items = [
+  { n: "00", label: "TOP", href: "#top", id: "top" },
+  { n: "01", label: "ABOUT", href: "#about", id: "about" },
+  { n: "02", label: "WORKS", href: "#works", id: "works" },
+  { n: "03", label: "LINKS", href: "#links", id: "links" },
+];
+---
+<nav class="rail" aria-label={t(lang, "nav.sections")} data-rail>
+  <i class="rail-prog" aria-hidden="true" data-rail-prog></i>
+  {
+    items.map((it) => (
+      <a href={it.href} data-sec={it.id}>
+        <span class="num">{it.n}</span>
+        <span class="lbl">{it.label}</span>
+      </a>
+    ))
+  }
+</nav>
+<div class="rail-sp" aria-hidden="true"><i data-rail-sp></i></div>
+
+<script>
+  import { initSectionRail } from "../lib/section-rail";
+  initSectionRail();
+</script>
+
+<style>
+  .rail {
+    /* The gutter outside the 1200 px content column; the rail sits in its middle. */
+    --gut: max(40px, calc((100% - 1200px) / 2 + 40px));
+    position: fixed;
+    z-index: 3;
+    top: 50%;
+    right: calc(var(--gut) / 2);
+    transform: translate(50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26px;
+    padding: 14px 0;
+  }
+  .rail::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(
+      transparent,
+      rgba(127, 227, 196, 0.3) 20%,
+      rgba(127, 227, 196, 0.3) 80%,
+      transparent
+    );
+    transform-origin: top;
+  }
+  .rail-prog {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    width: 1px;
+    height: 0;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    transform: translateX(-50%);
+  }
+  .rail a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    background: var(--bg);
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+  .rail a:hover {
+    color: var(--accent-hi);
+  }
+  .rail a:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .num {
+    font-family: var(--font-cyber);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+  .lbl {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .rail a[aria-current="true"] {
+    color: var(--text-hi);
+  }
+  .rail a[aria-current="true"] .num {
+    color: var(--accent);
+    text-shadow: 0 0 8px rgba(127, 227, 196, 0.8);
+  }
+  /* The crosshair: ticks either side of the current item. */
+  .rail a[aria-current="true"]::before,
+  .rail a[aria-current="true"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+  .rail a[aria-current="true"]::before {
+    left: -13px;
+  }
+  .rail a[aria-current="true"]::after {
+    right: -13px;
+  }
+  /* Narrow gutters: numbers only; the label slides out beside the number on hover / focus. */
+  @media (max-width: 1439px) {
+    .lbl {
+      position: absolute;
+      right: calc(100% + 14px);
+      top: 50%;
+      padding: 5px 9px;
+      border: 1px solid rgba(127, 227, 196, 0.25);
+      background: rgba(2, 10, 10, 0.9);
+      color: var(--text-hi);
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(6px, -50%);
+      transition:
+        opacity 0.2s,
+        transform 0.2s;
+      pointer-events: none;
+    }
+    .rail a:hover .lbl,
+    .rail a:focus-visible .lbl {
+      opacity: 1;
+      transform: translate(0, -50%);
+    }
+  }
+  /* Entrance with the HUD (~1 s after load): the rail draws down, then the items rise in turn.
+     CSS-only, so nothing stays hidden without JS. */
+  @keyframes rail-draw {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes rail-item {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .rail::before {
+      animation: rail-draw 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) 1s both;
+    }
+    .rail a {
+      animation: rail-item 0.45s ease both;
+      animation-delay: calc(1.35s + var(--i, 0) * 0.12s);
+    }
+    .rail a:nth-of-type(2) {
+      --i: 1;
+    }
+    .rail a:nth-of-type(3) {
+      --i: 2;
+    }
+    .rail a:nth-of-type(4) {
+      --i: 3;
+    }
+  }
+  :global(.sky-explore) .rail,
+  :global(.sky-explore) .rail-sp {
+    visibility: hidden;
+  }
+  /* Below 1240 px the gutter is too narrow for the rail (it would touch the panels): phones and
+     tablets keep only a reading-progress hairline at the right edge. */
+  .rail-sp {
+    display: none;
+  }
+  @media (max-width: 1239px) {
+    .rail {
+      display: none;
+    }
+    .rail-sp {
+      display: block;
+      position: fixed;
+      z-index: 3;
+      right: 4px;
+      top: 20vh;
+      bottom: 20vh;
+      width: 1px;
+      background: rgba(127, 227, 196, 0.18);
+      pointer-events: none;
+    }
+    .rail-sp i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: 0;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+  }
+</style>

@@ -141,11 +141,6 @@ export const software: SoftwareCredit[] = [
   { name: "Simple Icons (skill icons)", licence: "CC0-1.0", url: "https://simpleicons.org" },
   { name: "JetBrains Mono", licence: "OFL-1.1", url: "https://github.com/JetBrains/JetBrainsMono" },
   {
-    name: "Noto Sans JP (OGP image)",
-    licence: "OFL-1.1",
-    url: "https://fonts.google.com/noto/specimen/Noto+Sans+JP",
-  },
-  {
     name: "Share Tech Mono",
     licence: "OFL-1.1",
     url: "https://fonts.google.com/specimen/Share+Tech+Mono",

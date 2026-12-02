@@ -39,19 +39,33 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   HUD is three thin rows, and explore mode on phones folds its controls behind ⋯ (`viewport-fit=cover`
   + safe-area insets). Portrait background camera looks at alt 40° (SPEC §5.4: 35°) so its 80° FOV
   ends on the horizon instead of showing 5° of ground.
+- **First-screen motion** (user decision 2026-12-02, mock "F1-C2"; `src/lib/first-screen.ts`):
+  CSS-only entrance ~1 s after load (HUD readouts wipe in, then the sky line rises); scrolling
+  finishes it and fades the HUD + sky line out (`--fs-fade`) so they never slide over the fixed
+  sky; panels below "lock on" (corner brackets, then frame + content) and section labels decode
+  as they scroll into view. Nothing is hidden without JS; reduced motion disables all of it.
+- **Explore-mode UI** (user decisions 2026-12-02, mocks "X1" + "L1"): the explore HUD is the
+  same borderless line as the front page plus NEXT (next event) after LST; `[ESC] EXIT` as text at
+  its right end; the operating hint shows for 4.5 s. Bottom: one instrument line — time ruler
+  (hour ticks), LIVE, − FOV +, AZ / ALT readout, LAYERS — replacing the boxed bar and arrow pads
+  (turning: drag / arrow keys / pinch). LAYERS opens a bracketed sheet with text switches and ruler
+  sliders. Planets and the Moon are labelled on the sky itself (`src/sky/body-tags.ts`; ring,
+  leader, name + direction · altitude · magnitude) in background and explore mode.
 - **Font roles** (user decision 2026-12-02, plan "B2"; no Japanese web fonts): JetBrains Mono for
   text, buttons, titles and the sky line's values; Share Tech Mono (already self-hosted) for sky
   labels, satellite tags, every instrument key (`.instr-key`: OBS / UTC / PLANETS / RENDER / STACK …)
   and the HUD readouts. Japanese inside monospace text falls back to the OS Hiragino / Noto / Yu
   Gothic via `local()` at a lighter weight and 92% size ("JP Mono Fallback"; nothing downloaded).
-- **First-screen layout** (user decisions 2026-12-02): the HUD is one borderless line floating
-  over the hero (gradient into the sky); the hero is exactly the first screen with the name block
-  centred, and "01 / ABOUT" starts below the fold. PLANETS / MOON / NEXT left the HUD: an
-  line along the bottom edge of the first screen — on desktop (≥1024 px) the HUD's twin (same
-  12 px mono, keys beside values, NEXT at the far end, over a rising gradient); below that (<1024 px; phones show two planets + "+N" and the Moon as glyph + %). Phones' HUD line is
-  OBS + LOCAL (explore mode: OBS + UTC with date); section links are hidden on phones. The
-  language switch is a JA | EN selector in the footer, whose layout is a terminal sign-off
-  ("> logout_", key/value readouts, ©).
+- **First-screen layout** (user decisions 2026-12-02): the HUD is one borderless line of
+  instruments floating over the hero — OBS · UTC · LOCAL · LST, then NEXT (next event) at the far
+  end, truncating with "…" (phones: OBS + LOCAL, NEXT below). The hero is exactly the first screen
+  with the name centred; "01 / ABOUT" starts below the fold. The PLANETS / MOON / NEXT line was
+  removed: planets and the Moon are labelled on the sky itself (`src/sky/body-tags.ts`). Section
+  links moved out of the HUD into a rail in the right gutter (`SectionRail.astro`, mock "A1":
+  00 TOP / 01 ABOUT / 02 WORKS / 03 LINKS, crosshair on the current section, reading progress,
+  draw-in entrance; ≥ 1240 px, narrower screens get a progress hairline). The language switch is
+  a JA | EN selector in the footer, whose layout is a terminal sign-off ("> logout_", key/value
+  readouts, ©).
 - **Airless daytime sky** (user decision 2026-12-01, option "C"), replacing SPEC §1 "Daytime
   visitors: render the actual daytime sky": while the Sun is up the sky is drawn as if Earth had no
   atmosphere (black sky, bare white Sun with lens glare, stars/Milky Way/planets/satellites visible,
@@ -72,7 +86,8 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 - **OS Japanese fonts** (user decision 2026-12-02), deviating from SPEC §2's self-hosted Noto Sans
   JP: body text uses system-ui → Hiragino / Noto Sans CJK / Yu Gothic / Meiryo. Saves the 63 KiB gz
   of render-blocking @font-face rules (CSS 72 → 9 KiB gz) and ≈ 250 KiB of font subsets per first
-  view. Noto Sans JP stays a dev dependency for the fixed OGP image (`pnpm data:og`).
+  view. The OGP image (`pnpm data:og`) uses only JetBrains Mono + Share Tech Mono; Noto Sans JP was
+  removed entirely (2026-12-02).
 
 - **Constellation figures** (user decision 2026-12-01), replacing SPEC §1 "constellation lines/art:
   out of scope": while their stars are drawn (limiting magnitude 3 → 4.5, i.e. from Sun ≈ −6.5°
@@ -170,7 +185,6 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
 | comlink | 4.4.2 |
 | simple-icons | 16.39.0 (skill icons in About.astro; CC0, SVG paths inlined at render time) |
 | @fontsource/jetbrains-mono | 5.3.0 |
-| @fontsource/noto-sans-jp | 5.3.1 (dev only: `scripts/build-og.ts`; the site uses OS Japanese fonts) |
 | @fontsource/share-tech-mono | 5.3.0 |
 | @pixiv/three-vrm | 3.6.0 (patched for three r187: `patches/@pixiv__three-vrm@3.6.0.patch`, rebased unchanged from 3.5.5 — 3.6.0 still imports the removed TSL names, pixiv/three-vrm#1890 and #1909, as in ringomate-site; drop once a release includes them) |
 | @hscmap/healpix | 1.4.12 (runtime: Gaia HiPS tile selection `query_disc_inclusive_nest`/`pix2vec_nest`, §5.7; also `ang2pix_nest` in the Milky Way pipeline) |

@@ -405,21 +405,220 @@
 .sky-explore .sky-footer {
   pointer-events: none;
 }
-.sky-explore .hud-nav {
-  display: none;
-}
 .sky-explore .hud {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 3;
-  background: var(--panel);
+  background: linear-gradient(rgba(2, 4, 9, 0.7), rgba(2, 4, 9, 0));
+}
+/* Explore: EXIT sits at the right end of the HUD line; NEXT stops short of it. */
+@media (min-width: 768px) {
+  :root.sky-explore .hud {
+    padding-right: calc(max(40px, calc((100% - 1200px) / 2 + 40px)) + 120px);
+  }
 }
 /* Phones: the explore HUD clears the side insets (landscape notch). */
 @media (max-width: 767px) {
   .sky-explore .hud {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
+  }
+}
+
+/*
+ * First-screen motion (src/lib/first-screen.ts; user decision 2026-12-02, mock "F1-C2").
+ * Entrance is CSS-only so nothing flashes before JS runs: ~1 s after load the HUD readouts (then
+ * NEXT and the nav) wipe in left → right. Scrolling finishes it (.fs-done) and fades the HUD out
+ * (--fs-fade): it belongs to the first screen.
+ */
+:root .hud {
+  opacity: var(--fs-fade, 1);
+}
+:root.sky-explore .hud {
+  opacity: 1;
+}
+@keyframes fs-wipe {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes fs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.fs-done) .hud .hud-cell {
+    animation: fs-wipe 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 1s both;
+  }
+  :root:not(.fs-done) .hud .hud-utc {
+    animation-delay: 1.08s;
+  }
+  :root:not(.fs-done) .hud .hud-local {
+    animation-delay: 1.16s;
+  }
+  :root:not(.fs-done) .hud .hud-lst {
+    animation-delay: 1.24s;
+  }
+  :root:not(.fs-done) .hud .hud-next {
+    animation-delay: 1.32s;
+  }
+}
+
+/* Panels lock on as they scroll into view: corner brackets snap in, then frame and content. */
+.fs-lock {
+  position: relative;
+  transition: border-color 0.4s ease 0.35s;
+}
+.fs-lock:not(.on) {
+  border-color: transparent;
+}
+.fs-lock > :not(.fs-lock-brk) {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.45s;
+}
+.fs-lock.on > :not(.fs-lock-brk) {
+  opacity: 1;
+}
+.fs-lock-brk {
+  position: absolute;
+  z-index: 3;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  transform: scale(1.8);
+  transition:
+    opacity 0.3s,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.fs-lock.on .fs-lock-brk {
+  opacity: 1;
+  transform: none;
+}
+.fs-lock-brk.tl {
+  top: -1px;
+  left: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.fs-lock-brk.tr {
+  top: -1px;
+  right: -1px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.fs-lock-brk.bl {
+  bottom: -1px;
+  left: -1px;
+  border-right: 0;
+  border-top: 0;
+}
+.fs-lock-brk.br {
+  bottom: -1px;
+  right: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+/*
+ * Planet and Moon labels on the sky (src/sky/body-tags.ts): a thin ring centred on the body, a
+ * short leader up-right, then name (text face) over direction · altitude · magnitude (instrument
+ * face). The element's origin is the body's screen position.
+ */
+#sky-tags .bt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  --bt-ring: 22px;
+  will-change: transform;
+  animation: bt-in 0.6s ease-out;
+}
+@keyframes bt-in {
+  from {
+    opacity: 0;
+  }
+}
+#sky-tags .bt-ring {
+  position: absolute;
+  left: calc(var(--bt-ring) / -2);
+  top: calc(var(--bt-ring) / -2);
+  width: var(--bt-ring);
+  height: var(--bt-ring);
+  border: 1px solid rgba(127, 227, 196, 0.55);
+  border-radius: 50%;
+  box-sizing: border-box;
+  /* Gaps at the four compass points: reads as a sight, not a halo. */
+  mask: conic-gradient(
+    #000 0 38deg,
+    transparent 38deg 52deg,
+    #000 52deg 128deg,
+    transparent 128deg 142deg,
+    #000 142deg 218deg,
+    transparent 218deg 232deg,
+    #000 232deg 308deg,
+    transparent 308deg 322deg,
+    #000 322deg
+  );
+}
+#sky-tags .bt-lead {
+  position: absolute;
+  left: calc(var(--bt-ring) * 0.36);
+  top: calc(var(--bt-ring) * -0.36);
+  width: 18px;
+  height: 1px;
+  background: rgba(127, 227, 196, 0.55);
+  transform-origin: 0 0;
+  transform: rotate(-35deg);
+}
+#sky-tags .bt-txt {
+  position: absolute;
+  left: calc(var(--bt-ring) * 0.36 + 16px);
+  top: calc(var(--bt-ring) * -0.36 - 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+  text-shadow: 0 0 4px #000;
+}
+/* Near the right edge: leader and readout mirror to the left of the body. */
+#sky-tags .bt-left .bt-lead {
+  left: auto;
+  right: calc(var(--bt-ring) * 0.36);
+  transform-origin: 100% 0;
+  transform: rotate(35deg);
+}
+#sky-tags .bt-left .bt-txt {
+  left: auto;
+  right: calc(var(--bt-ring) * 0.36 + 16px);
+  align-items: flex-end;
+}
+#sky-tags .bt-n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-hi);
+}
+#sky-tags .bt-d {
+  font-family: var(--font-cyber);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  #sky-tags .bt {
+    animation: none;
   }
 }

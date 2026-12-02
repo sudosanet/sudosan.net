@@ -4,6 +4,7 @@ import ExploreUi from "../components/ExploreUi.astro";
 import Hero from "../components/Hero.astro";
 import Hud from "../components/Hud.astro";
 import Links from "../components/Links.astro";
+import SectionRail from "../components/SectionRail.astro";
 import SkyBoot from "../components/SkyBoot.astro";
 import SkyFooter from "../components/SkyFooter.astro";
 import Works from "../components/Works.astro";
@@ -17,11 +18,12 @@ const { lang, serverObserver } = Astro.locals;
   <div id="sky-dim" aria-hidden="true"></div>
   <Hud lang={lang} observer={serverObserver} />
   <main id="main">
-    <Hero lang={lang} observer={serverObserver} />
+    <Hero lang={lang} />
     <About lang={lang} />
     <Works lang={lang} />
     <Links lang={lang} />
   </main>
+  <SectionRail lang={lang} />
   <SkyFooter lang={lang} />
   <ExploreUi lang={lang} />
   <SkyBoot />
