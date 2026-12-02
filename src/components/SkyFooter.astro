@@ -23,11 +23,11 @@ const LANGS = [
     <p class="logout" aria-hidden="true">&gt; logout<span class="cursor">_</span></p>
     <dl class="kv">
       <div class="kv-row">
-        <dt>RENDER</dt>
+        <dt class="instr-key">RENDER</dt>
         <dd><span data-renderer>STATIC</span><span class="tier" data-tier></span></dd>
       </div>
       <div class="kv-row">
-        <dt>LANG</dt>
+        <dt class="instr-key">LANG</dt>
         <dd>
           <div class="lang-seg" role="group" aria-label={t(lang, "lang.label")}>
             {
@@ -43,7 +43,7 @@ const LANGS = [
         </dd>
       </div>
       <div class="kv-row">
-        <dt>CREDITS</dt>
+        <dt class="instr-key">CREDITS</dt>
         <dd>
           <details id="credits" class="credits">
             <summary>{t(lang, "footer.credits")}</summary>
@@ -82,7 +82,7 @@ const LANGS = [
         </dd>
       </div>
     </dl>
-    <p class="copy">© {year} sudosan</p>
+    <p class="copy instr-key">© {year} sudosan</p>
   </div>
 </footer>
 
@@ -156,11 +156,7 @@ const LANGS = [
     align-items: baseline;
     gap: 10px;
   }
-  .kv dt {
-    font-size: 9px;
-    letter-spacing: 0.22em;
-    color: var(--muted);
-  }
+
   .kv dd {
     margin: 0;
     color: var(--text);
@@ -211,11 +207,13 @@ const LANGS = [
   .credits summary::-webkit-details-marker {
     display: none;
   }
+  /* A flex item: a leading space would collapse, so the gap is a margin. */
   .credits summary::after {
-    content: " ▴";
+    content: "▴";
+    margin-left: 0.5em;
   }
   .credits[open] summary::after {
-    content: " ▾";
+    content: "▾";
   }
   .credits-pop {
     position: absolute;

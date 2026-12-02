@@ -55,13 +55,13 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
     <h3 id={titleId} class="mono name"><a href={work.url} target="_blank" rel="noopener">{name}</a></h3>
     <p class="desc">{work.desc[lang]}</p>
     <div class="mono spec">
-      STACK <span>{work.stack.join(" / ")}</span><br />
-      ENV <span>{work.env.join(" · ")}</span>
+      <span class="instr-key">STACK</span> <span>{work.stack.join(" / ")}</span><br />
+      <span class="instr-key">ENV</span> <span>{work.env.join(" · ")}</span>
       {
         work.repo && (
           <>
             <br />
-            REPO <a href={work.repo} target="_blank" rel="noopener">{t(lang, "work.repo")}</a>
+            <span class="instr-key">REPO</span> <a href={work.repo} target="_blank" rel="noopener">{t(lang, "work.repo")}</a>
           </>
         )
       }
@@ -171,7 +171,7 @@ const coverLabel = t(lang, "cover.label").replace("{name}", name);
     border-top: 1px dashed rgba(127, 227, 196, 0.2);
     padding-top: 12px;
   }
-  .spec span {
+  .spec span:not(.instr-key) {
     color: var(--text);
   }
 </style>

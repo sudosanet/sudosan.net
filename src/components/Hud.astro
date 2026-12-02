@@ -14,7 +14,7 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
 ---
 <header class="hud content mono" data-hud>
   <div class="hud-cell hud-obs">
-    <span class="hud-key">OBS</span>
+    <span class="hud-key instr-key">OBS</span>
     <button
       type="button"
       class="hud-val hud-obs-btn"
@@ -30,16 +30,16 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     </div>
   </div>
   <div class="hud-cell hud-utc">
-    <span class="hud-key">UTC</span>
+    <span class="hud-key instr-key">UTC</span>
     <span class="hud-val"><time data-utc datetime={now.toISOString()}><span class="utc-d" data-utc-d>{formatUtc(now).slice(0, 11)}</span><span data-utc-t>{formatUtc(now).slice(11)}</span></time>
       <button type="button" class="hud-live" data-live hidden>{t(lang, "live")}</button></span>
   </div>
   <div class="hud-cell hud-local">
-    <span class="hud-key">LOCAL</span>
+    <span class="hud-key instr-key">LOCAL</span>
     <span class="hud-val" data-local>{formatLocal(now, tz)}</span>
   </div>
   <div class="hud-cell hud-lst" title={t(lang, "lst.title")}>
-    <span class="hud-key">LST</span>
+    <span class="hud-key instr-key">LST</span>
     <span class="hud-val" data-lst data-lon={obs.lon}>{formatHms(lstHours(now, obs.lon))}</span>
   </div>
   <nav class="hud-nav" aria-label="Primary">
@@ -71,6 +71,11 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
     font-size: 12px;
     background: linear-gradient(rgba(2, 4, 9, 0.6), rgba(2, 4, 9, 0));
   }
+  /* Readout values in the sky-label face too (font plan "B2": the top line is all instrument). */
+  .hud-cell :global(.hud-val) {
+    font-family: var(--font-cyber);
+    letter-spacing: 0.04em;
+  }
   .hud-cell {
     display: flex;
     align-items: baseline;
@@ -80,6 +85,8 @@ const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
   }
   .hud-obs-btn {
     all: unset;
+    font-family: var(--font-cyber);
+    letter-spacing: 0.04em;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;

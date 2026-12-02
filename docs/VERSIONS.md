@@ -39,11 +39,16 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   HUD is three thin rows, and explore mode on phones folds its controls behind ⋯ (`viewport-fit=cover`
   + safe-area insets). Portrait background camera looks at alt 40° (SPEC §5.4: 35°) so its 80° FOV
   ends on the horizon instead of showing 5° of ground.
+- **Font roles** (user decision 2026-12-02, plan "B2"; no Japanese web fonts): JetBrains Mono for
+  text, buttons, titles and the sky line's values; Share Tech Mono (already self-hosted) for sky
+  labels, satellite tags, every instrument key (`.instr-key`: OBS / UTC / PLANETS / RENDER / STACK …)
+  and the HUD readouts. Japanese inside monospace text falls back to the OS Hiragino / Noto / Yu
+  Gothic via `local()` at a lighter weight and 92% size ("JP Mono Fallback"; nothing downloaded).
 - **First-screen layout** (user decisions 2026-12-02): the HUD is one borderless line floating
   over the hero (gradient into the sky); the hero is exactly the first screen with the name block
   centred, and "01 / ABOUT" starts below the fold. PLANETS / MOON / NEXT left the HUD: an
-  instrument column on the hero's right (≥1024 px) or one line along the bottom edge of the first
-  screen (<1024 px; phones show two planets + "+N" and the Moon as glyph + %). Phones' HUD line is
+  line along the bottom edge of the first screen — on desktop (≥1024 px) the HUD's twin (same
+  12 px mono, keys beside values, NEXT at the far end, over a rising gradient); below that (<1024 px; phones show two planets + "+N" and the Moon as glyph + %). Phones' HUD line is
   OBS + LOCAL (explore mode: OBS + UTC with date); section links are hidden on phones. The
   language switch is a JA | EN selector in the footer, whose layout is a terminal sign-off
   ("> logout_", key/value readouts, ©).

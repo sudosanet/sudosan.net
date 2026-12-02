@@ -42,6 +42,20 @@ const [role, line] = tagline.split(" // ");
     min-height: 100svh;
     box-sizing: border-box;
   }
+  /* Desktop: a gradient rising from the bottom edge under the sky line (SkyStrip.astro), the
+     twin of the HUD's falling from the top. */
+  @media (min-width: 1024px) {
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 96px;
+      background: linear-gradient(rgba(2, 4, 9, 0), rgba(2, 4, 9, 0.6));
+      pointer-events: none;
+    }
+  }
   .hero-inner {
     position: relative;
     box-sizing: border-box;
