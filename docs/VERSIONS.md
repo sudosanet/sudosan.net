@@ -104,7 +104,10 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   in twilight; tied to the stars, not to sky darkness — 2026-12-02), a random constellation in view traces in with its name,
   holds ~20 s, fades, and another appears (`src/sky/layers/constellations.ts`). Explore-mode
   LAYERS panel: CYCLE / ALL / OFF and hold time. Lines only (no art). Data: d3-celestial
-  (BSD-3-Clause) → `public/data/constellations.v1.json` (`pnpm data:constellations`, 7.7 KiB gz).
+  (BSD-3-Clause) → `public/data/constellations.v2.json` (`pnpm data:constellations`, 8.2 KiB gz).
+  Labels (user decision 2026-12-03): English pages show the IAU Latin name only (MONOCEROS);
+  Japanese pages the Japanese name over the Latin name (いっかくじゅう座 / MONOCEROS). English
+  common names ("Unicorn") and the IAU code are no longer shown: in English the Latin name is the name.
 
 - **Sharpness pass** (user request 2026-12-01): star PSF core sized in device px (σ ≈ 0.62
   device px for faint stars, peak raised to keep their total light; halos only on bright stars);

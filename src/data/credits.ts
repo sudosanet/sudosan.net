@@ -96,7 +96,7 @@ export const credits: Credit[] = [
     url: "https://github.com/ofrohn/d3-celestial",
     licence: "BSD-3-Clause",
     licenceUrl: "https://github.com/ofrohn/d3-celestial/blob/master/LICENSE",
-    note: "Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v1.json under the BSD 3-Clause licence.",
+    note: "Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v2.json under the BSD 3-Clause licence.",
   },
   {
     data: "Meteor showers",

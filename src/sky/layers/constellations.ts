@@ -156,17 +156,19 @@ export function createConstellations(
     if (labelRoot) {
       const el = document.createElement("div");
       el.className = "cn-label";
+      // English: the IAU (Latin) name alone, as English-language charts label them. Japanese:
+      // the Japanese name over the Latin name (user decision 2026-12-03).
+      const latin = (fig.data.la ?? fig.data.en).toUpperCase();
       const main = document.createElement("span");
       main.className = "cn-name";
-      main.textContent = lang === "ja" ? fig.data.ja : fig.data.en.toUpperCase();
-      const sub = document.createElement("span");
-      sub.className = "cn-sub";
-      sub.textContent =
-        lang === "ja"
-          ? `${fig.data.id.toUpperCase()} · ${fig.data.en.toUpperCase()}`
-          : fig.data.id.toUpperCase();
+      main.textContent = lang === "ja" ? fig.data.ja : latin;
       el.appendChild(main);
-      el.appendChild(sub);
+      if (lang === "ja") {
+        const sub = document.createElement("span");
+        sub.className = "cn-sub";
+        sub.textContent = latin;
+        el.appendChild(sub);
+      }
       el.style.opacity = "0";
       labelRoot.appendChild(el);
       fig.el = el;

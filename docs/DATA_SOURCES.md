@@ -16,7 +16,7 @@ The same list is rendered on the page under `#credits`.
 | Satellite orbits | [CelesTrak GP data (Dr. T.S. Kelso)](https://celestrak.org/) | CelesTrak terms of use |  |
 | Comet orbital elements | [IAU Minor Planet Center](https://www.minorplanetcenter.net/) | MPC terms of use |  |
 | Character (work covers) | [Tsukuyomi-chan つくよみちゃん (© Rei Yumesaki) — つくよみちゃん公式3Dモデル タイプA](https://tyc.rei-yumesaki.net/) | [つくよみちゃんキャラクターライセンス / 3D model terms](https://tyc.rei-yumesaki.net/material/avatar/3d-a/) | フリー素材キャラクター「つくよみちゃん」（© Rei Yumesaki）を使用しています。3D Character by Rei Yumesaki. Shown as RingoMate's mascot; the model is not offered for download here. |
-| Constellation figures & names | [d3-celestial (Olaf Frohn)](https://github.com/ofrohn/d3-celestial) | [BSD-3-Clause](https://github.com/ofrohn/d3-celestial/blob/master/LICENSE) | Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v1.json under the BSD 3-Clause licence. |
+| Constellation figures & names | [d3-celestial (Olaf Frohn)](https://github.com/ofrohn/d3-celestial) | [BSD-3-Clause](https://github.com/ofrohn/d3-celestial/blob/master/LICENSE) | Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistributed in derived form as public/data/constellations.v2.json under the BSD 3-Clause licence. |
 | Meteor showers | [International Meteor Organization — Meteor Shower Calendar](https://www.imo.net/) | Cited with attribution |  |
 | Time zone coordinates | [IANA tz database (zone1970.tab)](https://www.iana.org/time-zones) | Public domain |  |
 
@@ -32,7 +32,7 @@ Git-hosted and versioned inputs are pinned (commit or release) so rebuilds are r
 | `public/data/moon.v1.webp` | `pnpm data:moon` (`scripts/build-moon.ts`) | NASA SVS CGI Moon Kit (LROC colour) |
 | `public/data/planets/*` | `pnpm data:planets` (`scripts/build-planets.ts`) | Solar System Scope 2K textures |
 | `public/data/dso.v1.json`, `public/data/dso/*.webp` | `pnpm data:dso` (`scripts/build-dso.ts`) | OpenNGC (pinned commit) + DSS2 colour cutouts via CDS hips2fits |
-| `public/data/constellations.v1.json` | `pnpm data:constellations` (`scripts/build-constellations.ts`) | d3-celestial (pinned commit) |
+| `public/data/constellations.v2.json` | `pnpm data:constellations` (`scripts/build-constellations.ts`) | d3-celestial (pinned commit) |
 | `public/data/meteor-showers.json` | hand-maintained; checked by `pnpm data:check` | IMO Meteor Shower Calendar 2026, 2027 |
 | `public/sky-fallback.webp` | `pnpm data:fallback` (`scripts/build-fallback.ts`) | rendered from `stars.v1.bin` |
 | `public/og.png` | `pnpm data:og` (`scripts/build-og.ts`) | — |

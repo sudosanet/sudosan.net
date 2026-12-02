@@ -1,8 +1,8 @@
 /**
  * pnpm data:constellations [--refresh]
- * d3-celestial constellation figures + names → public/data/constellations.v1.json.
+ * d3-celestial constellation figures + names → public/data/constellations.v2.json.
  * Source: https://github.com/ofrohn/d3-celestial (BSD-3-Clause, © 2015 Olaf Frohn), pinned commit.
- * Output: RA/Dec J2000 in degrees (RA 0–360), rounded to 0.01°; English + Japanese names and the
+ * Output: RA/Dec J2000 in degrees (RA 0–360), rounded to 0.01°; IAU (Latin), English + Japanese names and the
  * label anchor (d3-celestial "display" centre).
  */
 import { writeFile } from "node:fs/promises";
@@ -16,8 +16,15 @@ const COMMIT = "7e720a3de062059d4c5400a379146a601d9010e0";
 const BASE = `https://raw.githubusercontent.com/ofrohn/d3-celestial/${COMMIT}/data`;
 
 type Feature<P, G> = { id: string; properties: P; geometry: G };
-type NameProps = { en: string; ja?: string; display?: [number, number, number] };
+type NameProps = { name: string; en: string; ja?: string; display?: [number, number, number] };
 type LineGeom = { type: "MultiLineString"; coordinates: [number, number][][] };
+
+/**
+ * Latin names: d3-celestial's `name` is the IAU spelling (its `la` field uses classical forms such
+ * as "Ursa Maior"), except Corona Australis. Both halves of Serpens share the id "Ser" (and so one
+ * name entry), so both are labelled with the constellation's name.
+ */
+const IAU_NAME_FIX: Record<string, string> = { CrA: "Corona Australis", Ser: "Serpens" };
 
 const ra360 = (lon: number) => (lon < 0 ? lon + 360 : lon);
 
@@ -41,7 +48,7 @@ const lines = JSON.parse(
 ) as { features: Feature<unknown, LineGeom>[] };
 
 const byId = new Map(names.features.map((f) => [f.id, f.properties]));
-const out: ConstellationFile = { v: 1, constellations: [] };
+const out: ConstellationFile = { v: 2, constellations: [] };
 for (const f of lines.features) {
   const p = byId.get(f.id);
   if (!p) throw new Error(`no name for ${f.id}`);
@@ -53,12 +60,13 @@ for (const f of lines.features) {
     id: f.id,
     en: p.en,
     ja: p.ja ?? p.en,
+    la: IAU_NAME_FIX[f.id] ?? p.name,
     label: d ? [r2(ra360(d[0])), r2(d[1])] : segs[0][0],
     lines: segs,
   });
 }
 const json = JSON.stringify(out);
-await writeFile(join(ROOT, "public", "data", "constellations.v1.json"), json);
+await writeFile(join(ROOT, "public", "data", "constellations.v2.json"), json);
 console.log(
-  `constellations.v1.json: ${out.constellations.length} figures, ${kib(json.length)}, ${kib(gzipSync(json).length)} gz`,
+  `constellations.v2.json: ${out.constellations.length} figures, ${kib(json.length)}, ${kib(gzipSync(json).length)} gz`,
 );
