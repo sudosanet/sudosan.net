@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("sky prefetch", () => {
   it("decompresses the gzip copy", async () => {
-    const fetch = vi.fn(async () => new Response(gzipSync(bytes)));
+    const fetch = vi.fn(async () => new Response(new Uint8Array(gzipSync(bytes))));
     vi.stubGlobal("fetch", fetch);
     const { fetchStarBinary } = await load();
     const buf = await fetchStarBinary("/a.bin", "/a.bin.gz");
