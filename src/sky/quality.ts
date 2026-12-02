@@ -1,4 +1,8 @@
-/** Quality tiers (SPEC §5.1). */
+/**
+ * Quality tiers (SPEC §5.1, amended 2026-12-02): any WebGPU device starts at `high`, phones
+ * included, and `high` renders at the display's native density up to DPR 3 (iPhone). The frame
+ * monitor below is the safety net for devices that can't keep up.
+ */
 export type Tier = "high" | "mid" | "low";
 
 export interface TierSettings {
@@ -10,7 +14,7 @@ export interface TierSettings {
 
 export const TIERS: Record<Tier, TierSettings> = {
   // Photographic look: high/mid also draw the faint HYG backdrop (stars-faint.v1.bin).
-  high: { dprCap: 2, bloom: true, starLimitMag: 8.0, starlinkInBackground: true },
+  high: { dprCap: 3, bloom: true, starLimitMag: 8.0, starlinkInBackground: true },
   mid: { dprCap: 1.5, bloom: false, starLimitMag: 7.5, starlinkInBackground: true },
   low: { dprCap: 1, bloom: false, starLimitMag: 5.0, starlinkInBackground: false },
 };
@@ -23,7 +27,7 @@ export interface CapabilityHints {
 
 export function initialTier(h: CapabilityHints): Tier {
   if (h.deviceMemory !== undefined && h.deviceMemory <= 4) return "low";
-  if (h.backend === "webgpu" && !h.mobile) return "high";
+  if (h.backend === "webgpu") return "high";
   return "mid";
 }
 
@@ -42,6 +46,9 @@ export const tierRank = (t: Tier): number => RANK[t];
  * Rolling frame-time monitor. A window of `window` frames averaging over `thresholdMs` counts
  * as slow; `slowWindows` slow windows in a row → onSlow (downgrade). One stutter (tab switch,
  * GC, texture upload) no longer costs resolution for the rest of the visit.
+ *
+ * A window locked steadily at 30 fps (iOS Low Power Mode throttles requestAnimationFrame to
+ * 30 Hz) is not slow: the GPU isn't the limit and a lower tier wouldn't draw any faster.
  */
 export class FrameMonitor {
   private samples: number[] = [];
@@ -58,8 +65,10 @@ export class FrameMonitor {
     this.samples.push(dtMs);
     if (this.samples.length < this.window) return;
     const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;
+    const locked30 =
+      this.samples.filter((d) => d >= 30 && d <= 37).length >= this.samples.length * 0.9;
     this.samples = [];
-    this.slowRun = avg > this.thresholdMs ? this.slowRun + 1 : 0;
+    this.slowRun = avg > this.thresholdMs && !locked30 ? this.slowRun + 1 : 0;
     if (this.slowRun >= this.slowWindows) {
       this.slowRun = 0;
       this.onSlow();

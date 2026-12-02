@@ -31,6 +31,22 @@ three.js upgrades are deliberate, separate commits (WebGPURenderer/TSL APIs move
   limit scaled by sky darkness (`PHOTO_BOOST`, psf.ts); brighter, more saturated Milky Way. Positions
   and timing stay physically accurate; only brightness/colour rendering is stylised.
 
+- **Phones at full resolution** (user decision 2026-12-02, after iPhone 17 Safari looked soft at
+  `mid`), deviating from SPEC §5.1 "mid (… or mobile WebGPU)" and DPR caps 2 / 1.5 / 1: every
+  WebGPU device starts at `high`, whose DPR cap is now 3 (native iPhone density); caps 3 / 1.5 / 1.
+  The frame monitor still downgrades, but a steady 30 fps lock (iOS Low Power Mode) no longer
+  counts as slow. Same day: the canvas is 100lvh tall and ignores toolbar-only resizes, the phone
+  HUD is three thin rows, and explore mode on phones folds its controls behind ⋯ (`viewport-fit=cover`
+  + safe-area insets). Portrait background camera looks at alt 40° (SPEC §5.4: 35°) so its 80° FOV
+  ends on the horizon instead of showing 5° of ground.
+- **First-screen layout** (user decisions 2026-12-02): the HUD is one borderless line floating
+  over the hero (gradient into the sky); the hero is exactly the first screen with the name block
+  centred, and "01 / ABOUT" starts below the fold. PLANETS / MOON / NEXT left the HUD: an
+  instrument column on the hero's right (≥1024 px) or one line along the bottom edge of the first
+  screen (<1024 px; phones show two planets + "+N" and the Moon as glyph + %). Phones' HUD line is
+  OBS + LOCAL (explore mode: OBS + UTC with date); section links are hidden on phones. The
+  language switch is a JA | EN selector in the footer, whose layout is a terminal sign-off
+  ("> logout_", key/value readouts, ©).
 - **Airless daytime sky** (user decision 2026-12-01, option "C"), replacing SPEC §1 "Daytime
   visitors: render the actual daytime sky": while the Sun is up the sky is drawn as if Earth had no
   atmosphere (black sky, bare white Sun with lens glare, stars/Milky Way/planets/satellites visible,

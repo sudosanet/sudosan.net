@@ -29,7 +29,7 @@ test.describe("content without JS", () => {
 
   test("no-JS language toggle works via link", async ({ page }) => {
     await page.goto("/");
-    await page.locator("[data-lang-toggle]").click();
+    await page.locator("[data-lang-switch]").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator(".tagline")).toContainText(
       "Freelance engineer // compute where you are.",

@@ -17,7 +17,7 @@ const { lang, serverObserver } = Astro.locals;
   <div id="sky-dim" aria-hidden="true"></div>
   <Hud lang={lang} observer={serverObserver} />
   <main id="main">
-    <Hero lang={lang} />
+    <Hero lang={lang} observer={serverObserver} />
     <About lang={lang} />
     <Works lang={lang} />
     <Links lang={lang} />

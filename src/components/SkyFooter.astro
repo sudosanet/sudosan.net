@@ -8,48 +8,81 @@ interface Props {
 const { lang } = Astro.props;
 const now = new Date();
 const year = now.getFullYear();
+// Language selector (SPEC §6.3): the current language is marked, the other is a plain link
+// (/?lang=xx → middleware sets the cookie, so it works without JS; hud-client.ts adds the
+// in-place reload).
+const LANGS = [
+  { id: "ja", name: "日本語" },
+  { id: "en", name: "English" },
+] as const;
 ---
 {/* PLANETS / MOON / NEXT EVENT moved to the HUD's second row (SkyStrip.astro). */}
 <footer class="content sky-footer mono">
   <div class="bar">
-    <span>© {year} sudosan</span>
-    <span class="renderer">
-      RENDERER <span class="hud-val" data-renderer>STATIC</span><span class="hud-val tier" data-tier></span>
-    </span>
-    <details id="credits" class="credits">
-      <summary>{t(lang, "footer.credits")}</summary>
-        <div class="credits-pop panel">
-          <p class="hud-key">{t(lang, "credits.title")}</p>
-          <p class="sub hud-key">{t(lang, "credits.data")}</p>
-          <ul>
-            <li>
-              {t(lang, "credit.tsukuyomi")}{" "}
-              <a href="https://tyc.rei-yumesaki.net/material/avatar/3d-a/" target="_blank" rel="noopener">{t(lang, "credit.tsukuyomiTerms")}</a>
-            </li>
+    <!-- Closes the page the way the hero opens it ("> whoami"). -->
+    <p class="logout" aria-hidden="true">&gt; logout<span class="cursor">_</span></p>
+    <dl class="kv">
+      <div class="kv-row">
+        <dt>RENDER</dt>
+        <dd><span data-renderer>STATIC</span><span class="tier" data-tier></span></dd>
+      </div>
+      <div class="kv-row">
+        <dt>LANG</dt>
+        <dd>
+          <div class="lang-seg" role="group" aria-label={t(lang, "lang.label")}>
             {
-              credits
-                .filter((c) => !c.docsOnly)
-                .map((c) => (
-                <li>
-                  <span class="hud-key">{c.data}</span> — <a href={c.url} target="_blank" rel="noopener">{c.source}</a> ·{" "}
-                  {c.licenceUrl ? <a href={c.licenceUrl} target="_blank" rel="noopener">{c.licence}</a> : c.licence}
-                  {c.note && <span class="note"> {c.note}</span>}
-                </li>
-              ))
+              LANGS.map((l) =>
+                l.id === lang ? (
+                  <span class="seg on" lang={l.id} title={l.name} aria-current="true">{l.id.toUpperCase()}</span>
+                ) : (
+                  <a class="seg" href={`/?lang=${l.id}`} hreflang={l.id} lang={l.id} data-lang-switch={l.id} aria-label={l.name}>{l.id.toUpperCase()}</a>
+                ),
+              )
             }
-          </ul>
-          <p class="sub hud-key">{t(lang, "credits.software")}</p>
-          <ul class="sw">
-            {
-              software.map((sw) => (
-                <li>
-                  <a href={sw.url} target="_blank" rel="noopener">{sw.name}</a> · {sw.licence}
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-      </details>
+          </div>
+        </dd>
+      </div>
+      <div class="kv-row">
+        <dt>CREDITS</dt>
+        <dd>
+          <details id="credits" class="credits">
+            <summary>{t(lang, "footer.credits")}</summary>
+              <div class="credits-pop panel">
+                <p class="hud-key">{t(lang, "credits.title")}</p>
+                <p class="sub hud-key">{t(lang, "credits.data")}</p>
+                <ul>
+                  <li>
+                    {t(lang, "credit.tsukuyomi")}{" "}
+                    <a href="https://tyc.rei-yumesaki.net/material/avatar/3d-a/" target="_blank" rel="noopener">{t(lang, "credit.tsukuyomiTerms")}</a>
+                  </li>
+                  {
+                    credits
+                      .filter((c) => !c.docsOnly)
+                      .map((c) => (
+                      <li>
+                        <span class="hud-key">{c.data}</span> — <a href={c.url} target="_blank" rel="noopener">{c.source}</a> ·{" "}
+                        {c.licenceUrl ? <a href={c.licenceUrl} target="_blank" rel="noopener">{c.licence}</a> : c.licence}
+                        {c.note && <span class="note"> {c.note}</span>}
+                      </li>
+                    ))
+                  }
+                </ul>
+                <p class="sub hud-key">{t(lang, "credits.software")}</p>
+                <ul class="sw">
+                  {
+                    software.map((sw) => (
+                      <li>
+                        <a href={sw.url} target="_blank" rel="noopener">{sw.name}</a> · {sw.licence}
+                      </li>
+                    ))
+                  }
+                </ul>
+              </div>
+          </details>
+        </dd>
+      </div>
+    </dl>
+    <p class="copy">© {year} sudosan</p>
   </div>
 </footer>
 
@@ -84,22 +117,83 @@ const year = now.getFullYear();
     font-size: 12px;
     color: var(--muted);
   }
+  /* Terminal sign-off: "> logout_" and © on the left, HUD-style key/value readouts on the right
+     (stacked under the prompt on phones). */
   .bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 0 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "logout kv"
+      "copy kv";
+    align-items: end;
+    gap: 10px 32px;
+    padding: 28px 0 0;
     /* The rule spans the panels' column, not the footer's padding. */
     border-top: 1px solid var(--line-soft);
     font-size: 11px;
     letter-spacing: 0.04em;
   }
-  .renderer :global(.hud-val) {
+  .logout {
+    grid-area: logout;
+    margin: 0;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .copy {
+    grid-area: copy;
+    margin: 0;
+    color: var(--muted);
+  }
+  .kv {
+    grid-area: kv;
+    display: flex;
+    align-items: baseline;
+    gap: 32px;
+    margin: 0;
+  }
+  .kv-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .kv dt {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+  }
+  .kv dd {
+    margin: 0;
     color: var(--text);
   }
+  /* JA | EN: a small segmented control, like the explore LAYERS switches (current one filled). */
+  .lang-seg {
+    display: inline-flex;
+  }
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: 3px 8px;
+    border: 1px solid var(--line-strong);
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .seg + .seg {
+    border-left: 0;
+  }
+  a.seg:hover {
+    color: var(--accent-hi);
+    background: rgba(127, 227, 196, 0.08);
+  }
+  .seg.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
   .tier:not(:empty)::before {
-    content: " · ";
+    content: "·";
+    margin: 0 0.6em;
     color: var(--muted);
   }
   /* One "licences" toggle; the list opens as a panel above it (still a <details>, no JS needed). */
@@ -138,6 +232,7 @@ const year = now.getFullYear();
     text-align: left;
     font-size: 11px;
     line-height: 1.7;
+    overflow-wrap: anywhere;
   }
   .credits-pop p {
     margin: 0 0 6px;
@@ -157,18 +252,44 @@ const year = now.getFullYear();
   }
   @media (max-width: 767px) {
     .sky-footer {
-      padding: 0 20px 32px;
+      padding: 0 20px 40px;
     }
     .bar {
-      flex-wrap: wrap;
+      position: relative;
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "logout"
+        "kv"
+        "copy";
+      gap: 14px;
+      padding-top: 24px;
     }
-    .renderer {
-      order: 3;
-      width: 100%;
+    .kv {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 0 12px;
+    }
+    .kv-row {
+      display: contents;
+    }
+    .kv dt,
+    .kv dd {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+    }
+    .seg {
+      min-height: 32px;
+      min-width: 44px;
+    }
+    /* The licences panel spans the footer column, not just the CREDITS value. */
+    .credits {
+      position: static;
     }
     .credits-pop {
-      right: auto;
       left: 0;
+      right: 0;
+      width: auto;
     }
   }
 </style>

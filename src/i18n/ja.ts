@@ -27,6 +27,7 @@ export const ja = {
   "credits.software": "SOFTWARE",
   "credits.data": "DATA & ASSETS",
   "credits.title": "オープンソースライセンスとデータ出典",
+  "lang.label": "表示言語",
   "lang.switch": "English",
   "skip.content": "本文へスキップ",
   "explore.summary": "{dir}の空、高度{alt}°。見えている明るい天体: {list}",
@@ -37,6 +38,7 @@ export const ja = {
   "credit.tsukuyomi":
     "カバーにはフリー素材キャラクター「つくよみちゃん」（© Rei Yumesaki）を使用しています · 3Dモデル：つくよみちゃん公式3Dモデル タイプA ·",
   "credit.tsukuyomiTerms": "利用規約",
+  "explore.more": "その他の操作",
   "explore.layers": "表示設定",
   "explore.const": "星座",
   "explore.const.hold": "星座1つを表示しておく秒数",

@@ -20,8 +20,14 @@ export function planetChips(s: PlanetsSummary, lang: Lang): PlanetChip[] {
   }));
 }
 
+/** Phase name and illumination, rendered as separate spans (phones show only the percentage). */
+export function moonParts(m: MoonSummary, lang: Lang): { name: string; pct: string } {
+  return { name: m.phaseName[lang], pct: `${m.illuminationPct}%` };
+}
+
 export function formatMoon(m: MoonSummary, lang: Lang): string {
-  return `${m.phaseName[lang]} · ${m.illuminationPct}%`;
+  const { name, pct } = moonParts(m, lang);
+  return `${name} · ${pct}`;
 }
 
 /**

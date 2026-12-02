@@ -2,7 +2,6 @@
 import { type Lang, t } from "../i18n";
 import { DEFAULT_PLACE, type ServerObserver } from "../lib/server-observer";
 import { formatHms, formatLocal, formatObs, formatUtc, lstHours } from "../lib/sidereal";
-import SkyStrip from "./SkyStrip.astro";
 
 interface Props {
   lang: Lang;
@@ -12,7 +11,6 @@ const { lang, observer } = Astro.props;
 const now = new Date();
 const obs = observer ?? DEFAULT_PLACE;
 const tz = observer?.timezone ?? DEFAULT_PLACE.timezone;
-const other: Lang = lang === "ja" ? "en" : "ja";
 ---
 <header class="hud content mono" data-hud>
   <div class="hud-cell hud-obs">
@@ -31,9 +29,9 @@ const other: Lang = lang === "ja" ? "en" : "ja";
       <button type="button" class="btn" data-precise>{t(lang, "precise")}</button>
     </div>
   </div>
-  <div class="hud-cell">
+  <div class="hud-cell hud-utc">
     <span class="hud-key">UTC</span>
-    <span class="hud-val"><time data-utc datetime={now.toISOString()}>{formatUtc(now)}</time>
+    <span class="hud-val"><time data-utc datetime={now.toISOString()}><span class="utc-d" data-utc-d>{formatUtc(now).slice(0, 11)}</span><span data-utc-t>{formatUtc(now).slice(11)}</span></time>
       <button type="button" class="hud-live" data-live hidden>{t(lang, "live")}</button></span>
   </div>
   <div class="hud-cell hud-local">
@@ -48,27 +46,35 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     <a href="#about">ABOUT</a>
     <a href="#works">WORKS</a>
     <a href="#links">LINKS</a>
-    <a href={`/?lang=${other}`} hreflang={other} lang={other} data-lang-toggle={other} aria-label={t(lang, "lang.switch")}>{other.toUpperCase()}</a>
   </nav>
-  <SkyStrip lang={lang} observer={observer} />
 </header>
 
 <!-- `<` escaped so a value can never close the script element (city names come from request.cf). -->
 <script id="obs" type="application/json" set:html={JSON.stringify(observer ?? null).replace(/</g, "\\u003c")} />
 
 <style>
+  /* One thin instrument line floating over the top of the hero (the first screen is all sky):
+     no rules, a gradient that fades into the sky. Readouts take their own width, key beside
+     value; the section links sit at the far end. Explore mode pins it (global.css). */
   .hud {
+    position: absolute;
+    z-index: 2; /* above the hero, which follows it in the page */
+    top: 0;
+    left: 0;
+    right: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-    gap: 12px 16px;
+    grid-template-columns: repeat(4, max-content) 1fr;
+    align-items: center;
+    column-gap: 48px;
     /* Same 1200 px column as the hero and the panels below (40 px inner margin). */
-    padding: 18px max(40px, calc((100% - 1200px) / 2 + 40px)) 12px;
+    padding: max(12px, env(safe-area-inset-top)) max(40px, calc((100% - 1200px) / 2 + 40px)) 14px;
     font-size: 12px;
-    border-bottom: 1px solid var(--line-soft);
+    background: linear-gradient(rgba(2, 4, 9, 0.6), rgba(2, 4, 9, 0));
   }
   .hud-cell {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 8px;
     position: relative;
     min-width: 0;
   }
@@ -108,58 +114,55 @@ const other: Lang = lang === "ja" ? "en" : "ja";
     border: 1px solid var(--line-strong);
     color: var(--accent);
   }
-  /* Navigation: its own column at the right, a row of links vertically centred on both
-     instrument rows (readouts + sky strip), set off by a hairline. */
   .hud-nav {
     grid-column: 5;
-    grid-row: 1 / span 2;
+    justify-self: end;
     display: flex;
-    gap: 20px;
+    gap: 24px;
     align-items: center;
-    align-self: center;
-    padding-left: 28px;
-    border-left: 1px solid var(--line-soft);
-    min-height: 44px;
   }
   .hud-nav a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 32px;
   }
-  /* Below desktop width the nav column would squeeze the readouts: it goes on top instead. */
-  @media (max-width: 1279px) {
+  /* Tablet width: four readouts plus the links no longer fit one row; the links go on top. */
+  @media (max-width: 1023px) {
+    .hud {
+      grid-template-columns: repeat(4, minmax(0, max-content));
+      column-gap: 24px;
+    }
     .hud-nav {
       order: -1;
       grid-column: 1 / -1;
-      grid-row: auto;
-      justify-content: flex-end;
-      padding: 0 0 4px;
-      margin-bottom: 4px;
-      border-left: 0;
-      border-bottom: 1px solid var(--line-soft);
-      min-height: 0;
-    }
-    .hud-nav a {
-      min-height: 36px;
-    }
-    .hud :global(.sky-strip) {
-      grid-column: 1 / -1;
     }
   }
+  /* Phones: OBS and the local time on one line (UTC and LST live in explore mode / desktop; the
+     section links go — the page is a short scroll). Explore mode swaps LOCAL for UTC + date. */
   @media (max-width: 767px) {
     .hud {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 12px 20px;
-      row-gap: 4px;
+      display: flex;
+      align-items: baseline;
+      column-gap: 14px;
+      padding: max(8px, env(safe-area-inset-top)) 20px 12px;
+      font-size: 10px;
     }
+    .hud-nav,
+    .hud-utc,
     .hud-lst {
       display: none;
     }
-    .hud-nav {
-      justify-content: space-between;
+    .hud-obs {
+      flex: 1 1 auto;
     }
-    .hud-nav a {
-      min-height: 36px;
+    .hud-local {
+      flex: none;
+    }
+    :global(.sky-explore) .hud-utc {
+      display: flex;
+    }
+    :global(.sky-explore) .hud-local {
+      display: none;
     }
   }
 </style>

@@ -32,24 +32,35 @@ const { lang } = Astro.props;
       />
       <output data-explore-time-out>+0.0 h</output>
     </label>
-    <button type="button" class="btn" data-explore-live>{t(lang, "live")}</button>
-    <div class="explore-nav" role="group">
-      <button type="button" class="btn btn-sq" data-explore-rot="left" aria-label={t(lang, "explore.left")}>←</button>
-      <button type="button" class="btn btn-sq" data-explore-rot="up" aria-label={t(lang, "explore.up")}>↑</button>
-      <button type="button" class="btn btn-sq" data-explore-rot="down" aria-label={t(lang, "explore.down")}>↓</button>
-      <button type="button" class="btn btn-sq" data-explore-rot="right" aria-label={t(lang, "explore.right")}>→</button>
-      <button type="button" class="btn btn-sq" data-explore-zoom="in" aria-label={t(lang, "explore.zoomIn")}>+</button>
-      <button type="button" class="btn btn-sq" data-explore-zoom="out" aria-label={t(lang, "explore.zoomOut")}>−</button>
-      <span class="hud-val explore-fov" data-explore-fov>FOV 70°</span>
-    </div>
+    <!-- Phones only: the controls below fold behind this toggle (drag / pinch do the same). -->
     <button
       type="button"
-      class="btn"
-      data-sat-toggle
+      class="btn btn-sq explore-more"
+      data-explore-more
       aria-expanded="false"
-      aria-controls="sat-settings"
-      aria-label={t(lang, "explore.layers")}
-    >LAYERS</button>
+      aria-controls="explore-extra"
+      aria-label={t(lang, "explore.more")}
+    >⋯</button>
+    <div id="explore-extra" class="explore-extra">
+      <button type="button" class="btn" data-explore-live>{t(lang, "live")}</button>
+      <div class="explore-nav" role="group">
+        <button type="button" class="btn btn-sq" data-explore-rot="left" aria-label={t(lang, "explore.left")}>←</button>
+        <button type="button" class="btn btn-sq" data-explore-rot="up" aria-label={t(lang, "explore.up")}>↑</button>
+        <button type="button" class="btn btn-sq" data-explore-rot="down" aria-label={t(lang, "explore.down")}>↓</button>
+        <button type="button" class="btn btn-sq" data-explore-rot="right" aria-label={t(lang, "explore.right")}>→</button>
+        <button type="button" class="btn btn-sq" data-explore-zoom="in" aria-label={t(lang, "explore.zoomIn")}>+</button>
+        <button type="button" class="btn btn-sq" data-explore-zoom="out" aria-label={t(lang, "explore.zoomOut")}>−</button>
+        <span class="hud-val explore-fov" data-explore-fov>FOV 70°</span>
+      </div>
+      <button
+        type="button"
+        class="btn"
+        data-sat-toggle
+        aria-expanded="false"
+        aria-controls="sat-settings"
+        aria-label={t(lang, "explore.layers")}
+      >LAYERS</button>
+    </div>
   </div>
 
   <div id="sat-settings" class="sat-settings panel" role="group" aria-label={t(lang, "explore.layers")} hidden>
@@ -162,6 +173,12 @@ const { lang } = Astro.props;
     min-width: 7ch;
     color: var(--text);
   }
+  .explore-extra {
+    display: contents;
+  }
+  .explore-more {
+    display: none;
+  }
   .explore-nav {
     display: flex;
     gap: 6px;
@@ -237,7 +254,7 @@ const { lang } = Astro.props;
   .sat-settings {
     position: absolute;
     right: 40px;
-    bottom: 96px;
+    bottom: calc(var(--xbar-h, 72px) + 32px);
     width: min(300px, calc(100vw - 40px));
     padding: 12px 14px;
     border: 1px solid var(--line);
@@ -313,33 +330,81 @@ const { lang } = Astro.props;
     border: 1px solid var(--accent);
     padding: 0;
   }
+  /* Phones: the sky gets the screen. A one-line bar (TIME + ⋯) on the home-bar inset; LIVE,
+     the arrow/zoom pad and LAYERS unfold above it from ⋯. Panels sit just above the bar. */
   @media (max-width: 767px) {
     .explore-top {
-      top: calc(var(--hud-h, 120px) + 8px);
-      left: 20px;
-      right: 20px;
+      top: calc(var(--hud-h, 40px) + 8px);
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+    }
+    .explore-top .btn {
+      min-height: 36px;
+      padding: 6px 14px;
     }
     .explore-help {
       display: none;
     }
     .explore-bar {
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      bottom: max(8px, env(safe-area-inset-bottom));
+      gap: 8px 10px;
+      padding: 4px 6px 4px 12px;
+    }
+    .explore-time {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .explore-more {
+      display: inline-flex;
+      font-size: 18px;
+    }
+    .explore-more[aria-expanded="true"] {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .explore-extra {
+      display: none;
+    }
+    .explore-bar.is-open .explore-extra {
+      order: -1;
+      flex: 1 0 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      padding: 4px 0 6px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    /* Pad on the first row, LIVE + LAYERS side by side on the second. */
+    .explore-nav {
+      order: -1;
+      flex: 1 0 100%;
+      gap: 4px;
+    }
+    .explore-extra > .btn {
+      min-height: 40px;
+      padding: 8px 16px;
+    }
+    .explore-fov {
+      margin-left: 4px;
     }
     .sat-settings {
-      right: 8px;
-      left: 8px;
+      right: max(8px, env(safe-area-inset-right));
+      left: max(8px, env(safe-area-inset-left));
       width: auto;
-      bottom: 150px;
+      bottom: calc(var(--xbar-h, 60px) + max(8px, env(safe-area-inset-bottom)) + 8px);
+      max-height: calc(100svh - var(--hud-h, 40px) - var(--xbar-h, 60px) - 40px);
+      overflow: auto;
     }
     .explore-panel {
       top: auto;
-      bottom: 150px;
-      right: 8px;
-      left: 8px;
+      bottom: calc(var(--xbar-h, 60px) + max(8px, env(safe-area-inset-bottom)) + 8px);
+      right: max(8px, env(safe-area-inset-right));
+      left: max(8px, env(safe-area-inset-left));
       width: auto;
-      max-height: 40vh;
+      max-height: 40svh;
     }
   }
 </style>

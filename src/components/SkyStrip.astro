@@ -1,9 +1,10 @@
 ---
-// Sky telemetry: the second row of the HUD (PLANETS / MOON / NEXT EVENT) — what the visitor is
-// looking at, next to OBS / UTC / LST. Server-side values so it reads without JS; the sky engine
-// keeps it live through the same data-* hooks (sky/footer.ts, sky/events-ui.ts).
+// Sky telemetry (PLANETS / MOON / NEXT EVENT): part of the first screen, on the sky's side of it —
+// an instrument column on the right of the hero on desktop, one line along the bottom edge below
+// 1024 px. Server-side values so it reads without JS; the sky engine keeps it live through the
+// same data-* hooks (sky/footer.ts, sky/events-ui.ts).
 import { type Lang, t } from "../i18n";
-import { formatMoon, moonPath, planetChips, planetIcon } from "../lib/footer-format";
+import { moonParts, moonPath, planetChips, planetIcon } from "../lib/footer-format";
 import { DEFAULT_PLACE, type ServerObserver } from "../lib/server-observer";
 import { moonSummary, planetsSummary } from "../sky/astro/summary";
 
@@ -16,7 +17,7 @@ const now = new Date();
 const obs = observer ?? DEFAULT_PLACE;
 let chips: ReturnType<typeof planetChips> = [];
 let tonight = false;
-let moonText = "—";
+let moon = { name: "—", pct: "" };
 let moonD = moonPath(90, 9);
 try {
   const p = planetsSummary(
@@ -27,7 +28,7 @@ try {
   chips = planetChips(p, lang);
   tonight = p.mode === "tonight";
   const m = moonSummary(now);
-  moonText = formatMoon(m, lang);
+  moon = moonParts(m, lang);
   moonD = moonPath(m.phase, 9);
 } catch {}
 ---
@@ -46,6 +47,7 @@ try {
               </li>
             ))
       }
+      {chips.length > 2 && <li class="chip-more">+{chips.length - 2}</li>}
     </ul>
   </section>
   <section class="seg seg-moon" aria-label="MOON">
@@ -55,7 +57,7 @@ try {
         <circle class="moon-dark" r="9"></circle>
         <path class="moon-lit" data-moon-lit d={moonD}></path>
       </svg>
-      <span data-moon>{moonText}</span>
+      <span data-moon><span class="moon-n">{moon.name}</span><span class="moon-sep"> · </span><span class="moon-p">{moon.pct}</span></span>
     </span>
   </section>
   <section class="seg seg-event" aria-label="NEXT EVENT">
@@ -65,35 +67,29 @@ try {
 </div>
 
 <style>
-  /* One thin telemetry line under OBS / UTC / LOCAL / LST; segments spaced, no boxes. */
-  /* Under the four readouts only; the nav column sits to the right of both rows (Hud.astro). */
+  /* Desktop: an instrument column on the empty right half of the hero, vertically centred, set
+     off by one hairline (the person on the left, the sky on the right). */
   .sky-strip {
-    grid-column: 1 / 5;
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    right: max(40px, calc((100% - 1200px) / 2 + 40px));
+    transform: translateY(-50%);
     display: flex;
-    align-items: center;
-    gap: 32px;
-    padding-top: 9px;
-    border-top: 1px solid var(--line-soft);
+    flex-direction: column;
+    gap: 18px;
+    padding: 16px 0 16px 20px;
+    border-left: 1px solid rgba(127, 227, 196, 0.22);
     font-size: 11px;
     line-height: 1.4;
-    min-width: 0;
   }
   .seg {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .seg-planets,
-  .seg-moon {
-    flex: none;
-  }
-  .seg-event {
-    flex: 1 1 240px;
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
   .k {
-    flex: none;
     font-size: 9px;
     letter-spacing: 0.22em;
     color: var(--muted);
@@ -107,9 +103,9 @@ try {
     margin: 0;
     padding: 0;
     display: flex;
-    gap: 14px;
+    flex-direction: column;
+    gap: 6px;
     color: var(--muted);
-    min-width: 0;
     white-space: nowrap;
   }
   .chips :global(.chip) {
@@ -129,6 +125,9 @@ try {
   .chips :global(.chip-w) {
     font-size: 10px;
     color: var(--muted);
+  }
+  .chips :global(.chip-more) {
+    display: none;
   }
   .moon {
     display: inline-flex;
@@ -150,19 +149,17 @@ try {
   .moon-lit {
     fill: #eafff8;
   }
-  /* NEXT: name, time, arrow on one line — the whole row jumps the sky (events-ui.ts). */
+  /* NEXT: icon, name, time, arrow on one line — the whole row jumps the sky (events-ui.ts). */
   .event {
-    flex: 0 1 auto;
-    min-width: 0;
     color: var(--text-2);
+    white-space: nowrap;
   }
   .event :global(.ev-btn) {
     all: unset;
     box-sizing: border-box;
-    width: 100%;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     cursor: pointer;
     min-height: 18px;
   }
@@ -177,11 +174,6 @@ try {
     overflow: visible;
   }
   .event :global(.ev-name) {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: var(--text-hi);
   }
   .event :global(.ev-hidden) {
@@ -189,7 +181,6 @@ try {
   }
   .event :global(.ev-time) {
     color: var(--accent);
-    white-space: nowrap;
   }
   .event :global(.ev-go) {
     color: var(--accent);
@@ -205,38 +196,86 @@ try {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
   }
-  /* Narrow: planets on their own line (scrolling sideways), moon and next event below. */
+  /* Below desktop: one line along the bottom edge of the first screen, under a hairline that
+     fades out to the right; no keys (the glyphs say what each value is). */
   @media (max-width: 1023px) {
     .sky-strip {
-      flex-wrap: wrap;
-      row-gap: 6px;
-      column-gap: 20px;
+      top: auto;
+      left: 40px;
+      right: 40px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: none;
+      flex-direction: row;
+      align-items: center;
+      gap: 18px;
+      padding: 11px 0 0;
+      border-left: 0;
+      white-space: nowrap;
     }
-    .seg-planets {
-      flex: 1 0 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
+    .sky-strip::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(127, 227, 196, 0.3), rgba(127, 227, 196, 0.04));
     }
-    .seg-planets::-webkit-scrollbar {
+    .k {
       display: none;
     }
-    .seg-event {
-      justify-content: flex-start;
+    .seg {
+      flex-direction: row;
+      align-items: center;
+      flex: none;
+    }
+    .chips {
+      flex-direction: row;
+      gap: 12px;
+    }
+    .seg-moon {
+      margin-left: auto;
     }
   }
-  /* Explore mode hides the nav: the strip takes the full width. */
-  :global(.sky-explore) .sky-strip {
-    grid-column: 1 / -1;
-  }
+  /* Phones: 10 px, two planets (+N), the Moon as glyph + percentage. */
   @media (max-width: 767px) {
     .sky-strip {
-      grid-column: 1 / -1;
-      padding-top: 8px;
+      left: 20px;
+      right: 20px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      gap: 14px;
+      padding-top: 10px;
+      font-size: 10px;
     }
-    .seg-event {
-      flex-basis: 0;
+    .chips {
+      gap: 10px;
     }
-    .seg-event .k {
+    .chips :global(.chip:nth-child(n + 3)) {
+      display: none;
+    }
+    .chips :global(.chip-more) {
+      display: inline;
+      color: var(--muted);
+    }
+    .moon {
+      gap: 5px;
+    }
+    .moon :global(.moon-n),
+    .moon :global(.moon-sep) {
+      display: none;
+    }
+    .moon-ico,
+    .event :global(.ev-ico) {
+      width: 10px;
+      height: 10px;
+    }
+    .event :global(.ev-btn) {
+      gap: 5px;
+    }
+  }
+  /* Narrow phones (iPhone SE): the planets keep their names, not their directions. */
+  @media (max-width: 379px) {
+    .chips :global(.chip-w) {
       display: none;
     }
   }

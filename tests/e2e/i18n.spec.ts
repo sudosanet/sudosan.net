@@ -22,12 +22,12 @@ test.describe("ja", () => {
       page.getByText("埼玉県在住のフリーランスのエンジニアです。", { exact: false }),
     ).toBeVisible();
 
-    await page.locator("[data-lang-toggle]").click();
+    await page.locator("[data-lang-switch]").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-    await page.locator("[data-lang-toggle]").click();
+    await page.locator("[data-lang-switch]").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   });
 });

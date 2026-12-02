@@ -29,6 +29,7 @@ export const en: Strings = {
   "credits.software": "SOFTWARE",
   "credits.data": "DATA & ASSETS",
   "credits.title": "Open source licences & data sources",
+  "lang.label": "Language",
   "lang.switch": "日本語",
   "skip.content": "Skip to content",
   "explore.summary": "{dir} sky, altitude {alt}°. Bright objects in view: {list}",
@@ -39,6 +40,7 @@ export const en: Strings = {
   "credit.tsukuyomi":
     "Covers feature the free character Tsukuyomi-chan (© Rei Yumesaki) · 3D model: つくよみちゃん公式3Dモデル タイプA ·",
   "credit.tsukuyomiTerms": "terms",
+  "explore.more": "More controls",
   "explore.layers": "Display settings",
   "explore.const": "CONSTELLATIONS",
   "explore.const.hold": "Seconds each constellation stays visible",

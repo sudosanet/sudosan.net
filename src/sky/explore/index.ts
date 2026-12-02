@@ -84,6 +84,14 @@ export function createExplore(d: ExploreDeps) {
   // ── enter / exit ───────────────────────────────────────────────────────────────────────
   const hud = document.querySelector<HTMLElement>("[data-hud]");
   let hudObserver: ResizeObserver | null = null;
+  const bar = root?.querySelector<HTMLElement>(".explore-bar") ?? null;
+  const moreBtn = root?.querySelector<HTMLButtonElement>("[data-explore-more]") ?? null;
+  let barObserver: ResizeObserver | null = null;
+  const setMore = (open: boolean) => {
+    bar?.classList.toggle("is-open", open);
+    moreBtn?.setAttribute("aria-expanded", String(open));
+  };
+  moreBtn?.addEventListener("click", () => setMore(!bar?.classList.contains("is-open")));
   const enter = (opts: ExploreTarget = {}) => {
     trigger = opts.trigger ?? exploreBtn;
     const { alt, az } = opts;
@@ -103,6 +111,13 @@ export function createExplore(d: ExploreDeps) {
           root.style.setProperty("--hud-h", `${hud.getBoundingClientRect().height}px`);
         });
         hudObserver.observe(hud);
+      }
+      // …and the panels above the bottom bar, whose height changes when ⋯ unfolds (phones).
+      if (bar && root) {
+        barObserver ??= new ResizeObserver(() => {
+          root.style.setProperty("--xbar-h", `${bar.getBoundingClientRect().height}px`);
+        });
+        barObserver.observe(bar);
       }
       for (const el of content) el.inert = true;
       gsap.killTweensOf(content); // a leave() fade-in may still be running
@@ -127,6 +142,8 @@ export function createExplore(d: ExploreDeps) {
     closePanel();
     satUi?.close();
     hudObserver?.disconnect();
+    barObserver?.disconnect();
+    setMore(false);
     document.documentElement.classList.remove("sky-explore");
     for (const el of content) el.inert = false;
     // Visible immediately (focus needs it), opacity eases back in. Kill the enter() fade-out

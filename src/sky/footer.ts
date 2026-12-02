@@ -1,10 +1,20 @@
 import { type Lang, t } from "../i18n";
-import { formatMoon, moonPath, planetChips, planetIcon } from "../lib/footer-format";
+import { moonParts, moonPath, planetChips, planetIcon } from "../lib/footer-format";
 import { moonSummary, planetsSummary } from "./astro";
 import type { SkyFrame } from "./astro/types";
 import type { ResolvedObserver } from "./observer";
 
 const REFRESH_MS = 60_000;
+/** Phones show two planets; the rest collapse into "+N" (SkyStrip.astro). */
+const PHONE_PLANETS = 2;
+
+function moreChip(count: number): HTMLLIElement[] {
+  if (count <= PHONE_PLANETS) return [];
+  const li = document.createElement("li");
+  li.className = "chip-more";
+  li.textContent = `+${count - PHONE_PLANETS}`;
+  return [li];
+}
 
 /** Keeps footer PLANETS / MOON in sync with sim time + observer (SPEC §4.6). */
 export function mountFooter() {
@@ -58,12 +68,26 @@ export function mountFooter() {
                 li.appendChild(w);
                 return li;
               }),
+              ...moreChip(chips.length),
             );
           const tonight = document.querySelector<HTMLElement>("[data-planets-mode]");
           if (tonight) tonight.hidden = p.mode !== "tonight";
         }
         const m = moonSummary(date);
-        if (moonEl) moonEl.textContent = formatMoon(m, lang);
+        if (moonEl) {
+          const { name, pct } = moonParts(m, lang);
+          const span = (cls: string, text: string) => {
+            const e = document.createElement("span");
+            e.className = cls;
+            e.textContent = text;
+            return e;
+          };
+          moonEl.replaceChildren(
+            span("moon-n", name),
+            span("moon-sep", " · "),
+            span("moon-p", pct),
+          );
+        }
         moonLit?.setAttribute("d", moonPath(m.phase, 9));
       };
       // "tonight" sampling costs ~15 ms; keep it off the render frame.

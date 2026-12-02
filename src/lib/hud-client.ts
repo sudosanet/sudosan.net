@@ -7,6 +7,8 @@ import { formatHms, formatLocal, formatUtc, lstHours } from "./sidereal";
  */
 export function initHud(): void {
   const utcEl = document.querySelector<HTMLTimeElement>("[data-utc]");
+  const utcDate = utcEl?.querySelector<HTMLElement>("[data-utc-d]");
+  const utcTime = utcEl?.querySelector<HTMLElement>("[data-utc-t]");
   const lstEl = document.querySelector<HTMLElement>("[data-lst]");
   const localEl = document.querySelector<HTMLElement>("[data-local]");
   // The visitor's own clock zone (the server guess is only for the no-JS render).
@@ -33,7 +35,12 @@ export function initHud(): void {
   const tick = () => {
     const now = new Date(Date.now() + offsetMs);
     if (utcEl) {
-      utcEl.textContent = formatUtc(now);
+      // Date and time in separate spans (phones hide the date); textContent stays "YYYY-MM-DD hh:mm:ss".
+      const text = formatUtc(now);
+      if (utcDate && utcTime) {
+        utcDate.textContent = text.slice(0, 11);
+        utcTime.textContent = text.slice(11);
+      } else utcEl.textContent = text;
       utcEl.dateTime = now.toISOString();
     }
     if (lstEl) lstEl.textContent = formatHms(lstHours(now, lon));
@@ -78,14 +85,15 @@ export function initHud(): void {
   // Language toggle (SPEC §6.3). The link alone works without JS (/?lang=xx → middleware sets
   // the cookie → 303 to /); with JS, set the same cookie and reload in place so the visitor
   // keeps their scroll position and #section instead of landing back at the top.
-  document
-    .querySelector<HTMLAnchorElement>("[data-lang-toggle]")
-    ?.addEventListener("click", (e) => {
-      const lang = (e.currentTarget as HTMLAnchorElement).dataset.langToggle;
+  // The footer's language selector (SkyFooter.astro).
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-lang-switch]")) {
+    a.addEventListener("click", (e) => {
+      const lang = a.hreflang;
       if (lang !== "ja" && lang !== "en") return;
       e.preventDefault();
       // biome-ignore lint/suspicious/noDocumentCookie: simple first-party preference cookie
       document.cookie = `lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
       location.reload();
     });
+  }
 }

@@ -157,23 +157,40 @@ export async function boot(): Promise<void> {
   const layers: Layer[] = sl.list;
   for (const l of layers) sky.scene.add(l.object);
 
-  // Background camera: alt 35°, FOV 70° / 80° portrait. Azimuth: the compass heading when the
-  // visitor enabled it (phones, with precise location), else the most interesting direction for
-  // this place and time (best-view.ts, chosen on the first frame), else south / north.
+  // Background camera: alt 35° with FOV 70°; portrait widens to FOV 80° and lifts to alt 40° so
+  // the bottom edge still sits on the horizon (no strip of ground on phones). Azimuth: the compass
+  // heading when the visitor enabled it (phones, with precise location), else the most
+  // interesting direction for this place and time (best-view.ts, chosen on the first frame),
+  // else south / north.
   let bgAz: number | null = null;
   let compassAz: number | null = null;
+  const bgView = () => {
+    const portrait = canvas.clientHeight > canvas.clientWidth;
+    const fov = portrait ? 80 : 70;
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    const rad = Math.PI / 180;
+    const halfH = Math.atan(Math.tan((fov / 2) * rad) * aspect) / rad;
+    return { alt: fov / 2, fov, halfH };
+  };
   const aimCamera = () => {
     const o = store.get().observer;
     const az = compassOn && compassAz !== null ? compassAz : (bgAz ?? (o.lat >= 0 ? 180 : 0));
+    const v = bgView();
     sky.camera.position.set(0, 0, 0);
     sky.camera.up.set(0, 1, 0);
-    sky.camera.lookAt(...altAzToWorld(35, az));
-    sky.camera.fov = innerHeight > innerWidth ? 80 : 70;
+    sky.camera.lookAt(...altAzToWorld(v.alt, az));
+    sky.camera.fov = v.fov;
     sky.camera.updateProjectionMatrix();
   };
   sky.resize();
   aimCamera();
+  // Only when the canvas box really changed (width, orientation, desktop window): it is 100lvh
+  // tall, so mobile toolbars showing/hiding on scroll fire `resize` without changing it.
+  let lastBox = `${canvas.clientWidth}x${canvas.clientHeight}`;
   addEventListener("resize", () => {
+    const box = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (box === lastBox) return;
+    lastBox = box;
     sky.resize(); // clears the canvas: draw again on the next frame, whatever the throttle
     if (store.get().mode === "background") aimCamera();
     invalidate();
@@ -364,7 +381,8 @@ export async function boot(): Promise<void> {
         const mo = base.moon;
         if (mo.alt > 5) extras.push({ dir: mo.dir, weight: 6 * mo.illumination + 2 });
         for (const p of base.planets) if (p.mag < 1.5) extras.push({ dir: p.dir, weight: 3 });
-        bgAz = bestAzimuth(sl.stars, base.eqjToHor, extras);
+        const v = bgView();
+        bgAz = bestAzimuth(sl.stars, base.eqjToHor, extras, v.alt, v.fov / 2, v.halfH);
         aimCamera();
       }
       if (compassOn && compassTarget !== null) {
